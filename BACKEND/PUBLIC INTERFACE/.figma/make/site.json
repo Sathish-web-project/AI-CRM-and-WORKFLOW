@@ -1,0 +1,10 @@
+{
+  "description": "Creates responsive, unique websites with smooth transitions and animations to enhance user engagement and deliver a dynamic browsing experience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

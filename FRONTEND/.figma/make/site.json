@@ -1,0 +1,11 @@
+{
+  "title": "AI-Powered CRM",
+  "description": "Delivers unique, responsive web page designs tailored for projects, ensuring optimal user experience across all devices for designers and developers.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
