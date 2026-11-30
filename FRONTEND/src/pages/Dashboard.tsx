@@ -1,649 +1,645 @@
-import { useState, useEffect } from 'react'
-import api from '../utils/api'
-import type { Page } from '../App'
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts'
+    LayoutDashboard,
+    Users,
+    Target,
+    FolderKanban,
+    CheckCircle2,
+    DollarSign,
+    Clock,
+    Receipt,
+    TrendingUp,
+    Calendar,
+    CheckSquare,
+    AlertTriangle,
+    Sparkles,
+    Download,
+    Printer,
+    SlidersHorizontal,
+    RefreshCw,
+    Activity
+} from 'lucide-react';
+import {
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    Tooltip,
+    CartesianGrid,
+    PieChart,
+    Pie,
+    Cell
+} from 'recharts';
+import api from '../utils/api';
+import type { Page } from '../App';
+import { useUser } from '../UserContext';
+import { formatINR, exportToExcelCSV, printDocumentHTML } from '../utils/rbac';
 
-const defaultActivities = [
-  { text: 'New lead Sarah Chen added via LinkedIn', time: '2 min ago', dot: '#4F46E5', icon: '👤' },
-  { text: 'Deal with TechCorp moved to Negotiation', time: '14 min ago', dot: '#F59E0B', icon: '💼' },
-  { text: 'Meeting with Acme Corp scheduled for 3pm', time: '1 hr ago', dot: '#06B6D4', icon: '📅' },
-  { text: 'AI generated proposal for DataSync Ltd', time: '2 hr ago', dot: '#7C3AED', icon: '🤖' },
-  { text: 'Invoice ₹12,500 paid by CloudWave Inc', time: '3 hr ago', dot: '#22C55E', icon: '💰' },
-  { text: 'Task "Follow up with Nexus" overdue', time: '5 hr ago', dot: '#EF4444', icon: '⚠️' },
-]
+type DateRangeFilter = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
+type PersonaView = 'admin' | 'manager' | 'employee';
 
-function Card({ children, style = {} }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <div
-      style={{
-        background: 'var(--bg-card)',
-        borderRadius: 16,
-        border: '1px solid var(--border-color)',
-        padding: 20,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  )
-}
+const WIDGET_IDS = [
+    { id: 'revenue', label: 'Revenue Overview' },
+    { id: 'leads', label: 'Lead Overview' },
+    { id: 'pipeline', label: 'Sales Pipeline' },
+    { id: 'projects', label: 'Project Overview' },
+    { id: 'meetings', label: "Today's Meetings" },
+    { id: 'tasks', label: "Today's Tasks" },
+    { id: 'activities', label: 'Recent Activities' },
+    { id: 'deadlines', label: 'Upcoming Deadlines' },
+    { id: 'expenses', label: 'Expense Overview' },
+    { id: 'payments', label: 'Payment Overview' }
+] as const;
 
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div style={{ background: 'var(--text-primary)', border: '1px solid #1E293B', borderRadius: 8, padding: '8px 12px' }}>
-        <p style={{ color: 'var(--text-tertiary)', fontSize: 11, marginBottom: 4 }}>{label}</p>
-        {payload.map((p: any, i: number) => (
-          <p key={i} style={{ color: p.color, fontSize: 13, fontWeight: 600, fontFamily: 'Manrope, sans-serif' }}>
-            {typeof p.value === 'number' && p.value > 1000 ? `₹${(p.value / 1000).toFixed(0)}k` : p.value}
-          </p>
-        ))}
-      </div>
-    )
-  }
-  return null
-}
+const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444'];
 
-const fallbackDashboardData = {
-  kpis: [
-    { label: 'Total Leads', value: '0', change: '+0%', positive: true, icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', gradient: 'linear-gradient(135deg, #4F46E5, #7C3AED)', bg: 'var(--hover-bg)' },
-    { label: 'Deals Won', value: '0', change: '+0%', positive: true, icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', gradient: 'linear-gradient(135deg, #22C55E, #16A34A)', bg: 'var(--hover-bg)' },
-    { label: 'Revenue', value: '₹0.0k', change: '+0%', positive: true, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', gradient: 'linear-gradient(135deg, #F59E0B, #D97706)', bg: 'var(--hover-bg)' },
-    { label: 'Meetings Today', value: '0', change: '0 today', positive: true, icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', gradient: 'linear-gradient(135deg, #06B6D4, #0284C7)', bg: 'var(--hover-bg)' },
-    { label: 'Conversion Rate', value: '0%', change: '+0%', positive: true, icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', gradient: 'linear-gradient(135deg, #EF4444, #DC2626)', bg: 'var(--hover-bg)' },
-  ],
-  pieData: [{ name: 'None', value: 100, color: '#4F46E5' }],
-  pipelineStages: [
-    { name: 'New Lead', count: 0, value: 0, color: 'var(--text-secondary)' },
-    { name: 'Qualified', count: 0, value: 0, color: '#4F46E5' },
-    { name: 'Proposal', count: 0, value: 0, color: '#7C3AED' },
-    { name: 'Negotiation', count: 0, value: 0, color: '#06B6D4' },
-    { name: 'Won', count: 0, value: 0, color: '#22C55E' },
-  ],
-  revenueData: [
-    { month: 'Jan', revenue: 42000, target: 45000 },
-    { month: 'Feb', revenue: 51000, target: 48000 },
-    { month: 'Mar', revenue: 47000, target: 50000 },
-    { month: 'Apr', revenue: 63000, target: 55000 },
-    { month: 'May', revenue: 58000, target: 58000 },
-    { month: 'Jun', revenue: 72000, target: 62000 },
-    { month: 'Jul', revenue: 68000, target: 65000 },
-    { month: 'Aug', revenue: 84000, target: 70000 },
-  ],
-  barData: [
-    { name: 'Mon', leads: 0 },
-    { name: 'Tue', leads: 0 },
-    { name: 'Wed', leads: 0 },
-    { name: 'Thu', leads: 0 },
-    { name: 'Fri', leads: 0 },
-    { name: 'Sat', leads: 0 },
-    { name: 'Sun', leads: 0 },
-  ],
-  meetings: [],
-  tasks: [],
-};
+const toDateInput = (d = new Date()) => d.toISOString().slice(0, 10);
 
 export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) => void }) {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+    const { profile } = useUser();
+    const currentUserName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Sathishkumar A';
 
-  useEffect(() => {
-    api.get('/crm/dashboard').then(res => {
-      setData(res.data.data || fallbackDashboardData);
-      setLoading(false);
-    }).catch(err => {
-      console.error(err);
-      setData(fallbackDashboardData);
-      setLoading(false);
+    const [persona, setPersona] = useState<PersonaView>('admin');
+    const [dateFilter, setDateFilter] = useState<DateRangeFilter>('month');
+    const [customFrom, setCustomFrom] = useState(toDateInput(new Date(Date.now() - 86400000 * 30)));
+    const [customTo, setCustomTo] = useState(toDateInput());
+    const [showCustomize, setShowCustomize] = useState(false);
+    const [visibleWidgets, setVisibleWidgets] = useState<Record<string, boolean>>(() => {
+        try {
+            const raw = localStorage.getItem('nexora_dashboard_widgets');
+            if (raw) return JSON.parse(raw);
+        } catch { /* ignore */ }
+        return Object.fromEntries(WIDGET_IDS.map((w) => [w.id, true]));
     });
-  }, []);
 
-  const [taskDone, setTaskDone] = useState<boolean[]>([]);
+    const [leads, setLeads] = useState<any[]>([]);
+    const [clients, setClients] = useState<any[]>([]);
+    const [projects, setProjects] = useState<any[]>([]);
+    const [deals, setDeals] = useState<any[]>([]);
+    const [meetings, setMeetings] = useState<any[]>([]);
+    const [tasks, setTasks] = useState<any[]>([]);
+    const [expenses, setExpenses] = useState<any[]>([]);
+    const [invoices, setInvoices] = useState<any[]>([]);
+    const [payments, setPayments] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [aiInsightText, setAiInsightText] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (data?.tasks) {
-      setTaskDone(data.tasks.map((t: any) => t.done));
-    }
-  }, [data]);
+    const loadAll = async () => {
+        setLoading(true);
+        try {
+            const [lR, cR, pR, dR, mR, tR, eR, iR, payR] = await Promise.allSettled([
+                api.get('/crm/leads'),
+                api.get('/modules/clients'),
+                api.get('/work/projects'),
+                api.get('/modules/deals'),
+                api.get('/work/meetings'),
+                api.get('/work/tasks'),
+                api.get('/finance/expenses'),
+                api.get('/finance/invoices'),
+                api.get('/finance/payments')
+            ]);
+            if (lR.status === 'fulfilled') setLeads(lR.value.data?.data || []);
+            if (cR.status === 'fulfilled') setClients(cR.value.data?.data || []);
+            if (pR.status === 'fulfilled') setProjects(pR.value.data?.data || []);
+            if (dR.status === 'fulfilled') setDeals(dR.value.data?.data || []);
+            if (mR.status === 'fulfilled') setMeetings(mR.value.data?.data || []);
+            if (tR.status === 'fulfilled') setTasks(tR.value.data?.data || []);
+            if (eR.status === 'fulfilled') setExpenses(eR.value.data?.data || []);
+            if (iR.status === 'fulfilled') setInvoices(iR.value.data?.data || []);
+            if (payR.status === 'fulfilled') setPayments(payR.value.data?.data || []);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  if (loading || !data) {
-    return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>Loading Dashboard Data...</div>
-  }
+    useEffect(() => {
+        loadAll();
+    }, []);
 
-  const { kpis, pieData, pipelineStages, revenueData, barData, meetings, tasks } = data;
-  const activities = defaultActivities;
+    const toggleWidget = (id: string) => {
+        setVisibleWidgets((prev) => {
+            const next = { ...prev, [id]: !prev[id] };
+            localStorage.setItem('nexora_dashboard_widgets', JSON.stringify(next));
+            return next;
+        });
+    };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* KPI Row */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 16,
-        }}
-      >
-        {kpis.map((kpi: any, i: number) => (
-          <div
-            key={i}
-            className="card-hover"
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: 16,
-              border: '1px solid var(--border-color)',
-              padding: '18px 20px',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div>
-                <div style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500, marginBottom: 4 }}>{kpi.label}</div>
-                <div
-                  style={{
-                    fontSize: 26,
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    fontFamily: 'Manrope, sans-serif',
-                    letterSpacing: '-0.5px',
-                  }}
-                >
-                  {kpi.value}
+    // Date filter predicate
+    const isWithinRange = (dateStr?: string) => {
+        if (!dateStr) return true;
+        const d = new Date(dateStr);
+        if (Number.isNaN(d.getTime())) return true;
+        const now = new Date();
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+
+        if (dateFilter === 'today') return d >= start;
+        if (dateFilter === 'week') {
+            start.setDate(start.getDate() - 7);
+            return d >= start;
+        }
+        if (dateFilter === 'month') {
+            start.setDate(1);
+            return d >= start;
+        }
+        if (dateFilter === 'quarter') {
+            start.setMonth(start.getMonth() - 3);
+            return d >= start;
+        }
+        if (dateFilter === 'year') {
+            start.setMonth(0, 1);
+            return d >= start;
+        }
+        if (dateFilter === 'custom') {
+            return d >= new Date(customFrom) && d <= new Date(`${customTo}T23:59:59`);
+        }
+        return true;
+    };
+
+    // Persona scoping (Employee sees assigned items)
+    const scopedTasks = useMemo(() => {
+        const list = tasks.filter((t) => isWithinRange(t.dueDate || t.createdAt));
+        if (persona === 'employee') {
+            const first = currentUserName.toLowerCase().split(' ')[0];
+            return list.filter((t) => (t.assignedTo || '').toLowerCase().includes(first));
+        }
+        return list;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tasks, persona, dateFilter, customFrom, customTo, currentUserName]);
+
+    const scopedMeetings = useMemo(() => {
+        const today = toDateInput();
+        return meetings.filter((m) => (m.meetingDate || m.createdAt || '').slice(0, 10) === today || isWithinRange(m.meetingDate || m.createdAt));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [meetings, dateFilter, customFrom, customTo]);
+
+    const kpis = useMemo(() => {
+        const activeProj = projects.filter((p) => p.status !== 'Completed' && p.status !== 'Cancelled' && (p.progress || 0) < 100).length;
+        const completedProj = projects.filter((p) => p.status === 'Completed' || (p.progress || 0) >= 100).length;
+        const paidPayments = payments.filter((p) => p.status === 'Successful' && isWithinRange(p.paymentDate || p.createdAt));
+        const totalRevenue = paidPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const pendingPayments = invoices.reduce((s, i) => s + (Number(i.balanceAmount) || 0), 0);
+        const totalExpenses = expenses.filter((e) => isWithinRange(e.expenseDate || e.createdAt)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const convertedCount = leads.filter((l) => String(l.status || '').toLowerCase().includes('converted') || String(l.status || '').toLowerCase().includes('qualified')).length;
+        const convRate = leads.length > 0 ? Math.round((convertedCount / leads.length) * 100) : clients.length > 0 ? 100 : 0;
+
+        return {
+            totalLeads: leads.length,
+            totalClients: clients.length,
+            activeProjects: activeProj,
+            completedProjects: completedProj,
+            totalRevenue,
+            pendingPayments,
+            totalExpenses,
+            conversionRate: convRate
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [leads, clients, projects, payments, invoices, expenses, dateFilter, customFrom, customTo]);
+
+    // Monthly Revenue vs Expenses chart
+    const monthlySeries = useMemo(() => {
+        const map = new Map<string, { month: string; revenue: number; expenses: number }>();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        months.slice(0, new Date().getMonth() + 1).forEach((m) => map.set(m, { month: m, revenue: 0, expenses: 0 }));
+
+        payments.filter((p) => p.status === 'Successful').forEach((p) => {
+            const d = new Date(p.paymentDate || p.createdAt || Date.now());
+            const m = months[d.getMonth()];
+            const row = map.get(m);
+            if (row) row.revenue += Number(p.amount) || 0;
+        });
+        expenses.forEach((e) => {
+            const d = new Date(e.expenseDate || e.createdAt || Date.now());
+            const m = months[d.getMonth()];
+            const row = map.get(m);
+            if (row) row.expenses += Number(e.amount) || 0;
+        });
+        return Array.from(map.values());
+    }, [payments, expenses]);
+
+    // Lead Overview distribution
+    const leadOverview = useMemo(() => {
+        const counts = { New: 0, Contacted: 0, Qualified: 0, Converted: 0 };
+        leads.forEach((l) => {
+            const s = String(l.status || 'New').toLowerCase();
+            if (s.includes('convert') || s.includes('won')) counts.Converted++;
+            else if (s.includes('qualif')) counts.Qualified++;
+            else if (s.includes('contact')) counts.Contacted++;
+            else counts.New++;
+        });
+        return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    }, [leads]);
+
+    // Pipeline stage breakdown
+    const pipelineOverview = useMemo(() => {
+        const stages = ['New Inquiry', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won'];
+        return stages.map((st) => {
+            const matched = deals.filter((d) => String(d.stage || 'New Inquiry').toLowerCase() === st.toLowerCase());
+            return {
+                stage: st,
+                count: matched.length,
+                value: matched.reduce((s, d) => s + (Number(d.value) || 0), 0)
+            };
+        });
+    }, [deals]);
+
+    const todayStr = toDateInput();
+    const todaysMeetings = scopedMeetings.filter((m) => (m.meetingDate || '').slice(0, 10) === todayStr);
+    const pendingTasksCount = scopedTasks.filter((t) => t.status !== 'Completed').length;
+    const completedTasksCount = scopedTasks.filter((t) => t.status === 'Completed').length;
+
+    const upcomingDeadlines = useMemo(() => {
+        const items: Array<{ type: string; title: string; dueDate: string; overdue?: boolean; page: Page }> = [];
+        projects
+            .filter((p) => p.status !== 'Completed' && p.dueDate)
+            .forEach((p) => items.push({ type: 'Project', title: p.name, dueDate: String(p.dueDate).slice(0, 10), overdue: p.isDelayed, page: 'projects-all' }));
+        scopedTasks
+            .filter((t) => t.status !== 'Completed' && t.dueDate)
+            .forEach((t) => items.push({ type: 'Task', title: t.title, dueDate: String(t.dueDate).slice(0, 10), overdue: t.isOverdue, page: 'tasks' }));
+        return items.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 6);
+    }, [projects, scopedTasks]);
+
+    const recentActivities = useMemo(() => {
+        const logs: Array<{ title: string; detail: string; time: string; page: Page }> = [];
+        leads.slice(0, 2).forEach((l) => logs.push({ title: 'Lead Inquiry', detail: l.name || l.title, time: l.createdAt || '', page: 'leads' }));
+        deals.slice(0, 2).forEach((d) => logs.push({ title: `Deal (${d.stage})`, detail: d.title, time: d.updatedAt || d.createdAt || '', page: 'pipeline' }));
+        payments.slice(0, 2).forEach((p) => logs.push({ title: `Payment (${p.status})`, detail: `${p.clientName} — ${formatINR(p.amount)}`, time: p.createdAt || '', page: 'payment' }));
+        tasks.slice(0, 2).forEach((t) => logs.push({ title: `Task (${t.status})`, detail: t.title, time: t.updatedAt || t.createdAt || '', page: 'tasks' }));
+        return logs.slice(0, 6);
+    }, [leads, deals, payments, tasks]);
+
+    const generateAIInsights = () => {
+        const overdueTasks = scopedTasks.filter((t) => t.isOverdue).length;
+        const overdueInvoices = invoices.filter((i) => i.isOverdue).length;
+        const net = kpis.totalRevenue - kpis.totalExpenses;
+        setAiInsightText(
+            `Net Cash Position: ${formatINR(net)} (${formatINR(kpis.totalRevenue)} collected vs ${formatINR(kpis.totalExpenses)} expenses). ` +
+                `${overdueInvoices > 0 ? `${overdueInvoices} overdue invoice(s) need payment reminders totaling ${formatINR(kpis.pendingPayments)}. ` : 'All invoices are currently on schedule. '}` +
+                `${overdueTasks > 0 ? `${overdueTasks} overdue task(s) detected across ${kpis.activeProjects} active projects — prioritize follow-up.` : 'Task delivery velocity is healthy across active projects.'}`
+        );
+    };
+
+    const handleExportCSV = () => {
+        exportToExcelCSV(
+            `nexora-dashboard-${persona}-${dateFilter}`,
+            ['Metric', 'Value'],
+            [
+                ['Total Leads', kpis.totalLeads],
+                ['Total Clients', kpis.totalClients],
+                ['Active Projects', kpis.activeProjects],
+                ['Completed Projects', kpis.completedProjects],
+                ['Total Revenue (INR)', kpis.totalRevenue],
+                ['Pending Payments (INR)', kpis.pendingPayments],
+                ['Total Expenses (INR)', kpis.totalExpenses],
+                ['Conversion Rate (%)', `${kpis.conversionRate}%`]
+            ]
+        );
+    };
+
+    const handleExportPDF = () => {
+        printDocumentHTML(
+            'NEXORA Business Dashboard',
+            `<div class="header"><div><div class="brand">NEXORA CRM — Executive Dashboard (${persona.toUpperCase()})</div></div><div class="meta">Range: ${dateFilter.toUpperCase()}<br/>Generated: ${new Date().toLocaleString()}</div></div>
+             <table><tbody>
+               <tr><th>Total Leads</th><td>${kpis.totalLeads}</td><th>Total Clients</th><td>${kpis.totalClients}</td></tr>
+               <tr><th>Active Projects</th><td>${kpis.activeProjects}</td><th>Completed Projects</th><td>${kpis.completedProjects}</td></tr>
+               <tr><th>Total Revenue</th><td>${formatINR(kpis.totalRevenue)}</td><th>Pending Payments</th><td>${formatINR(kpis.pendingPayments)}</td></tr>
+               <tr><th>Total Expenses</th><td>${formatINR(kpis.totalExpenses)}</td><th>Conversion Rate</th><td>${kpis.conversionRate}%</td></tr>
+             </tbody></table>`
+        );
+    };
+
+    const kpiCards: Array<{ label: string; value: string | number; sub: string; icon: React.ReactNode; page: Page }> = [
+        { label: 'Total Leads', value: kpis.totalLeads, sub: 'Inquiries received', icon: <Target className="w-4 h-4 text-indigo-400" />, page: 'leads' },
+        { label: 'Total Clients', value: kpis.totalClients, sub: 'Registered clients', icon: <Users className="w-4 h-4 text-sky-400" />, page: 'clients' },
+        { label: 'Active Projects', value: kpis.activeProjects, sub: 'Ongoing delivery', icon: <FolderKanban className="w-4 h-4 text-purple-400" />, page: 'projects-active' },
+        { label: 'Completed Projects', value: kpis.completedProjects, sub: 'Delivered 100%', icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />, page: 'projects-completed' },
+        { label: 'Total Revenue', value: formatINR(kpis.totalRevenue), sub: 'Collected income', icon: <DollarSign className="w-4 h-4 text-indigo-400" />, page: 'payment' },
+        { label: 'Pending Payments', value: formatINR(kpis.pendingPayments), sub: 'To be collected', icon: <Clock className="w-4 h-4 text-amber-400" />, page: 'invoice' },
+        { label: 'Total Expenses', value: formatINR(kpis.totalExpenses), sub: 'Business spend', icon: <Receipt className="w-4 h-4 text-rose-400" />, page: 'expenses' },
+        { label: 'Conversion Rate', value: `${kpis.conversionRate}%`, sub: 'Leads → Clients', icon: <TrendingUp className="w-4 h-4 text-cyan-400" />, page: 'reports' }
+    ];
+
+    return (
+        <div className="space-y-6 animate-slide-up pb-12">
+            {/* Top Header & Controls */}
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                        <LayoutDashboard className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-bold text-white tracking-tight">
+                            {persona === 'admin' ? 'Admin Business Dashboard' : persona === 'manager' ? 'Manager Operations Dashboard' : 'My Employee Dashboard'}
+                        </h1>
+                        <p className="text-sm text-slate-400">Real-time CRM intelligence, financials, delivery health & AI insights</p>
+                    </div>
                 </div>
-              </div>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: kpi.bg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke={`url(#kpi-grad-${i})`}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <defs>
-                    <linearGradient id={`kpi-grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor={kpi.gradient?.split(', ')[1]?.slice(0, 7) || '#4F46E5'} />
-                      <stop offset="100%" stopColor={kpi.gradient?.split(', ')[2]?.slice(0, 7) || '#7C3AED'} />
-                    </linearGradient>
-                  </defs>
-                  <path d={kpi.icon} />
-                </svg>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <div
-                style={{
-                  background: kpi.positive ? 'var(--hover-bg)' : '#FEF2F2',
-                  color: kpi.positive ? '#22C55E' : '#EF4444',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: '2px 7px',
-                  borderRadius: 6,
-                  fontFamily: 'Manrope, sans-serif',
-                }}
-              >
-                {kpi.change}
-              </div>
-              <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>vs last month</span>
-            </div>
-          </div>
-        ))}
-      </div>
 
-      {/* Charts row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-        {/* Revenue Chart */}
-        <Card style={{ gridColumn: 'span 2' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Revenue Overview</div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Monthly performance vs target</div>
-            </div>
-            <div style={{ display: 'flex', gap: 16, fontSize: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 10, height: 10, borderRadius: 2, background: '#4F46E5' }} />
-                <span style={{ color: 'var(--text-secondary)' }}>Revenue</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--border-color)' }} />
-                <span style={{ color: 'var(--text-secondary)' }}>Target</span>
-              </div>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={revenueData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#4F46E5" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="colorTarget" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--border-color)" stopOpacity={0.5} />
-                  <stop offset="95%" stopColor="var(--border-color)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-              <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="target" stroke="var(--text-tertiary)" strokeWidth={1.5} fill="url(#colorTarget)" strokeDasharray="4 2" />
-              <Area type="monotone" dataKey="revenue" stroke="#4F46E5" strokeWidth={2.5} fill="url(#colorRevenue)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </Card>
+                <div className="flex flex-wrap items-center gap-2">
+                    {/* Role Dashboard View */}
+                    <div className="flex bg-[#0D1117] border border-white/10 rounded-xl p-1">
+                        {(['admin', 'manager', 'employee'] as PersonaView[]).map((v) => (
+                            <button
+                                key={v}
+                                onClick={() => setPersona(v)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
+                                    persona === v ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                                }`}
+                            >
+                                {v}
+                            </button>
+                        ))}
+                    </div>
 
-        {/* Lead Sources Pie */}
-        <Card>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>Lead Sources</div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>This month</div>
-          <ResponsiveContainer width="100%" height={140}>
-            <PieChart>
-              <Pie data={pieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} paddingAngle={3} dataKey="value">
-                {pieData.map((entry: any, index: number) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(value) => [`${value}%`, '']} contentStyle={{ background: 'var(--text-primary)', border: '1px solid #1E293B', borderRadius: 8, fontSize: 12 }} />
-            </PieChart>
-          </ResponsiveContainer>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-            {pieData.map((item: any, i: number) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: 2, background: item.color, flexShrink: 0 }} />
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{item.name}</span>
+                    <select
+                        value={dateFilter}
+                        onChange={(e) => setDateFilter(e.target.value as DateRangeFilter)}
+                        className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white"
+                    >
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                        <option value="custom">Custom Date Range</option>
+                    </select>
+
+                    <button onClick={() => setShowCustomize((p) => !p)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200">
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-400" /> Widgets
+                    </button>
+                    <button onClick={loadAll} className="p-2 rounded-xl bg-[#11161F] border border-white/10 text-slate-300 hover:text-white" title="Refresh KPIs">
+                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button onClick={handleExportCSV} className="flex items-center gap-1 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200">
+                        <Download className="w-3.5 h-3.5 text-indigo-400" /> CSV
+                    </button>
+                    <button onClick={handleExportPDF} className="flex items-center gap-1 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200">
+                        <Printer className="w-3.5 h-3.5 text-indigo-400" /> PDF
+                    </button>
+                    <button onClick={generateAIInsights} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-semibold">
+                        <Sparkles className="w-3.5 h-3.5" /> AI Insights
+                    </button>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'Manrope, sans-serif' }}>{item.value}%</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      {/* Third row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-        {/* Weekly Leads Bar */}
-        <Card>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>New Leads This Week</div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>Daily breakdown</div>
-          <ResponsiveContainer width="100%" height={160}>
-            <BarChart data={barData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} axisLine={false} tickLine={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="leads" fill="url(#barGrad)" radius={[4, 4, 0, 0]}>
-                <defs>
-                  <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4F46E5" />
-                    <stop offset="100%" stopColor="#7C3AED" />
-                  </linearGradient>
-                </defs>
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        {/* Upcoming meetings */}
-        <Card>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Today's Meetings</div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>4 scheduled</div>
             </div>
-            <button
-              onClick={() => onNavigate?.('meetings')}
-              style={{
-                fontSize: 12,
-                color: '#4F46E5',
-                background: 'var(--hover-bg)',
-                border: 'none',
-                padding: '4px 10px',
-                borderRadius: 7,
-                cursor: 'pointer',
-                fontWeight: 500,
-              }}
-            >
-              View all
-            </button>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {meetings.map((m: any, i: number) => (
-              <div
-                key={i}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '10px 12px',
-                  background: 'var(--bg-main)',
-                  borderRadius: 10,
-                  border: '1px solid var(--border-color)',
-                }}
-              >
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    background: m.color + '18',
-                    color: m.color,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                  }}
-                >
-                  {m.avatar}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {m.title}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 1 }}>{m.time} · {m.duration}</div>
-                </div>
-                <div style={{ width: 8, height: 8, borderRadius: '50%', background: m.color, flexShrink: 0 }} />
-              </div>
-            ))}
-          </div>
-        </Card>
 
-        {/* Today's tasks */}
-        <Card>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>Today's Tasks</div>
-              <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                {taskDone.filter(Boolean).length}/{tasks.length} completed
-              </div>
-            </div>
-            <div
-              style={{
-                fontSize: 12,
-                color: '#4F46E5',
-                background: 'var(--hover-bg)',
-                padding: '4px 10px',
-                borderRadius: 7,
-                fontWeight: 600,
-                fontFamily: 'Manrope, sans-serif',
-              }}
-            >
-              {tasks.length > 0 ? Math.round((taskDone.filter(Boolean).length / tasks.length) * 100) : 0}%
-            </div>
-          </div>
-          {/* Progress */}
-          <div style={{ height: 4, background: 'var(--border-color)', borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
-            <div
-              style={{
-                height: '100%',
-                background: 'linear-gradient(90deg, #4F46E5, #06B6D4)',
-                borderRadius: 2,
-                width: `${tasks.length > 0 ? (taskDone.filter(Boolean).length / tasks.length) * 100 : 0}%`,
-                transition: 'width 0.4s ease',
-              }}
-            />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {tasks.map((task: any, i: number) => (
-              <div
-                key={i}
-                style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}
-                onClick={() => {
-                  const next = [...taskDone]
-                  next[i] = !next[i]
-                  setTaskDone(next)
-                }}
-              >
-                <div
-                  style={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: 5,
-                    border: taskDone[i] ? 'none' : '1.5px solid var(--text-tertiary)',
-                    background: taskDone[i] ? 'linear-gradient(135deg, #4F46E5, #7C3AED)' : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    marginTop: 1,
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  {taskDone[i] && (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--bg-card)" strokeWidth="3">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
+            {dateFilter === 'custom' && (
+                <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-[#0D1117] border border-white/10 text-xs">
+                    <span className="text-slate-400">From:</span>
+                    <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-[#11161F] border border-white/10 text-white" />
+                    <span className="text-slate-400">To:</span>
+                    <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="px-2.5 py-1.5 rounded-lg bg-[#11161F] border border-white/10 text-white" />
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: taskDone[i] ? 'var(--text-tertiary)' : 'var(--text-primary)',
-                      textDecoration: taskDone[i] ? 'line-through' : 'none',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    {task.text}
-                  </div>
-                </div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 600,
-                    padding: '2px 6px',
-                    borderRadius: 5,
-                    background:
-                      task.priority === 'High' ? '#FEF2F2' : task.priority === 'Medium' ? 'var(--hover-bg)' : 'var(--hover-bg)',
-                    color:
-                      task.priority === 'High' ? '#EF4444' : task.priority === 'Medium' ? '#F59E0B' : '#22C55E',
-                    flexShrink: 0,
-                  }}
-                >
-                  {task.priority}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
+            )}
 
-      {/* Bottom row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
-        {/* Pipeline overview */}
-        <Card>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>Pipeline Overview</div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 18 }}>
-            Total pipeline value: ₹{(pipelineStages.reduce((sum: number, s: any) => sum + s.value, 0) / 1000).toFixed(1)}k
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {pipelineStages.map((stage: any, i: number) => {
-              const maxValue = Math.max(...pipelineStages.map((s: any) => s.value)) || 1;
-              const pct = (stage.value / maxValue) * 100
-              return (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 90, fontSize: 12, color: 'var(--text-secondary)', flexShrink: 0 }}>{stage.name}</div>
-                  <div style={{ flex: 1, height: 8, background: 'var(--hover-bg)', borderRadius: 4, overflow: 'hidden' }}>
+            {showCustomize && (
+                <div className="rounded-2xl border border-indigo-500/30 bg-[#11161F] p-4 flex flex-wrap gap-2">
+                    <span className="text-xs font-semibold text-white w-full mb-1">Customize Dashboard Sections:</span>
+                    {WIDGET_IDS.map((w) => (
+                        <button
+                            key={w.id}
+                            onClick={() => toggleWidget(w.id)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
+                                visibleWidgets[w.id] ? 'bg-indigo-600/20 border-indigo-500/40 text-indigo-200' : 'bg-[#0D1117] border-white/10 text-slate-500'
+                            }`}
+                        >
+                            {visibleWidgets[w.id] ? '✓ ' : ''}{w.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
+            {aiInsightText && (
+                <div className="rounded-2xl border border-purple-500/35 bg-gradient-to-r from-purple-500/15 via-indigo-500/10 to-transparent p-4 flex items-start gap-3">
+                    <Sparkles className="w-5 h-5 text-purple-300 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-200 leading-relaxed">
+                        <strong className="text-white block mb-0.5">AI Business Insights & Recommended Actions</strong>
+                        {aiInsightText}
+                    </div>
+                </div>
+            )}
+
+            {/* 8 KPI Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {kpiCards.map((kpi) => (
                     <div
-                      style={{
-                        height: '100%',
-                        width: `${pct}%`,
-                        background: stage.color,
-                        borderRadius: 4,
-                        transition: 'width 0.6s ease',
-                      }}
-                    />
-                  </div>
-                  <div style={{ width: 50, textAlign: 'right', fontSize: 12, color: 'var(--text-secondary)', flexShrink: 0 }}>
-                    {stage.count}
-                  </div>
-                  <div
-                    style={{
-                      width: 68,
-                      textAlign: 'right',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: 'var(--text-primary)',
-                      fontFamily: 'Manrope, sans-serif',
-                      flexShrink: 0,
-                    }}
-                  >
-                    ₹{(stage.value / 1000).toFixed(0)}k
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
+                        key={kpi.label}
+                        onClick={() => onNavigate && onNavigate(kpi.page)}
+                        className="cursor-pointer rounded-2xl border border-white/10 bg-[#11161F] p-4 hover:border-indigo-500/40 transition-all"
+                    >
+                        <div className="flex items-center justify-between text-xs text-slate-400">
+                            <span>{kpi.label}</span>
+                            {kpi.icon}
+                        </div>
+                        <div className="text-2xl font-bold text-white mt-2">{kpi.value}</div>
+                        <div className="text-[11px] text-slate-400 mt-1">{kpi.sub}</div>
+                    </div>
+                ))}
+            </div>
 
-        {/* Activity timeline */}
-        <Card>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>Recent Activity</div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>Live feed</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-            {activities.map((a, i) => (
-              <div
-                key={i}
-                style={{
-                  display: 'flex',
-                  gap: 12,
-                  paddingBottom: i < activities.length - 1 ? 14 : 0,
-                  position: 'relative',
-                }}
-              >
-                {i < activities.length - 1 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: 11,
-                      top: 24,
-                      bottom: 0,
-                      width: 1,
-                      background: 'var(--border-color)',
-                    }}
-                  />
+            {/* 10 Dashboard Sections */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* 1 & 9: Revenue Overview + Expense Overview */}
+                {(visibleWidgets.revenue || visibleWidgets.expenses) && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-semibold text-white">Revenue & Expense Overview</h3>
+                            <span className="text-xs text-indigo-300">Monthly Comparison</span>
+                        </div>
+                        <div className="h-60">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={monthlySeries}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                                    <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} />
+                                    <YAxis stroke="#94a3b8" fontSize={11} />
+                                    <Tooltip contentStyle={{ backgroundColor: '#0D1117', borderColor: '#334155', color: '#fff' }} />
+                                    {visibleWidgets.revenue && <Area type="monotone" dataKey="revenue" stroke="#6366f1" fill="#6366f1" fillOpacity={0.25} />}
+                                    {visibleWidgets.expenses && <Area type="monotone" dataKey="expenses" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.18} />}
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
                 )}
-                <div
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: '50%',
-                    background: a.dot + '18',
-                    border: `2px solid ${a.dot}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 10,
-                    flexShrink: 0,
-                    zIndex: 1,
-                  }}
-                >
-                  {a.icon}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.4 }}>{a.text}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 3 }}>{a.time}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
 
-      {/* AI Insights */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #0EA5E9 100%)',
-          borderRadius: 16,
-          padding: '20px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 20,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
-            background: 'rgba(255,255,255,0.15)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--bg-card)" strokeWidth="2">
-            <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-          </svg>
+                {/* 2: Lead Overview */}
+                {visibleWidgets.leads && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-semibold text-white">Lead Overview</h3>
+                            <button onClick={() => onNavigate?.('leads')} className="text-xs text-indigo-400 hover:underline">Open Leads →</button>
+                        </div>
+                        <div className="h-60 flex items-center">
+                            <ResponsiveContainer width="55%" height="100%">
+                                <PieChart>
+                                    <Pie data={leadOverview} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80}>
+                                        {leadOverview.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                                    </Pie>
+                                    <Tooltip contentStyle={{ backgroundColor: '#0D1117', borderColor: '#334155', color: '#fff' }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="flex-1 space-y-2 text-xs">
+                                {leadOverview.map((l, i) => (
+                                    <div key={l.name} className="flex justify-between text-slate-300">
+                                        <span className="flex items-center gap-2">
+                                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
+                                            {l.name}
+                                        </span>
+                                        <span className="font-bold text-white">{l.value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 3: Sales Pipeline */}
+                {visibleWidgets.pipeline && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-sm font-semibold text-white">Sales Pipeline Stages</h3>
+                            <button onClick={() => onNavigate?.('pipeline')} className="text-xs text-indigo-400 hover:underline">Pipeline Board →</button>
+                        </div>
+                        <div className="h-56">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={pipelineOverview}>
+                                    <XAxis dataKey="stage" stroke="#94a3b8" fontSize={10} />
+                                    <YAxis stroke="#94a3b8" fontSize={11} />
+                                    <Tooltip contentStyle={{ backgroundColor: '#0D1117', borderColor: '#334155', color: '#fff' }} />
+                                    <Bar dataKey="value" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                )}
+
+                {/* 4 & 10: Project Overview + Payment Overview */}
+                {(visibleWidgets.projects || visibleWidgets.payments) && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                        {visibleWidgets.projects && (
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h3 className="text-sm font-semibold text-white">Project Overview</h3>
+                                    <button onClick={() => onNavigate?.('projects-all')} className="text-xs text-indigo-400 hover:underline">Projects →</button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3 text-xs">
+                                    <div className="p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Active Projects</span>
+                                        <div className="text-lg font-bold text-indigo-300 mt-0.5">{kpis.activeProjects}</div>
+                                    </div>
+                                    <div className="p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Completed Projects</span>
+                                        <div className="text-lg font-bold text-emerald-400 mt-0.5">{kpis.completedProjects}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        {visibleWidgets.payments && (
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h3 className="text-sm font-semibold text-white">Payment & Invoice Overview</h3>
+                                    <button onClick={() => onNavigate?.('invoice')} className="text-xs text-indigo-400 hover:underline">Invoices →</button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3 text-xs">
+                                    <div className="p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Paid Invoices</span>
+                                        <div className="text-lg font-bold text-emerald-400 mt-0.5">{invoices.filter((i) => i.status === 'Paid').length}</div>
+                                    </div>
+                                    <div className="p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Unpaid / Partial Invoices</span>
+                                        <div className="text-lg font-bold text-amber-400 mt-0.5">{invoices.filter((i) => !['Paid', 'Cancelled'].includes(i.status)).length}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* 5 & 6: Today's Meetings + Today's Tasks */}
+                {(visibleWidgets.meetings || visibleWidgets.tasks) && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                        {visibleWidgets.meetings && (
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h3 className="text-sm font-semibold text-white flex items-center gap-2"><Calendar className="w-4 h-4 text-indigo-400" /> Today&apos;s Meetings ({todaysMeetings.length})</h3>
+                                    <button onClick={() => onNavigate?.('meetings')} className="text-xs text-indigo-400">View All</button>
+                                </div>
+                                {todaysMeetings.length === 0 ? (
+                                    <p className="text-xs text-slate-500">No meetings scheduled for today.</p>
+                                ) : (
+                                    <div className="space-y-1.5 text-xs">
+                                        {todaysMeetings.slice(0, 3).map((m) => (
+                                            <div key={m.id} className="p-2.5 rounded-lg bg-[#0D1117] border border-white/5 flex justify-between text-slate-200">
+                                                <span>{m.title}</span>
+                                                <span className="text-indigo-300">{m.startTime || 'Scheduled'}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {visibleWidgets.tasks && (
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h3 className="text-sm font-semibold text-white flex items-center gap-2"><CheckSquare className="w-4 h-4 text-purple-400" /> Tasks Summary</h3>
+                                    <button onClick={() => onNavigate?.('tasks')} className="text-xs text-indigo-400">Board</button>
+                                </div>
+                                <div className="flex gap-3 text-xs">
+                                    <div className="flex-1 p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Pending / Active</span>
+                                        <div className="text-base font-bold text-amber-300">{pendingTasksCount}</div>
+                                    </div>
+                                    <div className="flex-1 p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                        <span className="text-slate-400">Completed</span>
+                                        <div className="text-base font-bold text-emerald-400">{completedTasksCount}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* 7 & 8: Recent Activities + Upcoming Deadlines */}
+                {(visibleWidgets.activities || visibleWidgets.deadlines) && (
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                        {visibleWidgets.deadlines && (
+                            <div>
+                                <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-2"><AlertTriangle className="w-4 h-4 text-amber-400" /> Upcoming Deadlines</h3>
+                                {upcomingDeadlines.length === 0 ? (
+                                    <p className="text-xs text-slate-500">No upcoming deadlines.</p>
+                                ) : (
+                                    <div className="space-y-1.5 text-xs">
+                                        {upcomingDeadlines.slice(0, 4).map((d, i) => (
+                                            <div key={i} onClick={() => onNavigate?.(d.page)} className="cursor-pointer p-2.5 rounded-lg bg-[#0D1117] border border-white/5 flex justify-between hover:border-indigo-500/40">
+                                                <span className="text-slate-200"><strong className="text-indigo-300">{d.type}:</strong> {d.title}</span>
+                                                <span className={d.overdue ? 'text-rose-400 font-semibold' : 'text-slate-400'}>{d.dueDate}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {visibleWidgets.activities && (
+                            <div>
+                                <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-2"><Activity className="w-4 h-4 text-indigo-400" /> Recent CRM Activities</h3>
+                                <div className="space-y-1.5 text-xs">
+                                    {recentActivities.length === 0 ? (
+                                        <p className="text-slate-500">No recent activities recorded yet.</p>
+                                    ) : (
+                                        recentActivities.slice(0, 4).map((a, i) => (
+                                            <div key={i} onClick={() => onNavigate?.(a.page)} className="cursor-pointer p-2.5 rounded-lg bg-[#0D1117] border border-white/5 flex justify-between text-slate-300 hover:border-indigo-500/40">
+                                                <span><strong className="text-white">{a.title}:</strong> {a.detail}</span>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
         </div>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ color: 'var(--bg-card)', fontWeight: 600, fontSize: 15, marginBottom: 4 }}>AI Insights — Powered by GPT-4</div>
-          <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>
-            3 leads showing high buying intent · TechCorp deal probability increased to 87% · Best time to call Sarah Chen: 2–4 PM today
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {['View Insights', 'Generate Proposal', 'Schedule Meeting'].map((action) => (
-            <button
-              key={action}
-              onClick={() => {
-                if (action === 'View Insights') onNavigate?.('ai');
-                else if (action === 'Generate Proposal') onNavigate?.('pipeline');
-                else onNavigate?.('meetings');
-              }}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 9,
-                background: 'rgba(255,255,255,0.15)',
-                border: '1px solid rgba(255,255,255,0.25)',
-                color: 'var(--bg-card)',
-                fontSize: 12,
-                fontWeight: 500,
-                cursor: 'pointer',
-                transition: 'background 0.15s',
-                backdropFilter: 'blur(4px)',
-                fontFamily: 'Inter, sans-serif',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.25)' }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.15)' }}
-            >
-              {action}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
+    );
 }

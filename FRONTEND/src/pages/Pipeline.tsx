@@ -1,524 +1,513 @@
-import { useState, useEffect } from 'react'
-import api from '../utils/api'
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+    GitMerge,
+    Plus,
+    Search,
+    Sparkles,
+    TrendingUp,
+    Calendar,
+    X,
+    CheckCircle2,
+    Edit3,
+    Trash2
+} from 'lucide-react';
+import api from '../utils/api';
+import { useUser } from '../UserContext';
+import { formatINR } from '../utils/rbac';
 
-const baseStages = [
-  { id: 'new', label: 'New Lead', color: 'var(--text-secondary)' },
-  { id: 'qualified', label: 'Qualified', color: '#4F46E5' },
-  { id: 'proposal', label: 'Proposal', color: '#7C3AED' },
-  { id: 'negotiation', label: 'Negotiation', color: '#06B6D4' },
-  { id: 'won', label: 'Won', color: '#22C55E' },
-  { id: 'lost', label: 'Lost', color: '#EF4444' },
-]
+type PipelineTab = 'all' | 'my' | 'open' | 'won' | 'lost' | 'forecast';
+type StageName = 'New Inquiry' | 'Contacted' | 'Qualified' | 'Proposal Sent' | 'Negotiation' | 'Won' | 'Lost';
 
-const avatarColors = ['#4F46E5', '#7C3AED', '#06B6D4', '#22C55E', '#F59E0B', '#EF4444']
-
-function ProbBar({ value }: { value: number }) {
-  const color = value >= 80 ? '#22C55E' : value >= 60 ? '#06B6D4' : value >= 40 ? '#F59E0B' : '#EF4444'
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ flex: 1, height: 4, background: 'var(--hover-bg)', borderRadius: 2, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${value}%`, background: color, borderRadius: 2, transition: 'width 0.4s' }} />
-      </div>
-      <span style={{ fontSize: 11, fontWeight: 600, color, fontFamily: 'Manrope, sans-serif', minWidth: 28, textAlign: 'right' }}>
-        {value}%
-      </span>
-    </div>
-  )
+interface DealRecord {
+    id: string;
+    dealCode: string;
+    title: string;
+    leadName?: string;
+    clientName?: string;
+    serviceName?: string;
+    value: number;
+    salesOwner: string;
+    stage: StageName;
+    expectedClosingDate?: string;
+    probability: number;
+    source?: string;
+    competitor?: string;
+    description?: string;
+    nextFollowUp?: string;
+    lostReason?: string;
+    timeline?: Array<{ id: string; action: string; details: string; timestamp: string }>;
 }
 
+const STAGES: StageName[] = ['New Inquiry', 'Contacted', 'Qualified', 'Proposal Sent', 'Negotiation', 'Won', 'Lost'];
+const SOURCES = ['Website', 'Referral', 'Campaign', 'LinkedIn', 'Partner'];
+const DEFAULT_OWNERS = ['Sathishkumar A', 'Alex Rivera', 'Maya Lin', 'Jordan Vance'];
+
+const toDateInput = (d = new Date()) => d.toISOString().slice(0, 10);
+
 export default function Pipeline() {
-  const [dragOver, setDragOver] = useState<string | null>(null)
-  const [draggedDeal, setDraggedDeal] = useState<{ id: string; fromStage: string } | null>(null)
-  const [dealsData, setDealsData] = useState<Record<string, any[]>>({ new: [], qualified: [], proposal: [], negotiation: [], won: [], lost: [] });
-  const [showModal, setShowModal] = useState(false);
-  const [selectedDeal, setSelectedDeal] = useState<any>(null);
-  const [newDealStage, setNewDealStage] = useState('NEW');
-  const [newDeal, setNewDeal] = useState({
-    name: '',
-    company: '',
-    value: '',
-    prob: '',
-    assignee: '',
-    operation: 'New Business'
-  });
+    const { profile } = useUser();
+    const currentUserName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Sathishkumar A';
 
-  useEffect(() => {
-    fetchDeals();
-  }, []);
+    const [deals, setDeals] = useState<DealRecord[]>([]);
+    const [leads, setLeads] = useState<any[]>([]);
+    const [clients, setClients] = useState<any[]>([]);
+    const [services, setServices] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
 
-  const fetchDeals = async () => {
-    try {
-      const res = await api.get('/crm/deals');
-      const grouped: Record<string, any[]> = { new: [], qualified: [], proposal: [], negotiation: [], won: [], lost: [] };
-      res.data.data.forEach((d: any) => {
-        const s = (d.stage || 'new').toLowerCase();
-        if (grouped[s]) {
-          grouped[s].push({
-            id: d.id,
-            name: d.title,
-            company: 'Unknown',
-            value: d.value || 0,
-            prob: d.probability || 0,
-            assignee: 'Unknown',
-            date: new Date().toLocaleDateString(),
-            operation: 'New Business'
-          });
-        }
-      });
-      setDealsData(grouped);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    const [activeTab, setActiveTab] = useState<PipelineTab>('all');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [dragDealId, setDragDealId] = useState<string | null>(null);
+    const [dragOverStage, setDragOverStage] = useState<StageName | null>(null);
 
-  const stages = baseStages.map(s => {
-    const sectionDeals = dealsData[s.id] || [];
-    return {
-      ...s,
-      count: sectionDeals.length,
-      value: sectionDeals.reduce((sum, d) => sum + (d.value || 0), 0)
+    // Add / Edit Modal
+    const [isFormOpen, setIsFormOpen] = useState(false);
+    const [editing, setEditing] = useState<DealRecord | null>(null);
+    const [formCode, setFormCode] = useState('');
+    const [formTitle, setFormTitle] = useState('');
+    const [formLead, setFormLead] = useState('');
+    const [formClient, setFormClient] = useState('');
+    const [formService, setFormService] = useState('');
+    const [formValue, setFormValue] = useState('50000');
+    const [formOwner, setFormOwner] = useState(currentUserName);
+    const [formStage, setFormStage] = useState<StageName>('New Inquiry');
+    const [formCloseDate, setFormCloseDate] = useState(toDateInput(new Date(Date.now() + 86400000 * 21)));
+    const [formProb, setFormProb] = useState('35');
+    const [formSource, setFormSource] = useState('Website');
+    const [formCompetitor, setFormCompetitor] = useState('');
+    const [formDesc, setFormDesc] = useState('');
+    const [formFollowUp, setFormFollowUp] = useState(toDateInput(new Date(Date.now() + 86400000 * 2)));
+    const [formLostReason, setFormLostReason] = useState('');
+
+    // Won Automation Modal + Lost Reason Modal
+    const [wonConfirmDeal, setWonConfirmDeal] = useState<DealRecord | null>(null);
+    const [autoOpts, setAutoOpts] = useState({ createClient: true, createProject: true, createTask: true, createInvoice: true });
+    const [lostPromptDeal, setLostPromptDeal] = useState<DealRecord | null>(null);
+    const [lostPromptText, setLostPromptText] = useState('');
+
+    // AI Assistant output
+    const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
+    const [toast, setToast] = useState<string | null>(null);
+    const showToast = (m: string) => {
+        setToast(m);
+        setTimeout(() => setToast(null), 4500);
     };
-  });
 
-  const totalValue = Object.values(dealsData).flat().reduce((s, d) => s + d.value, 0)
+    const loadAll = async () => {
+        setLoading(true);
+        try {
+            const [dR, lR, cR, sR] = await Promise.allSettled([
+                api.get('/modules/deals'),
+                api.get('/crm/leads'),
+                api.get('/modules/clients'),
+                api.get('/modules/services')
+            ]);
+            if (dR.status === 'fulfilled') setDeals(dR.value.data?.data || []);
+            if (lR.status === 'fulfilled') setLeads(lR.value.data?.data || []);
+            if (cR.status === 'fulfilled') setClients(cR.value.data?.data || []);
+            if (sR.status === 'fulfilled') setServices(sR.value.data?.data || []);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const handleMoveDealStage = async (dealId: string, fromStage: string, toStage: string) => {
-    if (fromStage === toStage) return;
-    const sourceList = dealsData[fromStage] || [];
-    const dealToMove = sourceList.find((d) => d.id === dealId);
-    if (!dealToMove) return;
+    useEffect(() => {
+        loadAll();
+    }, []);
 
-    setDealsData((prev) => ({
-      ...prev,
-      [fromStage]: prev[fromStage].filter((d) => d.id !== dealId),
-      [toStage]: [...(prev[toStage] || []), { ...dealToMove, stage: toStage.toUpperCase() }],
-    }));
+    const filteredDeals = useMemo(() => {
+        const meFirst = currentUserName.toLowerCase().split(' ')[0];
+        return deals.filter((d) => {
+            if (activeTab === 'my' && !(d.salesOwner || '').toLowerCase().includes(meFirst)) return false;
+            if (activeTab === 'open' && (d.stage === 'Won' || d.stage === 'Lost')) return false;
+            if (activeTab === 'won' && d.stage !== 'Won') return false;
+            if (activeTab === 'lost' && d.stage !== 'Lost') return false;
+            if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                if (!`${d.dealCode} ${d.title} ${d.clientName || ''} ${d.leadName || ''} ${d.salesOwner}`.toLowerCase().includes(q)) return false;
+            }
+            return true;
+        });
+    }, [deals, activeTab, searchQuery, currentUserName]);
 
-    try {
-      await api.put(`/crm/deals/${dealId}`, { stage: toStage.toUpperCase() });
-    } catch (err) {
-      console.error('Failed to update deal stage', err);
-      fetchDeals();
-    }
-  };
+    const openCreate = (presetStage: StageName = 'New Inquiry') => {
+        setEditing(null);
+        setFormCode(`DL-${Math.floor(1000 + Math.random() * 9000)}`);
+        setFormTitle('');
+        setFormLead('');
+        setFormClient('');
+        setFormService('');
+        setFormValue('50000');
+        setFormOwner(currentUserName);
+        setFormStage(presetStage);
+        setFormCloseDate(toDateInput(new Date(Date.now() + 86400000 * 21)));
+        setFormProb('40');
+        setFormSource('Website');
+        setFormCompetitor('');
+        setFormDesc('');
+        setFormFollowUp(toDateInput(new Date(Date.now() + 86400000 * 2)));
+        setFormLostReason('');
+        setIsFormOpen(true);
+    };
 
-  const handleAddDeal = async () => {
-    if (!newDeal.name || !newDeal.company) return;
-    try {
-      const payload = {
-        title: newDeal.name,
-        value: parseInt(newDeal.value) || 0,
-        probability: parseInt(newDeal.prob) || 0,
-        stage: newDealStage.toUpperCase()
-      };
-      await api.post('/crm/deals', payload);
-      fetchDeals();
-      setShowModal(false);
-      setNewDeal({ name: '', company: '', value: '', prob: '', assignee: '', operation: 'New Business' });
-    } catch (err) {
-      console.error('Failed to add deal', err);
-      alert('Failed to add deal');
-    }
-  };
+    const openEdit = (d: DealRecord) => {
+        setEditing(d);
+        setFormCode(d.dealCode);
+        setFormTitle(d.title);
+        setFormLead(d.leadName || '');
+        setFormClient(d.clientName || '');
+        setFormService(d.serviceName || '');
+        setFormValue(String(d.value || 0));
+        setFormOwner(d.salesOwner || currentUserName);
+        setFormStage(d.stage);
+        setFormCloseDate(d.expectedClosingDate || toDateInput());
+        setFormProb(String(d.probability ?? 40));
+        setFormSource(d.source || 'Website');
+        setFormCompetitor(d.competitor || '');
+        setFormDesc(d.description || '');
+        setFormFollowUp(d.nextFollowUp || '');
+        setFormLostReason(d.lostReason || '');
+        setIsFormOpen(true);
+    };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* Summary bar */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12 }}>
-        {stages.map((s) => (
-          <div
-            key={s.id}
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: 12,
-              border: `1px solid var(--border-color)`,
-              borderTop: `3px solid ${s.color}`,
-              padding: '12px 14px',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            }}
-          >
-            <div style={{ fontSize: 11, color: 'var(--text-tertiary)', fontWeight: 500, marginBottom: 4 }}>{s.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Manrope, sans-serif', letterSpacing: '-0.5px' }}>
-              {s.count}
-            </div>
-            <div style={{ fontSize: 11, color: s.color, fontWeight: 600, fontFamily: 'Manrope, sans-serif', marginTop: 2 }}>
-              ₹{(s.value / 1000).toFixed(0)}k
-            </div>
-          </div>
-        ))}
-      </div>
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!formTitle.trim()) return;
+        if (formStage === 'Lost' && !formLostReason.trim()) {
+            showToast('Lost Reason is required when marking a deal as Lost.');
+            return;
+        }
+        const payload = {
+            dealCode: formCode,
+            title: formTitle.trim(),
+            leadName: formLead,
+            clientName: formClient || formLead,
+            serviceName: formService,
+            value: Number(formValue) || 0,
+            salesOwner: formOwner,
+            stage: formStage,
+            expectedClosingDate: formCloseDate,
+            probability: formStage === 'Won' ? 100 : formStage === 'Lost' ? 0 : Number(formProb) || 0,
+            source: formSource,
+            competitor: formCompetitor,
+            description: formDesc,
+            nextFollowUp: formFollowUp,
+            lostReason: formLostReason
+        };
+        let saved: any;
+        if (editing) {
+            const res = await api.put(`/modules/deals/${editing.id}`, payload);
+            saved = res.data?.data;
+        } else {
+            const res = await api.post('/modules/deals', payload);
+            saved = res.data?.data;
+        }
+        setIsFormOpen(false);
+        await loadAll();
+        if (formStage === 'Won' && saved) {
+            setWonConfirmDeal(saved);
+        } else {
+            showToast(`Deal "${formTitle}" saved.`);
+        }
+    };
 
-      {/* Total pipeline value */}
-      <div
-        style={{
-          background: 'var(--bg-card)',
-          borderRadius: 14,
-          border: '1px solid var(--border-color)',
-          padding: '16px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 24,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 2 }}>Total Pipeline Value</div>
-          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Manrope, sans-serif', letterSpacing: '-0.5px' }}>
-            ₹{(totalValue / 1000000).toFixed(2)}M
-          </div>
-        </div>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8 }}>Stage Distribution</div>
-          <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', gap: 1 }}>
-            {stages.map((s) => (
-              <div
-                key={s.id}
-                style={{
-                  flex: totalValue > 0 ? s.value : 1,
-                  background: s.color,
-                  transition: 'flex 0.4s',
-                }}
-              />
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
-            {stages.map((s) => (
-              <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                <div style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <button
-          onClick={() => {
-            setNewDealStage('new');
-            setShowModal(true);
-          }}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 10,
-            border: 'none',
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
-            color: 'var(--bg-card)',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontFamily: 'Inter, sans-serif',
-            boxShadow: '0 2px 8px rgba(79,70,229,0.3)',
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--bg-card)" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          New Deal
-        </button>
-      </div>
+    const handleMoveStage = async (deal: DealRecord, nextStage: StageName) => {
+        if (deal.stage === nextStage) return;
+        if (nextStage === 'Lost') {
+            setLostPromptDeal(deal);
+            setLostPromptText('');
+            return;
+        }
+        if (nextStage === 'Won') {
+            setWonConfirmDeal(deal);
+            return;
+        }
+        await api.put(`/modules/deals/${deal.id}`, { stage: nextStage });
+        loadAll();
+    };
 
-      {/* Kanban board */}
-      <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 8 }}>
-        {stages.map((stage) => {
-          const cards = dealsData[stage.id as keyof typeof dealsData] || []
-          const isDragTarget = dragOver === stage.id
-          return (
-            <div
-              key={stage.id}
-              onDragOver={(e) => { e.preventDefault(); setDragOver(stage.id) }}
-              onDragLeave={() => setDragOver(null)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragOver(null);
-                if (draggedDeal) {
-                  handleMoveDealStage(draggedDeal.id, draggedDeal.fromStage, stage.id);
-                  setDraggedDeal(null);
-                }
-              }}
-              style={{
-                minWidth: 270,
-                background: isDragTarget ? stage.color + '08' : 'var(--bg-main)',
-                borderRadius: 14,
-                border: `1px solid ${isDragTarget ? stage.color + '40' : 'var(--border-color)'}`,
-                padding: '12px 10px',
-                transition: 'all 0.15s',
-              }}
-            >
-              {/* Column header */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  marginBottom: 12,
-                  padding: '0 4px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: 3, background: stage.color }} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{stage.label}</span>
+    const handleExecuteWonAutomation = async () => {
+        if (!wonConfirmDeal) return;
+        await api.post(`/modules/deals/${wonConfirmDeal.id}/win-automation`, {
+            ...autoOpts,
+            deal: wonConfirmDeal
+        });
+        setWonConfirmDeal(null);
+        await loadAll();
+        showToast('Deal marked Won! Automated Client, Project, Task & Draft Invoice workflows executed.');
+    };
+
+    const runAIForecast = () => {
+        const open = deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost');
+        const weighted = open.reduce((sum, d) => sum + (Number(d.value) || 0) * ((Number(d.probability) || 30) / 100), 0);
+        const topDeal = [...open].sort((a, b) => Number(b.value || 0) - Number(a.value || 0))[0];
+        setAiSuggestion(
+            `AI Forecast: Weighted expected revenue from ${open.length} open deals is ${formatINR(weighted)}. ` +
+                (topDeal
+                    ? `Highest priority follow-up: "${topDeal.title}" (${formatINR(topDeal.value)}, ${topDeal.probability}% prob) — recommend sending tailored SLA proposal.`
+                    : 'Add deals to generate deal scoring & win probability predictions.')
+        );
+    };
+
+    const totalOpenValue = deals.filter((d) => d.stage !== 'Lost').reduce((s, d) => s + Number(d.value || 0), 0);
+    const weightedForecast = deals
+        .filter((d) => d.stage !== 'Lost')
+        .reduce((s, d) => s + Number(d.value || 0) * ((d.stage === 'Won' ? 100 : Number(d.probability || 30)) / 100), 0);
+
+    const tabs: Array<{ id: PipelineTab; label: string }> = [
+        { id: 'all', label: `All Deals (${deals.length})` },
+        { id: 'my', label: 'My Deals' },
+        { id: 'open', label: `Open Deals (${deals.filter((d) => d.stage !== 'Won' && d.stage !== 'Lost').length})` },
+        { id: 'won', label: `Won Deals (${deals.filter((d) => d.stage === 'Won').length})` },
+        { id: 'lost', label: `Lost Deals (${deals.filter((d) => d.stage === 'Lost').length})` },
+        { id: 'forecast', label: 'Forecast' }
+    ];
+
+    return (
+        <div className="space-y-6 animate-slide-up pb-12">
+            {toast && <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-indigo-950/95 border border-indigo-500/40 text-indigo-100 text-xs font-semibold shadow-2xl">{toast}</div>}
+
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                        <GitMerge className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-bold text-white tracking-tight">Sales Pipeline</h1>
+                        <p className="text-sm text-slate-400">
+                            7-stage Kanban deals, revenue forecasting, Won automation (Client→Project→Task→Invoice) & AI scoring
+                        </p>
+                    </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: stage.color,
-                      background: stage.color + '18',
-                      padding: '2px 7px',
-                      borderRadius: 5,
-                      fontFamily: 'Manrope, sans-serif',
-                    }}
-                  >
-                    {cards.length}
-                  </span>
+
+                <div className="flex flex-wrap gap-2">
+                    <button onClick={runAIForecast} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#11161F] border border-purple-500/35 text-xs font-semibold text-purple-300">
+                        <Sparkles className="w-4 h-4" /> AI Sales Forecast & Advice
+                    </button>
+                    <button onClick={() => openCreate('New Inquiry')} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold">
+                        <Plus className="w-4 h-4" /> Add Deal
+                    </button>
                 </div>
-              </div>
+            </div>
 
-              {/* Total value for stage */}
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  padding: '0 4px',
-                  marginBottom: 10,
-                  fontFamily: 'Manrope, sans-serif',
-                }}
-              >
-                ₹{cards.reduce((s, c) => s + c.value, 0).toLocaleString()}
-              </div>
+            {aiSuggestion && (
+                <div className="rounded-2xl border border-purple-500/35 bg-purple-500/10 p-4 text-xs text-slate-200 flex justify-between items-start">
+                    <span><strong className="text-white">AI Sales Assistant:</strong> {aiSuggestion}</span>
+                    <button onClick={() => setAiSuggestion(null)} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+                </div>
+            )}
 
-              {/* Cards */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {cards.map((card, ci) => (
-                  <div
-                    key={card.id}
-                    draggable
-                    onDragStart={() => setDraggedDeal({ id: card.id, fromStage: stage.id })}
-                    onDragEnd={() => setDraggedDeal(null)}
-                    onClick={() => setSelectedDeal({ ...card, stageId: stage.id })}
-                    className="kanban-card"
-                    style={{
-                      background: 'var(--bg-card)',
-                      borderRadius: 10,
-                      border: '1px solid var(--border-color)',
-                      padding: '14px',
-                      cursor: 'pointer',
-                      boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', marginBottom: 2 }}>{card.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{card.company}</div>
-                      </div>
-                      <div
-                        style={{
-                          width: 28,
-                          height: 28,
-                          borderRadius: '50%',
-                          background: `linear-gradient(135deg, ${avatarColors[ci % 6]}, ${avatarColors[(ci + 2) % 6]})`,
-                          color: 'var(--bg-card)',
-                          fontSize: 10,
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {card.assignee}
-                      </div>
-                    </div>
-                    <div style={{ marginBottom: 10 }}>
-                      <ProbBar value={card.prob} />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span
-                        style={{
-                          fontSize: 15,
-                          fontWeight: 700,
-                          color: 'var(--text-primary)',
-                          fontFamily: 'Manrope, sans-serif',
-                        }}
-                      >
-                        ₹{card.value.toLocaleString()}
-                      </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{card.date}</span>
-                    </div>
-                  </div>
+            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+                {tabs.map((t) => (
+                    <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-3.5 py-2 rounded-xl text-xs font-semibold border ${activeTab === t.id ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40' : 'bg-[#0D1117] text-slate-400 border-white/5 hover:text-white'}`}>
+                        {t.label}
+                    </button>
                 ))}
-              </div>
-
-              {/* Add card */}
-              <button
-                onClick={() => {
-                  setNewDealStage(stage.id);
-                  setShowModal(true);
-                }}
-                style={{
-                  width: '100%',
-                  marginTop: 8,
-                  padding: '8px',
-                  borderRadius: 8,
-                  border: '1.5px dashed var(--text-tertiary)',
-                  background: 'transparent',
-                  color: 'var(--text-tertiary)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  fontFamily: 'Inter, sans-serif',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.borderColor = stage.color
-                  ;(e.currentTarget as HTMLElement).style.color = stage.color
-                }}
-                onMouseLeave={(e) => {
-                  ;(e.currentTarget as HTMLElement).style.borderColor = 'var(--border-color)'
-                  ;(e.currentTarget as HTMLElement).style.color = 'var(--text-tertiary)'
-                }}
-              >
-                Add new deal +
-              </button>
             </div>
-          )
-        })}
-      </div>
-      {showModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
-          <div style={{ background: 'var(--bg-card)', padding: 24, borderRadius: 16, width: 400, boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, color: 'var(--text-primary)' }}>Add New Deal</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <input placeholder="Contact Name" value={newDeal.name} onChange={(e) => setNewDeal({...newDeal, name: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }} />
-              <input placeholder="Company" value={newDeal.company} onChange={(e) => setNewDeal({...newDeal, company: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }} />
-              <input placeholder="Value (e.g. 50000)" value={newDeal.value} onChange={(e) => setNewDeal({...newDeal, value: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }} />
-              <input placeholder="Probability (%)" value={newDeal.prob} onChange={(e) => setNewDeal({...newDeal, prob: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }} />
-              <input placeholder="Assignee (Initials e.g. JD)" value={newDeal.assignee} onChange={(e) => setNewDeal({...newDeal, assignee: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-primary)', outline: 'none' }} />
-              <select value={newDeal.operation} onChange={(e) => setNewDeal({...newDeal, operation: e.target.value})} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--border-color)', outline: 'none', background: 'var(--bg-main)', color: 'var(--text-primary)' }}>
-                <option value="New Business">New Business</option>
-                <option value="Upsell">Upsell</option>
-                <option value="Renewal">Renewal</option>
-              </select>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-              <button onClick={() => setShowModal(false)} style={{ padding: '8px 16px', background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 500 }}>Cancel</button>
-              <button onClick={handleAddDeal} style={{ padding: '8px 16px', background: '#4F46E5', border: 'none', color: 'var(--bg-card)', borderRadius: 8, cursor: 'pointer', fontWeight: 500 }}>Save Deal</button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {selectedDeal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: 'var(--bg-card)', borderRadius: 16, width: '90%', maxWidth: 800, maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-main)', position: 'sticky', top: 0, zIndex: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 18, color: 'var(--text-primary)' }}>Deal Management: {selectedDeal.name}</h2>
-              <button onClick={() => setSelectedDeal(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 20, color: 'var(--text-secondary)' }}>&times;</button>
+            <div className="relative max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search deal, client, lead or owner..." className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
             </div>
-            
-            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 24 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
-                <div style={{ padding: 16, background: 'var(--bg-main)', borderRadius: 12, border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 4 }}>Value</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>₹{selectedDeal.value.toLocaleString()}</div>
-                </div>
-                <div style={{ padding: 16, background: 'var(--bg-main)', borderRadius: 12, border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 4 }}>Probability</div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>{selectedDeal.prob}%</div>
-                </div>
-                <div style={{ padding: 16, background: 'var(--bg-main)', borderRadius: 12, border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 4 }}>Company</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{selectedDeal.company}</div>
-                </div>
-                <div style={{ padding: 16, background: 'var(--bg-main)', borderRadius: 12, border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 4 }}>Stage</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#4F46E5' }}>{selectedDeal.stage || 'Proposal / Negotiation'}</div>
-                </div>
-              </div>
 
-              {/* Proposal Generation Module */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: 12, overflow: 'hidden' }}>
-                <div style={{ padding: '16px 20px', background: 'var(--bg-main)', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 style={{ margin: 0, fontSize: 15, color: 'var(--text-primary)' }}>📄 Proposal & Quotation</h3>
-                  <span style={{ fontSize: 12, color: '#059669', background: '#D1FAE5', padding: '4px 8px', borderRadius: 4, fontWeight: 600 }}>Draft Ready</span>
-                </div>
-                <div style={{ padding: 20 }}>
-                  <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16 }}>
-                    Generate a formal proposal based on the AI Document Analysis and initial manager discussion.
-                  </div>
-                  <div style={{ display: 'flex', gap: 12 }}>
-                    <button style={{ padding: '10px 16px', background: 'linear-gradient(135deg, #4F46E5, #7C3AED)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 500 }}>
-                      Generate PDF Proposal
-                    </button>
-                    <button style={{ padding: '10px 16px', background: 'var(--bg-main)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 500 }}>
-                      Send to Client
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Negotiation & Client Decision */}
-              <div style={{ border: '1px solid var(--border-color)', borderRadius: 12, overflow: 'hidden' }}>
-                <div style={{ padding: '16px 20px', background: 'var(--bg-main)', borderBottom: '1px solid var(--border-color)' }}>
-                  <h3 style={{ margin: 0, fontSize: 15, color: 'var(--text-primary)' }}>🤝 Client Decision & Negotiation</h3>
-                </div>
-                <div style={{ padding: 20 }}>
-                  <div style={{ background: '#FFFBEB', border: '1px solid #FCD34D', padding: 16, borderRadius: 8, marginBottom: 20 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                      <span style={{ color: '#D97706', fontWeight: 600, fontSize: 14 }}>Latest Feedback</span>
+            {loading ? (
+                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">Loading pipeline...</div>
+            ) : activeTab === 'forecast' ? (
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
+                            <div className="text-xs text-slate-400">Total Pipeline Value</div>
+                            <div className="text-2xl font-bold text-white mt-1">{formatINR(totalOpenValue)}</div>
+                        </div>
+                        <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
+                            <div className="text-xs text-slate-400">Weighted Expected Revenue</div>
+                            <div className="text-2xl font-bold text-indigo-400 mt-1">{formatINR(weightedForecast)}</div>
+                        </div>
+                        <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
+                            <div className="text-xs text-slate-400">Win Rate</div>
+                            <div className="text-2xl font-bold text-emerald-400 mt-1">
+                                {deals.length ? Math.round((deals.filter((d) => d.stage === 'Won').length / deals.length) * 100) : 0}%
+                            </div>
+                        </div>
                     </div>
-                    <div style={{ fontSize: 13, color: '#92400E', lineHeight: 1.5 }}>
-                      "The proposal looks good, but can we reduce the budget by 10% by removing the admin analytics feature for Phase 1?"
-                    </div>
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: 16, borderTop: '1px solid var(--border-color)', paddingTop: 20 }}>
-                    <button
-                      onClick={() => {
-                        if (selectedDeal?.stageId) handleMoveDealStage(selectedDeal.id, selectedDeal.stageId, 'proposal');
-                        setSelectedDeal(null);
-                      }}
-                      style={{ flex: 1, padding: '12px', background: '#F0F9FF', border: '1px solid #BAE6FD', color: '#0369A1', borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
-                    >
-                      Revise Proposal
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (selectedDeal?.stageId) handleMoveDealStage(selectedDeal.id, selectedDeal.stageId, 'won');
-                        setSelectedDeal(null);
-                      }}
-                      style={{ flex: 1, padding: '12px', background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#059669', borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
-                    >
-                      Client Accepted (Won)
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (selectedDeal?.stageId) handleMoveDealStage(selectedDeal.id, selectedDeal.stageId, 'lost');
-                        setSelectedDeal(null);
-                      }}
-                      style={{ flex: 1, padding: '12px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600 }}
-                    >
-                      Client Rejected (Lost)
-                    </button>
-                  </div>
-                  <div style={{ marginTop: 24, display: 'flex', justifyContent: 'center' }}>
-                    <button style={{ padding: '12px 24px', background: 'linear-gradient(135deg, #10B981, #059669)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 700, width: '100%', boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
-                      Convert to Client Project
-                    </button>
-                  </div>
-                </div>
-              </div>
 
-            </div>
-          </div>
+                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3">
+                        <h3 className="text-sm font-semibold text-white">Salesperson-wise Pipeline Performance</h3>
+                        {Array.from(new Set(deals.map((d) => d.salesOwner || currentUserName))).map((owner) => {
+                            const mine = deals.filter((d) => (d.salesOwner || currentUserName) === owner);
+                            const wonVal = mine.filter((d) => d.stage === 'Won').reduce((s, d) => s + Number(d.value || 0), 0);
+                            return (
+                                <div key={owner} className="flex justify-between p-3.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs">
+                                    <span className="font-semibold text-white">{owner} ({mine.length} deals)</span>
+                                    <span className="text-indigo-300 font-bold">Won: {formatINR(wonVal)}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            ) : (
+                /* KANBAN BOARD */
+                <div className="flex gap-4 overflow-x-auto pb-4">
+                    {STAGES.map((stage) => {
+                        const stageDeals = filteredDeals.filter((d) => (d.stage || 'New Inquiry') === stage);
+                        const stageSum = stageDeals.reduce((s, d) => s + Number(d.value || 0), 0);
+                        return (
+                            <div
+                                key={stage}
+                                onDragOver={(e) => { e.preventDefault(); setDragOverStage(stage); }}
+                                onDragLeave={() => setDragOverStage(null)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setDragOverStage(null);
+                                    const d = deals.find((x) => x.id === dragDealId);
+                                    if (d) handleMoveStage(d, stage);
+                                    setDragDealId(null);
+                                }}
+                                className={`min-w-[270px] w-[270px] shrink-0 rounded-2xl border bg-[#0D1117] flex flex-col min-h-[420px] ${
+                                    dragOverStage === stage ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-white/10'
+                                }`}
+                            >
+                                <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                                    <div>
+                                        <div className="text-xs font-bold text-white">{stage} ({stageDeals.length})</div>
+                                        <div className="text-[11px] text-indigo-300">{formatINR(stageSum)}</div>
+                                    </div>
+                                    <button onClick={() => openCreate(stage)} className="p-1 text-slate-400 hover:text-white"><Plus className="w-4 h-4" /></button>
+                                </div>
+
+                                <div className="p-3 space-y-2.5 flex-1">
+                                    {stageDeals.map((deal) => (
+                                        <div
+                                            key={deal.id}
+                                            draggable
+                                            onDragStart={() => setDragDealId(deal.id)}
+                                            className="rounded-xl border border-white/10 bg-[#11161F] p-3.5 space-y-2 hover:border-indigo-500/40 cursor-grab"
+                                        >
+                                            <div className="flex justify-between items-center text-[10px]">
+                                                <span className="font-mono text-indigo-300">{deal.dealCode}</span>
+                                                <span className="text-slate-400">{deal.probability}% prob</span>
+                                            </div>
+                                            <h4 className="text-xs font-bold text-white">{deal.title}</h4>
+                                            <div className="text-[11px] text-slate-400">{deal.clientName || deal.leadName || 'Client'}</div>
+                                            <div className="flex justify-between items-center pt-1.5 border-t border-white/5 text-xs">
+                                                <span className="font-bold text-indigo-300">{formatINR(deal.value)}</span>
+                                                <div className="flex gap-1">
+                                                    <button onClick={() => openEdit(deal)} className="p-1 text-slate-400 hover:text-white"><Edit3 className="w-3.5 h-3.5" /></button>
+                                                    <button onClick={async () => { await api.delete(`/modules/deals/${deal.id}`); loadAll(); }} className="p-1 text-slate-400 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* ADD / EDIT DEAL MODAL */}
+            {isFormOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F] border-b border-white/10">
+                            <h2 className="text-lg font-bold text-white">{editing ? 'Edit Deal' : 'Add Sales Deal'}</h2>
+                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                        </div>
+                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Deal ID</label><input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-sm font-mono text-indigo-300" /></div>
+                                <div className="md:col-span-2"><label className="block text-xs font-semibold text-slate-300 mb-1">Deal Title *</label><input required value={formTitle} onChange={(e) => setFormTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Lead</label>
+                                    <select value={formLead} onChange={(e) => setFormLead(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                        <option value="">Select lead...</option>
+                                        {leads.map((l) => <option key={l.id} value={l.title || l.name}>{l.title || l.name}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Client</label>
+                                    <select value={formClient} onChange={(e) => setFormClient(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                        <option value="">Select client...</option>
+                                        {clients.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Service</label>
+                                    <select value={formService} onChange={(e) => setFormService(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                        <option value="">Select service...</option>
+                                        {services.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Deal Value (INR)</label><input type="number" min="0" value={formValue} onChange={(e) => setFormValue(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Sales Owner</label><select value={formOwner} onChange={(e) => setFormOwner(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">{Array.from(new Set([currentUserName, ...DEFAULT_OWNERS])).map((o) => <option key={o}>{o}</option>)}</select></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Pipeline Stage</label><select value={formStage} onChange={(e) => setFormStage(e.target.value as StageName)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">{STAGES.map((s) => <option key={s}>{s}</option>)}</select></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Win Probability (%)</label><input type="number" min="0" max="100" value={formProb} onChange={(e) => setFormProb(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Expected Closing Date</label><input type="date" value={formCloseDate} onChange={(e) => setFormCloseDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Next Follow-up</label><input type="date" value={formFollowUp} onChange={(e) => setFormFollowUp(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Source</label><select value={formSource} onChange={(e) => setFormSource(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Competitor</label><input value={formCompetitor} onChange={(e) => setFormCompetitor(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
+                            </div>
+                            {formStage === 'Lost' && (
+                                <div><label className="block text-xs font-semibold text-rose-300 mb-1">Lost Reason *</label><input required value={formLostReason} onChange={(e) => setFormLostReason(e.target.value)} placeholder="Budget, competitor, timeline..." className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-rose-500/40 text-sm text-white" /></div>
+                            )}
+                            <textarea rows={2} value={formDesc} onChange={(e) => setFormDesc(e.target.value)} placeholder="Deal description & scope..." className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
+                            <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
+                                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300">Cancel</button>
+                                <button type="submit" className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white">Save Deal</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* WON DEAL AUTOMATION CONFIRMATION MODAL */}
+            {wonConfirmDeal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-indigo-500/40 p-6 space-y-4">
+                        <h3 className="text-lg font-bold text-white flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-indigo-400" /> Deal Won Automation</h3>
+                        <p className="text-xs text-slate-300">Confirm automated actions to trigger for <strong>{wonConfirmDeal.title}</strong>:</p>
+                        <div className="space-y-2 text-xs text-slate-200">
+                            <label className="flex items-center gap-2"><input type="checkbox" checked={autoOpts.createClient} onChange={(e) => setAutoOpts({ ...autoOpts, createClient: e.target.checked })} /> Link / Create Client record</label>
+                            <label className="flex items-center gap-2"><input type="checkbox" checked={autoOpts.createProject} onChange={(e) => setAutoOpts({ ...autoOpts, createProject: e.target.checked })} /> Create active Delivery Project</label>
+                            <label className="flex items-center gap-2"><input type="checkbox" checked={autoOpts.createTask} onChange={(e) => setAutoOpts({ ...autoOpts, createTask: e.target.checked })} /> Assign Onboarding Kickoff Task</label>
+                            <label className="flex items-center gap-2"><input type="checkbox" checked={autoOpts.createInvoice} onChange={(e) => setAutoOpts({ ...autoOpts, createInvoice: e.target.checked })} /> Prepare Draft Invoice (Approval required)</label>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <button onClick={() => setWonConfirmDeal(null)} className="px-4 py-2 rounded-xl bg-white/5 text-xs text-slate-300">Cancel</button>
+                            <button onClick={handleExecuteWonAutomation} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Confirm & Trigger Automation</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* LOST REASON PROMPT MODAL */}
+            {lostPromptDeal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-rose-500/40 p-6 space-y-4">
+                        <h3 className="text-base font-bold text-white">Mark Deal Lost: {lostPromptDeal.title}</h3>
+                        <input required value={lostPromptText} onChange={(e) => setLostPromptText(e.target.value)} placeholder="Enter required Lost Reason..." className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
+                        <div className="flex justify-end gap-2">
+                            <button onClick={() => setLostPromptDeal(null)} className="px-4 py-2 rounded-xl bg-white/5 text-xs text-slate-300">Cancel</button>
+                            <button
+                                onClick={async () => {
+                                    if (!lostPromptText.trim()) return;
+                                    await api.put(`/modules/deals/${lostPromptDeal.id}`, { stage: 'Lost', probability: 0, lostReason: lostPromptText.trim() });
+                                    setLostPromptDeal(null);
+                                    loadAll();
+                                }}
+                                className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold"
+                            >
+                                Confirm Lost
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  )
+    );
 }

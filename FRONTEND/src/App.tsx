@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Sidebar from './components/Sidebar'
 import TopNav from './components/TopNav'
 import Dashboard from './pages/Dashboard'
@@ -9,21 +9,33 @@ import ProjectManagement from './pages/ProjectManagement'
 import AIAssistant from './pages/AIAssistant'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
-import WorkflowAutomation from './pages/WorkflowAutomation'
+import Meetings from './pages/Meetings'
+import Tasks from './pages/Tasks'
+import Expenses from './pages/Expenses'
+import Invoices from './pages/Invoices'
+import Payments from './pages/Payments'
+import TeamManagement from './pages/TeamManagement'
+import Designations from './pages/Designations'
+import RolesPermissions from './pages/RolesPermissions'
+import UsersManagement from './pages/UsersManagement'
+import Services from './pages/Services'
+import Portfolio from './pages/Portfolio'
+import Clients from './pages/Clients'
+import Notifications from './pages/Notifications'
 import Login from './pages/Login'
 
+import api from './utils/api'
+import { hasModulePermission, RolePermissionMatrix } from './utils/rbac'
 import { UserProvider } from './UserContext'
 
 export type Page =
   | 'dashboard'
   | 'leads'
   | 'contacts'
-  | 'companies'
   | 'pipeline'
   | 'meetings'
   | 'tasks'
   | 'projects'
-  | 'workflow'
   | 'ai'
   | 'notifications'
   | 'reports'
@@ -57,19 +69,51 @@ export default function App() {
   const [activePage, setActivePage] = useState<Page>('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [darkMode, setDarkMode] = useState(false)
+  const [rbacPermissions, setRbacPermissions] = useState<RolePermissionMatrix | null>(null)
+  const [userRole, setUserRole] = useState<string>('ADMIN')
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    api.get('/admin/roles/my-permissions')
+      .then((res) => {
+        if (res.data?.success && res.data?.data) {
+          setRbacPermissions(res.data.data.permissions || null);
+          setUserRole(res.data.data.rawRole || res.data.data.role || 'ADMIN');
+        }
+      })
+      .catch(() => { /* fallback to open defaults */ });
+  }, [isAuthenticated, activePage]);
+
+  const pageModuleMap: Partial<Record<Page, string>> = {
+    leads: 'Leads',
+    contacts: 'Contacts',
+    clients: 'Contacts',
+    meetings: 'Meetings',
+    tasks: 'Tasks',
+    projects: 'Projects',
+    'projects-all': 'Projects',
+    'projects-active': 'Projects',
+    'projects-completed': 'Projects',
+    expenses: 'Expenses',
+    invoice: 'Invoice',
+    payment: 'Payment',
+    'team-management': 'Team Management',
+    designation: 'Designation',
+    'roles-permissions': 'Roles & Permission',
+    users: 'Users',
+    settings: 'Settings',
+  };
 
   const pageComponents: Record<Page, React.ReactElement> = {
     dashboard: <Dashboard onNavigate={setActivePage} />,
     leads: <Leads onNavigate={setActivePage} />,
     contacts: <Contacts />,
-    companies: <Contacts type="companies" />,
     pipeline: <Pipeline />,
-    meetings: <Leads type="meetings" onNavigate={setActivePage} />,
-    tasks: <Leads type="tasks" onNavigate={setActivePage} />,
-    projects: <ProjectManagement />,
-    workflow: <WorkflowAutomation />,
+    meetings: <Meetings onNavigate={setActivePage} />,
+    tasks: <Tasks onNavigate={setActivePage} />,
+    projects: <ProjectManagement defaultCategory="all" onNavigate={setActivePage} />,
     ai: <AIAssistant />,
-    notifications: <Leads type="notifications" onNavigate={setActivePage} />,
+    notifications: <Notifications onNavigate={setActivePage} />,
     reports: <Reports />,
     settings: <Settings />,
     'agent-requirements': <AIAssistant />,
@@ -83,19 +127,19 @@ export default function App() {
     'agent-progress': <AIAssistant />,
     'agent-deployment': <AIAssistant />,
     'agent-maintenance': <AIAssistant />,
-    'clients': <Dashboard onNavigate={setActivePage} />,
-    'projects-all': <ProjectManagement />,
-    'projects-active': <ProjectManagement />,
-    'projects-completed': <ProjectManagement />,
-    'expenses': <Dashboard onNavigate={setActivePage} />,
-    'invoice': <Dashboard onNavigate={setActivePage} />,
-    'payment': <Dashboard onNavigate={setActivePage} />,
-    'team-management': <Dashboard onNavigate={setActivePage} />,
-    'designation': <Dashboard onNavigate={setActivePage} />,
-    'roles-permissions': <Dashboard onNavigate={setActivePage} />,
-    'users': <Dashboard onNavigate={setActivePage} />,
-    'services': <Dashboard onNavigate={setActivePage} />,
-    'portfolio': <Dashboard onNavigate={setActivePage} />,
+    'clients': <Clients />,
+    'projects-all': <ProjectManagement defaultCategory="all" onNavigate={setActivePage} />,
+    'projects-active': <ProjectManagement defaultCategory="active" onNavigate={setActivePage} />,
+    'projects-completed': <ProjectManagement defaultCategory="completed" onNavigate={setActivePage} />,
+    'expenses': <Expenses />,
+    'invoice': <Invoices />,
+    'payment': <Payments />,
+    'team-management': <TeamManagement />,
+    'designation': <Designations />,
+    'roles-permissions': <RolesPermissions />,
+    'users': <UsersManagement />,
+    'services': <Services />,
+    'portfolio': <Portfolio />,
   }
 
   if (!isAuthenticated) {
@@ -130,7 +174,16 @@ export default function App() {
           />
           <main className="flex-1 p-6 overflow-y-auto min-h-0">
             <div className="page-enter" key={activePage}>
-              {pageComponents[activePage]}
+              {pageModuleMap[activePage] && !hasModulePermission(rbacPermissions, userRole, pageModuleMap[activePage]!, 'view') ? (
+                <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-10 text-center max-w-xl mx-auto mt-12">
+                  <h2 className="text-lg font-bold text-rose-300">Access Restricted by Role Policy</h2>
+                  <p className="text-xs text-slate-300 mt-2">
+                    Your assigned role ({userRole}) does not have permission to view <strong>{pageModuleMap[activePage]}</strong>. Contact an Admin to update Roles &amp; Permissions.
+                  </p>
+                </div>
+              ) : (
+                pageComponents[activePage]
+              )}
             </div>
           </main>
         </div>

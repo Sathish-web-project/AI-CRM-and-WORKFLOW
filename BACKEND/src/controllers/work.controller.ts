@@ -15,10 +15,117 @@ export class WorkController {
     }
   }
 
-  async createTask(req: Request, res: Response, next: NextFunction) {
+  async createTask(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const task = await workRepository.createTask(req.body);
+      if (req.user?.organizationId && req.body.assignedTo) {
+        try {
+          await notificationRepository.createNotification({
+            title: 'Task assigned',
+            message: `"${task.title || 'New Task'}" assigned to ${req.body.assignedTo}`,
+            type: 'task',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {}
+      }
       res.status(201).json({ success: true, data: task });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateTask(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getTaskById(id);
+      const task = await workRepository.updateTask(id, req.body);
+
+      if (
+        req.user?.organizationId &&
+        req.body.status === 'Completed' &&
+        existing?.status !== 'Completed'
+      ) {
+        try {
+          await notificationRepository.createNotification({
+            title: 'Task completed',
+            message: `Task "${task.title || existing?.title || 'Task'}" was marked Completed.`,
+            type: 'task',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {}
+      }
+
+      res.json({ success: true, data: task });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteTask(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      await workRepository.deleteTask(id);
+      res.json({ success: true, message: 'Task deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async addTaskComment(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getTaskById(id);
+      const { text, author, role } = req.body;
+      const now = new Date().toISOString();
+      const prevComments = Array.isArray(existing?.comments) ? existing.comments : [];
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const newComment = {
+        id: Date.now().toString(),
+        text,
+        author: author || 'User',
+        role: role || req.user?.role || 'Employee',
+        timestamp: now
+      };
+      const updated = await workRepository.updateTask(id, {
+        comments: [...prevComments, newComment],
+        history: [
+          ...prevHistory,
+          { action: 'Comment added', details: `${newComment.author}: "${String(text).slice(0, 80)}"`, timestamp: now }
+        ]
+      });
+      res.json({ success: true, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async uploadTaskAttachments(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getTaskById(id);
+      const files = (req.files as Express.Multer.File[]) || [];
+      if (files.length === 0) {
+        return res.status(400).json({ success: false, message: 'No files uploaded' });
+      }
+      const now = new Date().toISOString();
+      const prevAttachments = Array.isArray(existing?.attachments) ? existing.attachments : [];
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const added = files.map((f) => ({
+        name: f.originalname,
+        url: `/uploads/${f.filename}`,
+        size: f.size,
+        uploadedAt: now
+      }));
+      const updated = await workRepository.updateTask(id, {
+        attachments: [...prevAttachments, ...added],
+        history: [
+          ...prevHistory,
+          { action: 'Attachments uploaded', details: added.map((a) => a.name).join(', '), timestamp: now }
+        ]
+      });
+      res.json({ success: true, data: updated });
     } catch (error) {
       next(error);
     }
@@ -43,6 +150,142 @@ export class WorkController {
     }
   }
 
+  async updateMeeting(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const meeting = await workRepository.updateMeeting(id, req.body);
+      res.json({ success: true, data: meeting });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteMeeting(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      await workRepository.deleteMeeting(id);
+      res.json({ success: true, message: 'Meeting deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async rescheduleMeeting(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getMeetingById(id);
+      const { meetingDate, date, startTime, endTime, reason } = req.body;
+      const newDate = meetingDate || date;
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const historyEntry = {
+        action: 'Meeting rescheduled',
+        details: `Moved to ${newDate || 'new date'} (${startTime || ''}${endTime ? ' - ' + endTime : ''})${reason ? ' — ' + reason : ''}`,
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateMeeting(id, {
+        meetingDate: newDate,
+        date: newDate,
+        startTime,
+        endTime,
+        time: startTime,
+        status: 'Rescheduled',
+        history: [...prevHistory, historyEntry]
+      });
+      res.json({ success: true, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async sendMeetingInvitations(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getMeetingById(id);
+      const participants = req.body.participants || existing?.participants || [];
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const historyEntry = {
+        action: 'Invitations sent',
+        details: participants.length > 0 ? `Sent to ${participants.join(', ')}` : 'Invitation link prepared',
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateMeeting(id, {
+        invitationSent: true,
+        history: [...prevHistory, historyEntry]
+      });
+      if (req.user?.organizationId) {
+        try {
+          await notificationRepository.createNotification({
+            title: 'Meeting invitations sent',
+            message: `Invites dispatched for "${existing?.title || req.body.title || 'Meeting'}"`,
+            type: 'meeting',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {
+          // Notification table optional
+        }
+      }
+      res.json({ success: true, data: updated, message: 'Meeting invitations sent successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateMeetingNotes(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getMeetingById(id);
+      const { meetingNotes, outcomes, status } = req.body;
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const historyEntry = {
+        action: 'Notes & outcomes updated',
+        details: outcomes ? `Outcome: ${outcomes.slice(0, 80)}` : 'Meeting notes saved',
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateMeeting(id, {
+        ...(meetingNotes !== undefined ? { meetingNotes } : {}),
+        ...(outcomes !== undefined ? { outcomes } : {}),
+        ...(status !== undefined ? { status } : {}),
+        history: [...prevHistory, historyEntry]
+      });
+      res.json({ success: true, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async convertMeetingToTask(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getMeetingById(id);
+      const { title, priority, dueDate, company, assignedTo } = req.body;
+      const taskTitle = title || `Follow-up: ${existing?.title || 'Meeting Outcome'}`;
+      const task = await workRepository.createTask({
+        title: taskTitle,
+        company: company || existing?.relatedClient || existing?.company || 'Client Follow-up',
+        priority: priority || 'High',
+        status: 'pending',
+        dueDate: dueDate || new Date(Date.now() + 86400000).toISOString(),
+        assignedTo: assignedTo || existing?.assignedEmployee || '',
+        sourceMeetingId: id
+      });
+
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const historyEntry = {
+        action: 'Converted to follow-up task',
+        details: `Created task: "${taskTitle}"`,
+        timestamp: new Date().toISOString()
+      };
+      const updatedMeeting = await workRepository.updateMeeting(id, {
+        history: [...prevHistory, historyEntry]
+      });
+
+      res.status(201).json({ success: true, data: { task, meeting: updatedMeeting } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // Projects
   async getProjects(req: Request, res: Response, next: NextFunction) {
     try {
@@ -53,10 +296,137 @@ export class WorkController {
     }
   }
 
-  async createProject(req: Request, res: Response, next: NextFunction) {
+  async createProject(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const project = await workRepository.createProject(req.body);
+      if (req.user?.organizationId) {
+        try {
+          await notificationRepository.createNotification({
+            title: 'New project created',
+            message: `"${project.name || req.body.name}" (${project.status || 'Active'}) was created.`,
+            type: 'project',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {
+          // Notification table optional
+        }
+      }
       res.status(201).json({ success: true, data: project });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateProject(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getProjectById(id);
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const incomingHistory = Array.isArray(req.body.history) ? req.body.history : null;
+      const historyEntry = {
+        id: `hist-${Date.now()}`,
+        action: 'Project Updated',
+        details: req.body.status && existing?.status !== req.body.status
+          ? `Status changed: ${existing?.status || 'Active'} → ${req.body.status}`
+          : 'Project details updated',
+        actor: req.body.actor || 'Admin',
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateProject(id, {
+        ...req.body,
+        history: incomingHistory || [...prevHistory, historyEntry]
+      });
+      if (
+        req.user?.organizationId &&
+        existing?.status !== 'Completed' &&
+        req.body.status === 'Completed'
+      ) {
+        try {
+          await notificationRepository.createNotification({
+            title: 'Project completed',
+            message: `"${existing?.name || updated.name}" reached 100% completion.`,
+            type: 'project',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {
+          // Notification table optional
+        }
+      }
+      res.json({ success: true, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteProject(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      await workRepository.deleteProject(id);
+      res.json({ success: true, message: 'Project deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async addProjectDiscussion(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getProjectById(id);
+      const prevDiscussions = Array.isArray(existing?.discussions) ? existing.discussions : [];
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const post = {
+        id: `disc-${Date.now()}`,
+        author: req.body.author || 'Admin',
+        role: req.body.role || 'Admin',
+        text: req.body.text || '',
+        createdAt: new Date().toISOString()
+      };
+      const historyEntry = {
+        id: `hist-${Date.now()}`,
+        action: 'Discussion Posted',
+        details: `${post.author}: "${post.text.slice(0, 60)}"`,
+        actor: post.author,
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateProject(id, {
+        discussions: [...prevDiscussions, post],
+        history: [...prevHistory, historyEntry]
+      });
+      res.status(201).json({ success: true, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async uploadProjectAttachments(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = String(req.params.id);
+      const existing = await workRepository.getProjectById(id);
+      const files = ((req as any).files || []) as Array<Express.Multer.File>;
+      const uploaded = files.map((f) => ({
+        id: `att-${Date.now()}-${Math.round(Math.random() * 1e5)}`,
+        name: f.originalname,
+        url: `/uploads/${f.filename}`,
+        size: f.size,
+        mimeType: f.mimetype,
+        uploadedAt: new Date().toISOString()
+      }));
+      const prevAttachments = Array.isArray(existing?.attachments) ? existing.attachments : [];
+      const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+      const historyEntry = {
+        id: `hist-${Date.now()}`,
+        action: 'Documents Uploaded',
+        details: uploaded.map((u) => u.name).join(', ') || 'Uploaded files',
+        actor: 'Admin',
+        timestamp: new Date().toISOString()
+      };
+      const updated = await workRepository.updateProject(id, {
+        attachments: [...prevAttachments, ...uploaded],
+        history: [...prevHistory, historyEntry]
+      });
+      res.status(201).json({ success: true, data: updated, attachments: uploaded });
     } catch (error) {
       next(error);
     }

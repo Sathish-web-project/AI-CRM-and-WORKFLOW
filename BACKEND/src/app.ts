@@ -9,6 +9,9 @@ import authRoutes from './routes/auth.routes';
 import crmRoutes from './routes/crm.routes';
 import workRoutes from './routes/work.routes';
 import aiRoutes from './routes/ai.routes';
+import financeRoutes from './routes/finance.routes';
+import adminRoutes from './routes/admin.routes';
+import crmModulesRoutes from './routes/crmModules.routes';
 
 const app: Application = express();
 
@@ -28,7 +31,7 @@ app.use(cors({
 // Rate Limiter
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: 1000, // generous limit for dashboard polling/tabs
 });
 app.use(limiter);
 
@@ -48,6 +51,9 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/crm', crmRoutes);
 app.use('/api/v1/work', workRoutes);
 app.use('/api/v1/ai', aiRoutes);
+app.use('/api/v1/finance', financeRoutes);
+app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/modules', crmModulesRoutes);
 
 
 // Health Check

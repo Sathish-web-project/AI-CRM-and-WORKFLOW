@@ -14,6 +14,9 @@ const auth_routes_1 = __importDefault(require("./routes/auth.routes"));
 const crm_routes_1 = __importDefault(require("./routes/crm.routes"));
 const work_routes_1 = __importDefault(require("./routes/work.routes"));
 const ai_routes_1 = __importDefault(require("./routes/ai.routes"));
+const finance_routes_1 = __importDefault(require("./routes/finance.routes"));
+const admin_routes_1 = __importDefault(require("./routes/admin.routes"));
+const crmModules_routes_1 = __importDefault(require("./routes/crmModules.routes"));
 const app = (0, express_1.default)();
 const path_1 = __importDefault(require("path"));
 app.use('/uploads', express_1.default.static(path_1.default.join(process.cwd(), 'public', 'uploads')));
@@ -29,7 +32,7 @@ app.use((0, cors_1.default)({
 // Rate Limiter
 const limiter = (0, express_rate_limit_1.default)({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
+    max: 1000, // generous limit for dashboard polling/tabs
 });
 app.use(limiter);
 // Body Parsers
@@ -46,6 +49,9 @@ app.use('/api/v1/auth', auth_routes_1.default);
 app.use('/api/v1/crm', crm_routes_1.default);
 app.use('/api/v1/work', work_routes_1.default);
 app.use('/api/v1/ai', ai_routes_1.default);
+app.use('/api/v1/finance', finance_routes_1.default);
+app.use('/api/v1/admin', admin_routes_1.default);
+app.use('/api/v1/modules', crmModules_routes_1.default);
 // Health Check
 app.get('/health', (req, res) => {
     res.status(200).json({ success: true, message: 'Server is healthy' });

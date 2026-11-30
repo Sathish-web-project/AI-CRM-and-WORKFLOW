@@ -286,3 +286,394 @@
 {"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:09:32"}
 {"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:09:32"}
 {"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:09:33"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:30:57"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:30:57"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:30:57"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:30:57"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:31:17"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:31:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:31:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:33:45"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:33:46"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:33:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:34:06"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:34:07"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:34:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:34:11"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:34:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:34:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:20"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:20"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:24"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:29"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:33"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:34"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:46"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:46"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:34:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:37:36"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:37:36"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:37:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:37:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:37:41"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:37:41"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:37:43"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:37:43"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:40:35"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:42:31"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:42:32"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:42:36"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:42:37"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:13"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:14"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:14"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 00:44:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 00:44:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:16"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 00:44:16"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 00:44:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 00:44:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:18"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 00:44:18"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:44:24"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:24"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:26"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:26"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:32"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:32"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:33"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:44:33"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:38"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:38"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:45:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:46:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:46:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:46:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 00:46:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:31"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:38"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:39"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 00:46:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:47:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:47:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:55:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 00:55:19"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:05:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:05:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:05:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:05:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:06:09"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:09"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:06:09"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:09"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:11"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:06:14"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:14"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:06:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:06:17"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:07:37"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:07:37"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:07:39"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:07:39"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:42"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:44"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:46"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:07:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:07:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:09:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:09:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:09:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:09:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:46"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:11:51"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:11:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:11:51"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:11:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:11:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:11:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:10"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:12"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:13"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:12:15"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:12:16"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:12:53"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:12:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:54"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:12:58"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:13:00"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:13:00"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:13:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:13:47"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:13:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:13:48"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:13:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:13:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:25"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:25"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:26"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:26"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:14:27"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:14:28"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:28"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:29"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:29"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:29"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:14:29"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column deals.organizationId does not exist","timestamp":"2026-12-01 01:14:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:14:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:14:30"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:49"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:50"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:52"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:55"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:56"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:56"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:14:59"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:59"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:14:59"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column contacts.organizationId does not exist","timestamp":"2026-12-01 01:15:00"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:15:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column companies.organizationId does not exist","timestamp":"2026-12-01 01:15:01"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:15:32"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:15:32"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:17:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:17:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:34:23"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:34:24"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:34:36"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:34:36"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:34:36"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:01"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:01"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:02"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:03"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:04"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column meetings.createdAt does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":"Perhaps you meant to reference the column \"tasks.created_at\".","level":"error","message":"column tasks.createdAt does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column notifications.organizationId does not exist","timestamp":"2026-12-01 01:35:05"}
+{"code":"42703","details":null,"hint":null,"level":"error","message":"column leads.organizationId does not exist","timestamp":"2026-12-01 01:35:05"}
