@@ -32,12 +32,13 @@ export const Contact = () => {
     
     try {
       const data = new FormData();
-      data.append('name', formData.name);
-      data.append('email', formData.email);
-      data.append('phone', formData.phone);
+      data.append('name', formData.name.trim());
+      data.append('email', formData.email.trim());
+      data.append('phone', formData.phone.trim());
       data.append('type', formData.type);
       data.append('budget', formData.budget);
-      data.append('message', formData.message);
+      data.append('message', formData.message.trim());
+      data.append('source', 'Website');
       if (formData.document) {
         data.append('document', formData.document);
       }
@@ -48,18 +49,19 @@ export const Contact = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to submit form');
+        const errBody = await response.json().catch(() => null);
+        throw new Error(errBody?.message || 'Failed to submit form');
       }
       alert('Message sent successfully!');
 
       setTimeout(() => {
         setFormData({ name: '', email: '', phone: '', type: '', budget: '', message: '', document: null });
         setSubmitted(false);
-      }, 5000);
-    } catch (error) {
+      }, 3000);
+    } catch (error: any) {
       console.error('Error submitting lead:', error);
       setSubmitted(false);
-      alert('Failed to send project brief. Please try again later.');
+      alert(error?.message ? `Failed to send project brief: ${error.message}` : 'Failed to send project brief. Please try again later.');
     }
   };
 

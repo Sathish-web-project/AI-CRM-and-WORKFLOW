@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import ModalPortal from '../components/ModalPortal'
 import api from '../utils/api'
 import type { Page } from '../App'
 import { useUser } from '../UserContext'
@@ -74,7 +75,6 @@ interface MeetingsProps {
 const MEETING_TYPES: MeetingType[] = ['Client Meeting', 'Internal Meeting', 'Demo', 'Follow-up', 'Review']
 const REMINDER_OPTIONS: ReminderOption[] = ['15 min', '30 min', '1 hour', '1 day']
 const STATUS_OPTIONS: MeetingStatus[] = ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled']
-const EMPLOYEES = ['Sathishkumar A', 'John Davidson', 'Sarah Chen', 'Robert Kim', 'Amy Martinez', 'Lisa Chen']
 
 const LOCAL_META_KEY = 'nexora_meetings_extended_meta'
 
@@ -219,8 +219,19 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
   const [meetings, setMeetings] = useState<MeetingRecord[]>([])
   const [clientsList, setClientsList] = useState<string[]>([])
-  const [leadsList, setLeadsList] = useState<{ id: string; name: string }[]>([])
+  const [leadsList, setLeadsList] = useState<{ id: string; name: string; email?: string }[]>([])
+  const [employeesList, setEmployeesList] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [pendingGmailDispatch, setPendingGmailDispatch] = useState<{
+    recipients: string[]
+    gmailComposeUrl: string
+    reason?: string
+    error?: string
+  } | null>(null)
+
+  const availableEmployees = useMemo(() => {
+    return Array.from(new Set([currentUserName, ...employeesList].filter(Boolean)))
+  }, [currentUserName, employeesList])
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all')
   const [viewMode, setViewMode] = useState<ViewMode>('list')
@@ -290,12 +301,20 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
   const fetchAllData = async () => {
     setLoading(true)
     try {
-      const [meetingsRes, leadsRes, contactsRes, companiesRes] = await Promise.allSettled([
+      const [meetingsRes, leadsRes, contactsRes, companiesRes, employeesRes] = await Promise.allSettled([
         api.get('/work/meetings'),
         api.get('/crm/leads'),
         api.get('/crm/contacts'),
         api.get('/crm/companies'),
+        api.get('/admin/employees'),
       ])
+
+      if (employeesRes.status === 'fulfilled' && employeesRes.value.data?.data) {
+        const names = (employeesRes.value.data.data || [])
+          .map((e: any) => String(e.fullName || e.name || '').trim())
+          .filter(Boolean)
+        setEmployeesList(names)
+      }
 
       if (meetingsRes.status === 'fulfilled' && meetingsRes.value.data?.data) {
         setMeetings(meetingsRes.value.data.data.map(normalizeMeeting))
@@ -306,6 +325,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
           leadsRes.value.data.data.map((l: any) => ({
             id: String(l.id),
             name: l.name || `${l.firstName || ''} ${l.lastName || ''}`.trim() || l.email || 'Unnamed Lead',
+            email: l.email ? String(l.email).trim() : '',
           }))
         )
       }
@@ -430,14 +450,26 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
   const addParticipant = () => {
     const val = participantInput.trim()
     if (!val) return
-    if (!form.participants.includes(val)) {
-      setForm((prev) => ({ ...prev, participants: [...prev.participants, val] }))
+    const items = val.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
+    const next = [...form.participants]
+    for (const item of items) {
+      if (!next.includes(item)) next.push(item)
     }
+    setForm((prev) => ({ ...prev, participants: next }))
+    setFormErrors((prev) => ({ ...prev, participants: '' }))
     setParticipantInput('')
   }
 
   const handleSaveMeeting = async (e: React.FormEvent) => {
     e.preventDefault()
+    const typedParticipants = participantInput
+      .split(/[,;\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const finalParticipants = Array.from(new Set([...form.participants, ...typedParticipants]))
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const validEmails = finalParticipants.filter((p) => emailRegex.test(p))
+
     const errs: Record<string, string> = {}
     if (!form.title.trim()) errs.title = 'Meeting title is required.'
     if (!form.meetingDate) errs.meetingDate = 'Meeting date is required.'
@@ -446,9 +478,16 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
     if (form.meetingMode === 'Online' && form.meetingLink && !/^https?:\/\//i.test(form.meetingLink)) {
       errs.meetingLink = 'Please enter a valid URL starting with http:// or https://'
     }
+    if (validEmails.length === 0) {
+      errs.participants = 'Please enter at least one valid participant email ID to send meeting details via Gmail.'
+    }
     if (Object.keys(errs).length > 0) {
       setFormErrors(errs)
       return
+    }
+
+    if (typedParticipants.length > 0) {
+      setParticipantInput('')
     }
 
     setSaving(true)
@@ -468,13 +507,12 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
       duration: computeDurationLabel(form.startTime, form.endTime),
       meetingMode: form.meetingMode,
       meetingLink: form.meetingLink.trim(),
-      location: form.location.trim(),
+      location: '',
       assignedEmployee: form.assignedEmployee,
-      participants: form.participants,
+      participants: finalParticipants,
       agenda: form.agenda.trim(),
       reminder: form.reminder,
-      status: form.status,
-      meetingNotes: form.meetingNotes.trim(),
+      status: form.status || 'Scheduled',
       outcomes: form.outcomes.trim(),
     }
 
@@ -489,10 +527,12 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
             timestamp: nowIso,
           },
         ]
-        const res = await api.put(`/work/meetings/${editingId}`, { ...payload, history: updatedHistory })
+        const res = await api.put(`/work/meetings/${editingId}`, { ...payload, history: updatedHistory, sendEmail: true })
+        const emailStatus = res.data?.emailStatus
         const extendedPatch: Partial<MeetingRecord> = {
           ...payload,
           history: updatedHistory,
+          invitationSent: Boolean(emailStatus?.sent || existing?.invitationSent),
         }
         saveLocalMeta(editingId, extendedPatch)
         const saved = normalizeMeeting({ ...res.data.data, ...extendedPatch, id: editingId })
@@ -502,7 +542,20 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
           setNotesDraft(saved.meetingNotes)
           setOutcomesDraft(saved.outcomes)
         }
-        showToast('Meeting updated successfully')
+        if (emailStatus?.sent) {
+          setPendingGmailDispatch(null)
+          showToast(`Meeting updated & emailed via Gmail to ${emailStatus.recipients.join(', ')}`)
+        } else if (emailStatus?.gmailComposeUrl) {
+          setPendingGmailDispatch({
+            recipients: emailStatus.recipients || validEmails,
+            gmailComposeUrl: emailStatus.gmailComposeUrl,
+            reason: emailStatus.reason,
+            error: emailStatus.error,
+          })
+          showToast('Meeting updated! Click "Open Gmail to Send" above or configure Gmail SMTP in Settings.', 'info')
+        } else {
+          showToast('Meeting updated successfully')
+        }
       } else {
         const initialHistory: MeetingHistoryItem[] = [
           {
@@ -512,16 +565,30 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
           },
         ]
         const res = await api.post('/work/meetings', { ...payload, history: initialHistory })
+        const emailStatus = res.data?.emailStatus
         const createdId = String(res.data.data?.id || Date.now())
         const extendedPatch: Partial<MeetingRecord> = {
           ...payload,
-          history: initialHistory,
-          invitationSent: false,
+          history: res.data.data?.history || initialHistory,
+          invitationSent: Boolean(emailStatus?.sent),
         }
         saveLocalMeta(createdId, extendedPatch)
         const created = normalizeMeeting({ ...res.data.data, ...extendedPatch, id: createdId })
         setMeetings((prev) => [created, ...prev])
-        showToast('Meeting scheduled successfully')
+        if (emailStatus?.sent) {
+          setPendingGmailDispatch(null)
+          showToast(`Meeting scheduled & sent via Gmail to ${emailStatus.recipients.join(', ')}`)
+        } else if (emailStatus?.gmailComposeUrl) {
+          setPendingGmailDispatch({
+            recipients: emailStatus.recipients || validEmails,
+            gmailComposeUrl: emailStatus.gmailComposeUrl,
+            reason: emailStatus.reason,
+            error: emailStatus.error,
+          })
+          showToast('Meeting saved & scheduled! Click "Open Gmail to Send" or connect Gmail in Settings.', 'info')
+        } else {
+          showToast('Meeting scheduled successfully')
+        }
       }
       setShowFormModal(false)
     } catch (err: any) {
@@ -591,17 +658,19 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
   const handleSendInvitations = async (m: MeetingRecord) => {
     const nowIso = new Date().toISOString()
     try {
-      await api.post(`/work/meetings/${m.id}/invite`, {
+      const res = await api.post(`/work/meetings/${m.id}/invite`, {
         title: m.title,
         participants: m.participants,
+        meeting: m,
       })
+      const emailStatus = res.data?.emailStatus
       const historyEntry: MeetingHistoryItem = {
-        action: 'Invitations sent',
-        details: m.participants.length > 0 ? `Sent to ${m.participants.join(', ')}` : 'Invitation summary generated',
+        action: emailStatus?.sent ? 'Invitations emailed via Gmail' : 'Invitation prepared for Gmail',
+        details: m.participants.length > 0 ? `Prepared for ${m.participants.join(', ')}` : 'Invitation summary generated',
         timestamp: nowIso,
       }
       const patch: Partial<MeetingRecord> = {
-        invitationSent: true,
+        invitationSent: Boolean(emailStatus?.sent || m.invitationSent),
         history: [...(m.history || []), historyEntry],
       }
       saveLocalMeta(m.id, patch)
@@ -609,12 +678,21 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
       if (selectedMeeting?.id === m.id) {
         setSelectedMeeting({ ...selectedMeeting, ...patch })
       }
-      showToast(
-        m.participants.length > 0
-          ? `Invitations sent to ${m.participants.length} participant(s)`
-          : 'Invitation recorded! Add participant emails to open email client.',
-        'success'
-      )
+      if (emailStatus?.sent) {
+        setPendingGmailDispatch(null)
+        showToast(`Meeting details emailed via Gmail to ${emailStatus.recipients.join(', ')}`, 'success')
+      } else if (emailStatus?.gmailComposeUrl) {
+        setPendingGmailDispatch({
+          recipients: emailStatus.recipients || [],
+          gmailComposeUrl: emailStatus.gmailComposeUrl,
+          reason: emailStatus.reason,
+          error: emailStatus.error,
+        })
+        window.open(emailStatus.gmailComposeUrl, '_blank', 'noopener,noreferrer')
+        showToast('Opened Gmail compose with complete meeting details', 'info')
+      } else {
+        showToast('Add a valid participant email ID to send meeting details via Gmail.', 'info')
+      }
     } catch (err: any) {
       console.error(err)
       showToast(err.response?.data?.message || 'Failed to send invitations', 'error')
@@ -826,6 +904,93 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
         >
           <Sparkles size={16} />
           {toast.msg}
+        </div>
+      )}
+
+      {/* Pending Gmail Dispatch Banner (when SMTP credentials are not configured for background send) */}
+      {pendingGmailDispatch && (
+        <div
+          className="animate-slide-up"
+          style={{
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(99, 102, 241, 0.14))',
+            border: '1px solid rgba(16, 185, 129, 0.35)',
+            borderRadius: 14,
+            padding: '14px 18px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#6EE7B7', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Send size={15} />
+              Meeting scheduled! Send complete meeting details via Gmail to {pendingGmailDispatch.recipients.join(', ')}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              {pendingGmailDispatch.error
+                ? `Auto-send error: ${pendingGmailDispatch.error}. Click "Open Gmail to Send" or check Settings → Integrations → SMTP / Gmail Email.`
+                : 'Connect SMTP / Gmail Email in Settings → Integrations for automatic background emails, or open pre-filled Gmail now.'}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <a
+              href={pendingGmailDispatch.gmailComposeUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setPendingGmailDispatch(null)}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 9,
+                background: '#10B981',
+                color: '#fff',
+                fontSize: 12.5,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <ExternalLink size={13} /> Open Gmail to Send
+            </a>
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingGmailDispatch(null)
+                  onNavigate('settings')
+                }}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 9,
+                  border: '1px solid var(--border-color)',
+                  background: 'rgba(17, 22, 31, 0.7)',
+                  color: 'var(--text-primary)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Configure Gmail SMTP
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setPendingGmailDispatch(null)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                padding: 4,
+              }}
+              aria-label="Dismiss"
+            >
+              <X size={15} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -1493,14 +1658,19 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
       {/* ADD / EDIT MEETING MODAL */}
       {showFormModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)', zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div className="animate-slide-up" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 20, width: '100%', maxWidth: 780, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 60px rgba(0,0,0,0.45)' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: 'var(--bg-card)', zIndex: 5 }}>
-              <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {editingId ? 'Edit Meeting' : 'Add Meeting'}
+        <ModalPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
+              <h2 className="text-lg font-bold text-white m-0">
+                {editingId ? 'Edit Meeting' : 'Add Meetings'}
               </h2>
-              <button onClick={() => setShowFormModal(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
-                <X size={20} />
+              <button
+                type="button"
+                onClick={() => setShowFormModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 bg-transparent border-none cursor-pointer"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -1540,9 +1710,30 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 </div>
                 <div>
                   <label style={labelStyle}>Related Lead</label>
-                  <select value={form.relatedLead} onChange={(e) => setForm({ ...form, relatedLead: e.target.value })} style={inputStyle}>
+                  <select
+                    value={form.relatedLead}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      const matched = leadsList.find((l) => l.name === val)
+                      setForm((prev) => {
+                        const nextParticipants =
+                          matched?.email && !prev.participants.includes(matched.email)
+                            ? [...prev.participants, matched.email]
+                            : prev.participants
+                        return { ...prev, relatedLead: val, participants: nextParticipants }
+                      })
+                      if (matched?.email) {
+                        setFormErrors((prev) => ({ ...prev, participants: '' }))
+                      }
+                    }}
+                    style={inputStyle}
+                  >
                     <option value="">Select lead...</option>
-                    {leadsList.map((l) => <option key={l.id} value={l.name}>{l.name}</option>)}
+                    {leadsList.map((l) => (
+                      <option key={l.id} value={l.name}>
+                        {l.email ? `${l.name} (${l.email})` : l.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -1563,8 +1754,8 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 </div>
               </div>
 
-              {/* Mode, Link, Location */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1.2fr', gap: 14 }}>
+              {/* Mode, Link */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.8fr', gap: 14 }}>
                 <div>
                   <label style={labelStyle}>Meeting Mode</label>
                   <select value={form.meetingMode} onChange={(e) => setForm({ ...form, meetingMode: e.target.value as MeetingMode })} style={inputStyle}>
@@ -1583,16 +1774,6 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                   />
                   {formErrors.meetingLink && <div style={{ fontSize: 11, color: '#EF4444', marginTop: 4 }}>{formErrors.meetingLink}</div>}
                 </div>
-                <div>
-                  <label style={labelStyle}>Location</label>
-                  <input
-                    type="text"
-                    placeholder="Office Room B / Client HQ"
-                    value={form.location}
-                    onChange={(e) => setForm({ ...form, location: e.target.value })}
-                    style={inputStyle}
-                  />
-                </div>
               </div>
 
               {/* Assigned Employee, Reminder, Status */}
@@ -1600,7 +1781,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 <div>
                   <label style={labelStyle}>Assigned Employee</label>
                   <select value={form.assignedEmployee} onChange={(e) => setForm({ ...form, assignedEmployee: e.target.value })} style={inputStyle}>
-                    {Array.from(new Set([currentUserName, ...EMPLOYEES])).map((emp) => (
+                    {availableEmployees.map((emp) => (
                       <option key={emp} value={emp}>{emp}</option>
                     ))}
                   </select>
@@ -1621,20 +1802,23 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
               {/* Participants */}
               <div>
-                <label style={labelStyle}>Participants</label>
+                <label style={labelStyle}>Participant Email IDs (Lead / Attendees) *</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     type="text"
-                    placeholder="Add participant name or email and press Add"
+                    placeholder="Enter lead or participant email ID (e.g. client@gmail.com) and press Add"
                     value={participantInput}
-                    onChange={(e) => setParticipantInput(e.target.value)}
+                    onChange={(e) => {
+                      setParticipantInput(e.target.value)
+                      if (formErrors.participants) setFormErrors((prev) => ({ ...prev, participants: '' }))
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault()
                         addParticipant()
                       }
                     }}
-                    style={inputStyle}
+                    style={{ ...inputStyle, borderColor: formErrors.participants ? '#EF4444' : 'var(--border-color)' }}
                   />
                   <button
                     type="button"
@@ -1644,6 +1828,9 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                     + Add
                   </button>
                 </div>
+                {formErrors.participants && (
+                  <div style={{ fontSize: 11.5, color: '#EF4444', marginTop: 6 }}>{formErrors.participants}</div>
+                )}
                 {form.participants.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                     {form.participants.map((p) => (
@@ -1687,18 +1874,6 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 />
               </div>
 
-              {/* Meeting Notes */}
-              <div>
-                <label style={labelStyle}>Meeting Notes</label>
-                <textarea
-                  rows={3}
-                  placeholder="Preparation notes, context, or initial observations..."
-                  value={form.meetingNotes}
-                  onChange={(e) => setForm({ ...form, meetingNotes: e.target.value })}
-                  style={{ ...inputStyle, resize: 'vertical' }}
-                />
-              </div>
-
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, borderTop: '1px solid var(--border-color)', paddingTop: 16 }}>
                 <button
                   type="button"
@@ -1716,8 +1891,9 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* MEETING DETAIL MODAL */}
@@ -1770,7 +1946,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                       Join Link <ExternalLink size={11} />
                     </a>
                   ) : (
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{selectedMeeting.location || 'No location specified'}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{selectedMeeting.meetingMode === 'Offline' ? 'In-person meeting' : 'Online meeting'}</div>
                   )}
                 </div>
                 <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-main)', border: '1px solid var(--border-color)' }}>
@@ -1989,7 +2165,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               <div>
                 <label style={labelStyle}>Assigned To</label>
                 <select value={taskForm.assignedTo} onChange={(e) => setTaskForm({ ...taskForm, assignedTo: e.target.value })} style={inputStyle}>
-                  {Array.from(new Set([currentUserName, ...EMPLOYEES])).map((emp) => (
+                  {availableEmployees.map((emp) => (
                     <option key={emp} value={emp}>{emp}</option>
                   ))}
                 </select>

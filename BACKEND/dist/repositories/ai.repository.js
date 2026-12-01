@@ -1,31 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.aiRepository = exports.AIRepository = void 0;
-const database_1 = require("../config/database");
+const enterprise_repository_1 = require("./enterprise.repository");
 class AIRepository {
     async getMessages(orgId) {
-        const { data, error } = await database_1.supabase
-            .from('aichats')
-            .select('*')
-            .eq('organizationId', orgId)
-            .order('createdAt', { ascending: true });
-        if (error)
-            throw error;
-        return data;
+        const rows = await enterprise_repository_1.enterpriseRepository.list('aichats');
+        return (rows || [])
+            .filter((r) => !r.organizationId || r.organizationId === orgId)
+            .sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
     }
     async saveMessage(data) {
-        const payload = {
-            ...data,
-            createdAt: new Date().toISOString()
-        };
-        const { data: newRecord, error } = await database_1.supabase
-            .from('aichats')
-            .insert([payload])
-            .select()
-            .single();
-        if (error)
-            throw error;
-        return newRecord;
+        return enterprise_repository_1.enterpriseRepository.insert('aichats', data);
     }
 }
 exports.AIRepository = AIRepository;

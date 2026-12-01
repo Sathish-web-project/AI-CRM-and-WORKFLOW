@@ -12,15 +12,18 @@ export interface Notification {
 
 export class NotificationRepository {
   async getNotifications(orgId: string): Promise<Notification[]> {
-    const { data, error } = await supabase
+    const first = await supabase
       .from('notifications')
       .select('*')
       .eq('organizationId', orgId)
       .order('createdAt', { ascending: false })
       .limit(20);
-      
-    if (error) throw error;
-    return data as Notification[];
+    if (!first.error) return (first.data || []) as Notification[];
+    if (first.error.code === '42703') {
+      const fallback = await supabase.from('notifications').select('*').limit(20);
+      if (!fallback.error) return (fallback.data || []) as Notification[];
+    }
+    return [];
   }
 
   async markAsRead(id: string, orgId: string): Promise<void> {

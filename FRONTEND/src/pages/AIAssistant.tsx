@@ -1,556 +1,422 @@
-import { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+    Sparkles,
+    Send,
+    Plus,
+    Target,
+    FolderKanban,
+    CheckSquare,
+    FileText,
+    Calendar,
+    Users,
+    Briefcase,
+    BarChart3,
+    CheckCircle2,
+    X,
+    ShieldCheck
+} from 'lucide-react';
+import api from '../utils/api';
+import { useUser } from '../UserContext';
 
-const suggested = [
-  'Analyze my top 5 leads and suggest next actions',
-  'Generate a sales proposal for TechCorp Inc.',
-  'Summarize this week\'s meetings and create action items',
-  'Which deals are at risk of going cold?',
-  'Draft a follow-up email for Sarah Chen',
-  'What\'s the revenue forecast for Q4 2026?',
-]
+interface ProposedAction {
+    actionType: string;
+    moduleName: string;
+    requiredAction: string;
+    title: string;
+    summary: string;
+    payload: Record<string, any>;
+}
 
 type Message = {
-  role: 'user' | 'assistant'
-  content: string
-  time: string
+    id?: string;
+    role: 'user' | 'assistant';
+    content: string;
+    time: string;
+    proposedAction?: ProposedAction | null;
+    actionStatus?: 'pending' | 'executed' | 'cancelled';
+    mode?: 'openai' | 'crm-engine';
+};
+
+const QUICK_PROMPTS = [
+    'Give me a complete business performance report',
+    'How many active projects do we have?',
+    'Show my pending tasks',
+    'Which projects are delayed?',
+    'How many invoices are overdue?',
+    'What is our total revenue this month?'
+];
+
+const CAPABILITIES = [
+    { icon: <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />, label: 'Business Performance Report', prompt: 'Give me a complete business performance report' },
+    { icon: <Target className="w-3.5 h-3.5 text-purple-400" />, label: 'Lead Prioritization', prompt: 'How many leads did we receive this month and which should I prioritize?' },
+    { icon: <FolderKanban className="w-3.5 h-3.5 text-sky-400" />, label: 'Project & Delay Alerts', prompt: 'Which projects are delayed and how many active projects do we have?' },
+    { icon: <CheckSquare className="w-3.5 h-3.5 text-amber-400" />, label: 'Task Priorities', prompt: 'Show my pending tasks and overdue items' },
+    { icon: <Calendar className="w-3.5 h-3.5 text-cyan-400" />, label: "Today's Meetings", prompt: 'What meetings are scheduled today?' },
+    { icon: <FileText className="w-3.5 h-3.5 text-rose-400" />, label: 'Invoice & Overdue Audit', prompt: 'How many invoices are overdue and what is our pending payment balance?' },
+    { icon: <Briefcase className="w-3.5 h-3.5 text-indigo-300" />, label: 'Service Recommendations', prompt: 'Show available services and recommend offerings for a web application client' },
+    { icon: <Users className="w-3.5 h-3.5 text-purple-300" />, label: 'Employee Workload', prompt: 'Which employees have the highest task workload?' }
+];
+
+function formatMarkdownToHtml(raw: string): string {
+    const escaped = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const lines = escaped.split('\n');
+    const out: string[] = [];
+    let inTable = false;
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line.startsWith('|') && line.endsWith('|')) {
+            if (/^\|[\s:-]+\|/.test(line.replace(/\|/g, '|').replace(/[^|\s:-]/g, ''))) {
+                continue;
+            }
+            const cells = line.slice(1, -1).split('|').map((c) => c.trim());
+            if (!inTable) {
+                out.push('<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;">');
+                out.push(
+                    '<thead><tr>' +
+                        cells.map((c) => `<th style="text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.15);color:#a5b4fc;">${c}</th>`).join('') +
+                        '</tr></thead><tbody>'
+                );
+                inTable = true;
+            } else {
+                out.push(
+                    '<tr>' +
+                        cells.map((c) => `<td style="padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.06);">${c}</td>`).join('') +
+                        '</tr>'
+                );
+            }
+            continue;
+        } else if (inTable) {
+            out.push('</tbody></table>');
+            inTable = false;
+        }
+
+        let formatted = line
+            .replace(/\*\*(.*?)\*\*/g, '<strong style="color:#ffffff;font-weight:600;">$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+        if (formatted.startsWith('### ')) {
+            out.push(`<div style="font-size:13px;font-weight:700;color:#c7d2fe;margin:10px 0 4px;">${formatted.slice(4)}</div>`);
+        } else if (formatted.startsWith('- ')) {
+            out.push(`<div style="padding-left:10px;margin:2px 0;">• ${formatted.slice(2)}</div>`);
+        } else if (/^\d+\.\s/.test(formatted)) {
+            out.push(`<div style="padding-left:10px;margin:2px 0;">${formatted}</div>`);
+        } else if (formatted === '') {
+            out.push('<div style="height:6px;"></div>');
+        } else {
+            out.push(`<div style="margin:2px 0;">${formatted}</div>`);
+        }
+    }
+    if (inTable) out.push('</tbody></table>');
+    return out.join('');
 }
-
-const initialMessages: Message[] = [
-  {
-    role: 'assistant',
-    content: 'Hi John! 👋 I\'m your AI CRM assistant powered by GPT-4. I can help you analyze leads, generate proposals, summarize meetings, draft emails, and much more. What would you like to do today?',
-    time: '10:00 AM',
-  },
-]
-
-const aiResponses: Record<string, string> = {
-  default: 'Great question! Based on your CRM data, I\'ve analyzed the relevant information. Here\'s what I found:\n\n**Key Insights:**\n• TechCorp Inc. (Sarah Chen) has a 92% lead score — highest this month\n• 3 deals in the Negotiation stage total ₹300,000 combined value\n• Your conversion rate improved 3.1% vs last month\n\n**Recommended Actions:**\n1. Follow up with Sarah Chen before 4 PM today (peak engagement window)\n2. Send the CloudWave proposal before the week ends\n3. Schedule a call with Nexus Systems — they\'ve been quiet for 5 days\n\nWould you like me to draft any emails or create calendar reminders?',
-  proposal: '**Sales Proposal — TechCorp Inc.**\n\nDear Sarah,\n\nThank you for your interest in NexusCRM. Based on our conversations, I\'ve tailored this proposal to address TechCorp\'s specific needs for pipeline automation and AI-driven insights.\n\n**Recommended Plan: Enterprise (₹48,000/year)**\n• Unlimited users and contacts\n• AI-powered lead scoring\n• Workflow automation (unlimited)\n• Custom reporting & dashboards\n• Priority 24/7 support\n• Dedicated success manager\n\n**ROI Estimate:**\n• Expected 35% increase in sales productivity\n• 28% improvement in lead conversion\n• Estimated ₹180,000 additional revenue in Year 1\n\nI\'d love to schedule a 30-minute demo to walk through the platform. Would Thursday at 2 PM work for you?\n\nBest regards,\nJohn Davidson',
-  email: '**Draft Email — Sarah Chen**\n\nSubject: Following up on our NexusCRM conversation\n\nHi Sarah,\n\nI wanted to follow up on our conversation from last week. I\'ve been thinking about the challenges you mentioned around lead tracking and pipeline visibility at TechCorp.\n\nI\'d love to show you how our AI-powered workflow automation can save your team 8+ hours per week and improve your close rate by an estimated 28%.\n\nAre you available for a quick 20-minute call this week? I have Thursday 2–4 PM or Friday morning available.\n\nLooking forward to hearing from you!\n\nBest,\nJohn',
-  forecast: '**Q4 2026 Revenue Forecast**\n\nBased on your current pipeline and historical conversion rates:\n\n📊 **Pipeline Summary**\n• Total pipeline value: ₹1.33M\n• Weighted forecast (probability-adjusted): ₹847,000\n• Q4 target: ₹900,000\n\n📈 **Projections by Month**\n• October: ₹248,000 (87% confidence)\n• November: ₹312,000 (82% confidence)\n• December: ₹287,000 (76% confidence)\n\n⚠️ **Risk Factors**\n• CloudWave deal (₹63k) at risk — no response in 8 days\n• DataSync proposal hasn\'t been opened (resend recommended)\n\n✅ **Opportunities**\n• Nexus Systems deal likely to close this month (+₹124k)\n• 3 high-intent inbound leads this week\n\nShall I create a detailed PDF report?',
-}
-
-function getAIResponse(input: string): string {
-  const lower = input.toLowerCase()
-  if (lower.includes('proposal') || lower.includes('techcorp')) return aiResponses.proposal
-  if (lower.includes('email') || lower.includes('follow')) return aiResponses.email
-  if (lower.includes('forecast') || lower.includes('revenue') || lower.includes('q4')) return aiResponses.forecast
-  return aiResponses.default
-}
-
-function MessageBubble({ msg }: { msg: Message }) {
-  const isUser = msg.role === 'user'
-  return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: isUser ? 'flex-end' : 'flex-start',
-        marginBottom: 16,
-      }}
-    >
-      {!isUser && (
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 10,
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED, #06B6D4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            marginRight: 10,
-            marginTop: 4,
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2">
-            <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-          </svg>
-        </div>
-      )}
-      <div
-        style={{
-          maxWidth: '72%',
-          padding: '12px 16px',
-          borderRadius: isUser ? '14px 14px 4px 14px' : '4px 14px 14px 14px',
-          background: isUser
-            ? 'linear-gradient(135deg, #4F46E5, #7C3AED)'
-            : 'var(--bg-card)',
-          border: isUser ? 'none' : '1px solid var(--border-color)',
-          color: isUser ? '#FFFFFF' : 'var(--text-primary)',
-          boxShadow: isUser
-            ? '0 4px 12px rgba(79,70,229,0.3)'
-            : '0 1px 4px rgba(0,0,0,0.04)',
-        }}
-      >
-        <div
-          style={{
-            fontSize: 13,
-            lineHeight: 1.6,
-            whiteSpace: 'pre-wrap',
-          }}
-          dangerouslySetInnerHTML={{
-            __html: msg.content
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-              .replace(/\n/g, '<br/>'),
-          }}
-        />
-        <div
-          style={{
-            fontSize: 10,
-            marginTop: 6,
-            color: isUser ? 'rgba(255,255,255,0.6)' : 'var(--text-tertiary)',
-            textAlign: 'right',
-          }}
-        >
-          {msg.time}
-        </div>
-      </div>
-      {isUser && (
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
-            color: '#FFFFFF',
-            fontSize: 11,
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            marginLeft: 10,
-            marginTop: 4,
-          }}
-        >
-          JD
-        </div>
-      )}
-    </div>
-  )
-}
-
-function TypingIndicator() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-      <div
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 10,
-          background: 'linear-gradient(135deg, #4F46E5, #7C3AED, #06B6D4)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--bg-card)" strokeWidth="2">
-          <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-        </svg>
-      </div>
-      <div
-        style={{
-          padding: '12px 16px',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '4px 14px 14px 14px',
-          display: 'flex',
-          gap: 5,
-          alignItems: 'center',
-        }}
-      >
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="typing-dot"
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              background: 'var(--text-secondary)',
-              animationDelay: `${i * 0.2}s`,
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-import api from '../utils/api'
 
 export default function AIAssistant() {
-  const [messages, setMessages] = useState<Message[]>([])
-  const [input, setInput] = useState('')
-  const [typing, setTyping] = useState(false)
-  const endRef = useRef<HTMLDivElement>(null)
+    const { profile } = useUser();
+    const userFirstName = profile.firstName || 'Admin';
+    const userInitials = `${(profile.firstName || 'N').charAt(0)}${(profile.lastName || 'A').charAt(0)}`.toUpperCase();
 
-  useEffect(() => {
-    fetchMessages();
-  }, []);
+    const welcomeMessage: Message = useMemo(
+        () => ({
+            id: 'welcome',
+            role: 'assistant',
+            content:
+                `Hello **${userFirstName}**! I am **NEXORA AI**, your official intelligent CRM business assistant for **SR WEBWORKS**.\n\n` +
+                `I am connected to your authorized NEXORA CRM data (respecting your **${profile.role || 'ADMIN'}** permissions). Ask me about leads, clients, projects, tasks, meetings, invoices, payments, expenses, team workloads, or request a CRM operation with confirmation.`,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }),
+        [userFirstName, profile.role]
+    );
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, typing])
+    const [messages, setMessages] = useState<Message[]>([]);
+    const [input, setInput] = useState('');
+    const [typing, setTyping] = useState(false);
+    const [executingId, setExecutingId] = useState<string | null>(null);
+    const [activeEngineLabel, setActiveEngineLabel] = useState('CRM Live Intelligence');
+    const endRef = useRef<HTMLDivElement>(null);
 
-  const fetchMessages = async () => {
-    try {
-      const res = await api.get('/ai/chats');
-      if (res.data.data && res.data.data.length > 0) {
-        setMessages(res.data.data);
-      } else {
-        setMessages(initialMessages);
-      }
-    } catch (err) {
-      console.error('Failed to fetch messages', err);
-      setMessages(initialMessages);
-    }
-  };
+    useEffect(() => {
+        const loadHistory = async () => {
+            try {
+                const res = await api.get('/ai/chats');
+                const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+                if (rows.length > 0) {
+                    setMessages(rows.map((r: any, idx: number) => ({ id: r.id || `hist-${idx}`, ...r })));
+                } else {
+                    setMessages([welcomeMessage]);
+                }
+            } catch {
+                setMessages([welcomeMessage]);
+            }
+        };
+        loadHistory();
+    }, [welcomeMessage]);
 
-  const saveToBackend = async (msg: Message) => {
-    try {
-      await api.post('/ai/chats', msg);
-    } catch (err) {
-      console.error('Failed to save message', err);
-    }
-  };
+    useEffect(() => {
+        endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages, typing]);
 
-  const send = async (text: string) => {
-    if (!text.trim()) return
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    const userMsg: Message = { role: 'user', content: text, time: now };
-    
-    setMessages((prev) => [...prev, userMsg])
-    setInput('')
-    setTyping(true)
-    
-    await saveToBackend(userMsg);
+    const saveMsg = async (msg: Message) => {
+        try {
+            await api.post('/ai/chats', { role: msg.role, content: msg.content, time: msg.time });
+        } catch {
+            // non-fatal if chat log persistence fails
+        }
+    };
 
-    setTimeout(async () => {
-      setTyping(false)
-      const aiResponseText = getAIResponse(text);
-      const aiMsg: Message = {
-        role: 'assistant',
-        content: aiResponseText,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, aiMsg])
-      await saveToBackend(aiMsg);
-    }, 1800)
-  }
+    const send = async (text: string) => {
+        const trimmed = text.trim();
+        if (!trimmed || typing) return;
 
-  return (
-    <div style={{ display: 'flex', gap: 20, height: 'calc(100vh - 120px)', minHeight: 600 }}>
-      {/* Sidebar */}
-      <div
-        style={{
-          width: 240,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-          flexShrink: 0,
-        }}
-      >
-        {/* New chat */}
-        <button
-          onClick={() => setMessages(initialMessages)}
-          style={{
-            padding: '10px 16px',
-            borderRadius: 10,
-            border: '1px solid #4F46E5',
-            background: 'var(--hover-bg)',
-            color: '#4F46E5',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontFamily: 'Inter, sans-serif',
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          New Conversation
-        </button>
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const userMsg: Message = { id: `u-${Date.now()}`, role: 'user', content: trimmed, time: now };
+        const nextHistory = [...messages, userMsg].map((m) => ({ role: m.role, content: m.content }));
 
-        {/* AI Capabilities */}
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            borderRadius: 12,
-            border: '1px solid var(--border-color)',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-color)', fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            AI Capabilities
-          </div>
-          {[
-            { icon: '🎯', label: 'Lead Scoring' },
-            { icon: '📝', label: 'Proposal Generator' },
-            { icon: '📧', label: 'Email Drafting' },
-            { icon: '📊', label: 'Sales Forecasting' },
-            { icon: '🤝', label: 'Meeting Summary' },
-            { icon: '💡', label: 'Next Best Action' },
-            { icon: '😊', label: 'Sentiment Analysis' },
-          ].map((cap) => (
-            <div
-              key={cap.label}
-              onClick={() => send(`Help me with ${cap.label.toLowerCase()}`)}
-              style={{
-                padding: '9px 14px',
-                fontSize: 12,
-                color: 'var(--text-primary)',
-                borderBottom: '1px solid var(--border-color)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                transition: 'background 0.1s',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-main)' }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-            >
-              <span>{cap.icon}</span>
-              {cap.label}
+        setMessages((prev) => [...prev, userMsg]);
+        setInput('');
+        setTyping(true);
+        saveMsg(userMsg);
+
+        try {
+            const res = await api.post('/ai/chat', { message: trimmed, history: nextHistory });
+            const payload = res.data?.data;
+            const aiMsg: Message = {
+                id: `a-${Date.now()}`,
+                role: 'assistant',
+                content: payload?.reply || 'Unable to retrieve response from NEXORA AI.',
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                proposedAction: payload?.proposedAction || null,
+                actionStatus: payload?.proposedAction ? 'pending' : undefined,
+                mode: payload?.mode || 'crm-engine'
+            };
+            if (payload?.mode === 'openai') setActiveEngineLabel('OpenAI + Live CRM');
+            else setActiveEngineLabel('CRM Live Intelligence');
+            setMessages((prev) => [...prev, aiMsg]);
+            saveMsg(aiMsg);
+        } catch (err: any) {
+            const errMsg: Message = {
+                id: `err-${Date.now()}`,
+                role: 'assistant',
+                content: err?.response?.data?.message || 'Could not retrieve CRM information at the moment. Please try again.',
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+            setMessages((prev) => [...prev, errMsg]);
+        } finally {
+            setTyping(false);
+        }
+    };
+
+    const handleConfirmAction = async (msgId: string, action: ProposedAction) => {
+        setExecutingId(msgId);
+        try {
+            const res = await api.post('/ai/execute-action', { action });
+            setMessages((prev) => [
+                ...prev.map((m) => (m.id === msgId ? { ...m, actionStatus: 'executed' as const } : m)),
+                {
+                    id: `exec-${Date.now()}`,
+                    role: 'assistant',
+                    content: `✅ **Verified Execution:** ${res.data?.message || `${action.title} succeeded.`}`,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                }
+            ]);
+        } catch (err: any) {
+            setMessages((prev) => [
+                ...prev.map((m) => (m.id === msgId ? { ...m, actionStatus: 'cancelled' as const } : m)),
+                {
+                    id: `exec-err-${Date.now()}`,
+                    role: 'assistant',
+                    content: `⚠️ **Operation Blocked / Failed:** ${err?.response?.data?.message || 'Permission denied or backend validation failed.'}`,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                }
+            ]);
+        } finally {
+            setExecutingId(null);
+        }
+    };
+
+    return (
+        <div className="flex flex-col lg:flex-row gap-5 h-[calc(100vh-120px)] min-h-[600px] animate-slide-up">
+            {/* Left Capabilities Rail */}
+            <div className="w-full lg:w-64 shrink-0 flex flex-col gap-3">
+                <button
+                    onClick={() => setMessages([welcomeMessage])}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600/15 border border-indigo-500/40 text-indigo-300 text-xs font-semibold hover:bg-indigo-600/25 transition-all"
+                >
+                    <Plus className="w-4 h-4" /> New Conversation
+                </button>
+
+                <div className="rounded-2xl border border-white/10 bg-[#11161F] overflow-hidden flex-1 overflow-y-auto">
+                    <div className="px-4 py-2.5 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        NEXORA AI Capabilities
+                    </div>
+                    <div className="divide-y divide-white/5">
+                        {CAPABILITIES.map((cap) => (
+                            <button
+                                key={cap.label}
+                                onClick={() => send(cap.prompt)}
+                                className="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2.5 transition-colors"
+                            >
+                                {cap.icon}
+                                <span>{cap.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
-          ))}
-        </div>
 
-        {/* Conversation history */}
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            borderRadius: 12,
-            border: '1px solid var(--border-color)',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-color)', fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            Recent
-          </div>
-          {[
-            'TechCorp proposal review',
-            'Q3 pipeline analysis',
-            'Email templates batch',
-            'Forecast for Aug',
-          ].map((item, i) => (
-            <div
-              key={i}
-              style={{
-                padding: '9px 14px',
-                fontSize: 12,
-                color: 'var(--text-secondary)',
-                borderBottom: '1px solid var(--border-color)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                transition: 'background 0.1s',
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-main)' }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="2">
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-              </svg>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item}</span>
+            {/* Main Chat Container */}
+            <div className="flex-1 rounded-2xl border border-white/10 bg-[#11161F] flex flex-col overflow-hidden">
+                {/* Chat Header */}
+                <div className="px-5 py-3.5 border-b border-white/10 bg-[#0D1117] flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                            <Sparkles className="w-4 h-4 text-white" />
+                        </div>
+                        <div>
+                            <div className="text-sm font-bold text-white">NEXORA AI</div>
+                            <div className="text-[11px] text-indigo-300 flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                                Online • {activeEngineLabel}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300">
+                        <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                        RBAC Active ({profile.role || 'ADMIN'})
+                    </div>
+                </div>
+
+                {/* Messages */}
+                <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                    {messages.map((msg, idx) => {
+                        const isUser = msg.role === 'user';
+                        const msgKey = msg.id || `m-${idx}`;
+                        return (
+                            <div key={msgKey} className={`flex ${isUser ? 'justify-end' : 'justify-start'} gap-2.5`}>
+                                {!isUser && (
+                                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 mt-1">
+                                        <Sparkles className="w-4 h-4 text-white" />
+                                    </div>
+                                )}
+
+                                <div className={`max-w-[78%] space-y-2`}>
+                                    <div
+                                        className={`px-4 py-3 text-xs leading-relaxed ${
+                                            isUser
+                                                ? 'rounded-2xl rounded-tr-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
+                                                : 'rounded-2xl rounded-tl-sm bg-[#0D1117] border border-white/10 text-slate-200'
+                                        }`}
+                                    >
+                                        {isUser ? (
+                                            <div className="whitespace-pre-wrap">{msg.content}</div>
+                                        ) : (
+                                            <div dangerouslySetInnerHTML={{ __html: formatMarkdownToHtml(msg.content) }} />
+                                        )}
+                                        <div className={`text-[10px] mt-1.5 text-right ${isUser ? 'text-indigo-200/70' : 'text-slate-500'}`}>
+                                            {msg.time}
+                                        </div>
+                                    </div>
+
+                                    {/* 8-Step Write Confirmation Card */}
+                                    {msg.proposedAction && msg.actionStatus === 'pending' && (
+                                        <div className="rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-3.5 space-y-2.5 text-xs">
+                                            <div className="flex items-center justify-between">
+                                                <span className="font-bold text-white flex items-center gap-1.5">
+                                                    <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+                                                    Authorization Required: {msg.proposedAction.title}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] text-indigo-200">
+                                                    {msg.proposedAction.moduleName}
+                                                </span>
+                                            </div>
+                                            <div className="text-slate-300">{msg.proposedAction.summary}</div>
+                                            <div className="flex gap-2">
+                                                <button
+                                                    disabled={executingId === msgKey}
+                                                    onClick={() => handleConfirmAction(msgKey, msg.proposedAction!)}
+                                                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 disabled:opacity-50"
+                                                >
+                                                    {executingId === msgKey ? 'Executing...' : 'Confirm & Execute'}
+                                                </button>
+                                                <button
+                                                    onClick={() =>
+                                                        setMessages((prev) =>
+                                                            prev.map((m) => (m.id === msgKey ? { ...m, actionStatus: 'cancelled' } : m))
+                                                        )
+                                                    }
+                                                    className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 flex items-center gap-1"
+                                                >
+                                                    <X className="w-3.5 h-3.5" /> Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {isUser && (
+                                    <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shrink-0 mt-1">
+                                        {userInitials}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+
+                    {typing && (
+                        <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                                <Sparkles className="w-4 h-4 text-white animate-pulse" />
+                            </div>
+                            <div className="px-4 py-2.5 rounded-2xl bg-[#0D1117] border border-white/10 text-xs text-slate-400">
+                                Analyzing live CRM data...
+                            </div>
+                        </div>
+                    )}
+                    <div ref={endRef} />
+                </div>
+
+                {/* Quick Prompts + Input */}
+                <div className="p-4 border-t border-white/10 bg-[#0D1117] space-y-3">
+                    <div className="flex flex-wrap gap-1.5">
+                        {QUICK_PROMPTS.map((q) => (
+                            <button
+                                key={q}
+                                onClick={() => send(q)}
+                                className="px-2.5 py-1 rounded-lg bg-[#11161F] border border-white/10 text-[11px] text-slate-300 hover:border-indigo-500/40 hover:text-white transition-all"
+                            >
+                                {q}
+                            </button>
+                        ))}
+                    </div>
+
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            send(input);
+                        }}
+                        className="flex gap-2"
+                    >
+                        <input
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            placeholder="Ask NEXORA AI about leads, projects, invoices, revenue, workload, or request an action..."
+                            className="flex-1 px-4 py-2.5 rounded-xl bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        />
+                        <button
+                            type="submit"
+                            disabled={!input.trim() || typing}
+                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                        >
+                            <Send className="w-3.5 h-3.5" /> Send
+                        </button>
+                    </form>
+                </div>
             </div>
-          ))}
         </div>
-      </div>
-
-      {/* Main chat */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'var(--bg-card)',
-          borderRadius: 16,
-          border: '1px solid var(--border-color)',
-          overflow: 'hidden',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--border-color)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            background: 'var(--bg-main)',
-          }}
-        >
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #4F46E5, #7C3AED, #06B6D4)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(79,70,229,0.3)',
-            }}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2">
-              <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-            </svg>
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>NexusAI Assistant</div>
-            <div style={{ fontSize: 12, color: '#22C55E', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div
-                className="pulse-glow"
-                style={{ width: 7, height: 7, borderRadius: '50%', background: '#22C55E' }}
-              />
-              Online · GPT-4 Powered
-            </div>
-          </div>
-          <div
-            style={{
-              marginLeft: 'auto',
-              background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
-              color: '#FFFFFF',
-              fontSize: 11,
-              fontWeight: 700,
-              padding: '3px 10px',
-              borderRadius: 6,
-              letterSpacing: '0.3px',
-            }}
-          >
-            AI
-          </div>
-        </div>
-
-        {/* Messages */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px',
-            background: 'var(--bg-main)',
-          }}
-        >
-          {messages.map((msg, i) => (
-            <MessageBubble key={i} msg={msg} />
-          ))}
-          {typing && <TypingIndicator />}
-          <div ref={endRef} />
-        </div>
-
-        {/* Suggested prompts */}
-        {messages.length <= 2 && (
-          <div
-            style={{
-              padding: '12px 20px',
-              borderTop: '1px solid var(--border-color)',
-              display: 'flex',
-              gap: 8,
-              flexWrap: 'wrap',
-              background: 'var(--bg-card)',
-            }}
-          >
-            {suggested.slice(0, 3).map((s) => (
-              <button
-                key={s}
-                onClick={() => send(s)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-main)',
-                  color: 'var(--text-secondary)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  fontFamily: 'Inter, sans-serif',
-                  transition: 'all 0.15s',
-                  textAlign: 'left',
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#4F46E5'; (e.currentTarget as HTMLElement).style.color = '#4F46E5' }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-color)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)' }}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Input */}
-        <div
-          style={{
-            padding: '14px 16px',
-            borderTop: '1px solid var(--border-color)',
-            background: 'var(--bg-card)',
-            display: 'flex',
-            gap: 10,
-            alignItems: 'flex-end',
-          }}
-        >
-          <textarea
-            placeholder="Ask anything about your CRM data, generate proposals, draft emails..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                send(input)
-              }
-            }}
-            rows={1}
-            style={{
-              flex: 1,
-              padding: '10px 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border-color)',
-              fontSize: 13,
-              color: 'var(--text-primary)',
-              outline: 'none',
-              fontFamily: 'Inter, sans-serif',
-              resize: 'none',
-              background: 'var(--bg-main)',
-              lineHeight: 1.5,
-            }}
-          />
-          <button
-            onClick={() => send(input)}
-            disabled={!input.trim() || typing}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              border: 'none',
-              background:
-                input.trim() && !typing
-                  ? 'linear-gradient(135deg, #4F46E5, #7C3AED)'
-                  : 'var(--border-color)',
-              color: input.trim() && !typing ? 'var(--bg-card)' : 'var(--text-tertiary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: input.trim() && !typing ? 'pointer' : 'not-allowed',
-              flexShrink: 0,
-              transition: 'all 0.15s',
-              boxShadow: input.trim() && !typing ? '0 2px 8px rgba(79,70,229,0.3)' : 'none',
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-  )
+    );
 }

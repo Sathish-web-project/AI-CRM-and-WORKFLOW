@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import {
     Receipt,
     Plus,
@@ -24,7 +25,7 @@ import api from '../utils/api';
 import { useUser } from '../UserContext';
 import { exportToExcelCSV, printDocumentHTML, formatINR, resolveMediaUrl } from '../utils/rbac';
 
-type ExpenseTab = 'all' | 'my' | 'pending' | 'approved' | 'rejected' | 'paid' | 'reimbursement';
+type ExpenseTab = 'all' | 'my' | 'pending' | 'approved' | 'rejected' | 'partially_paid' | 'fully_paid' | 'reimbursement';
 type ExpenseView = 'list' | 'analytics';
 type ExpenseCategory =
     | 'Travel'
@@ -36,6 +37,7 @@ type ExpenseCategory =
     | 'Internet'
     | 'Other';
 type ExpenseStatus = 'Pending' | 'Approved' | 'Rejected' | 'Paid';
+type ExpensePaymentStatus = 'Unpaid' | 'Partially Paid' | 'Fully Paid';
 type PaymentMethod = 'Cash' | 'Bank Transfer' | 'UPI' | 'Card';
 
 interface ExpenseItem {
@@ -48,6 +50,10 @@ interface ExpenseItem {
     project: string;
     expenseDate: string;
     amount: number;
+    totalAmount?: number;
+    paidAmount?: number;
+    balanceAmount?: number;
+    paymentStatus?: ExpensePaymentStatus;
     paymentMethod: PaymentMethod;
     vendorName: string;
     receipt?: { name: string; url: string; size?: number };
@@ -72,9 +78,33 @@ const CATEGORIES: ExpenseCategory[] = [
 const DEPARTMENTS = ['Development', 'Design', 'Sales', 'Marketing', 'Finance', 'HR', 'Management', 'Operations'];
 const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Bank Transfer', 'UPI', 'Card'];
 const EXPENSE_STATUSES: ExpenseStatus[] = ['Pending', 'Approved', 'Rejected', 'Paid'];
+const PAYMENT_STATUSES: ExpensePaymentStatus[] = ['Unpaid', 'Partially Paid', 'Fully Paid'];
 const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#64748b', '#ef4444'];
 
-const DEFAULT_EMPLOYEES = ['Sathishkumar A', 'Alex Rivera', 'Maya Lin', 'Jordan Vance', 'Priya Sharma'];
+const getExpenseAmounts = (exp: Partial<ExpenseItem>) => {
+    const total = Math.max(0, Number(exp.totalAmount ?? exp.amount ?? 0) || 0);
+    let paid = 0;
+    if (exp.paymentStatus === 'Fully Paid' || exp.status === 'Paid') {
+        paid = total;
+    } else if (exp.paidAmount !== undefined) {
+        paid = Math.min(total, Math.max(0, Number(exp.paidAmount) || 0));
+    }
+    const balance = Math.max(0, Number((total - paid).toFixed(2)));
+    const paymentStatus: ExpensePaymentStatus =
+        total > 0 && paid >= total ? 'Fully Paid' : paid > 0 ? 'Partially Paid' : 'Unpaid';
+    return { total, paid, balance, paymentStatus };
+};
+
+const paymentBadgeStyle = (status: ExpensePaymentStatus) => {
+    switch (status) {
+        case 'Fully Paid':
+            return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        case 'Partially Paid':
+            return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        default:
+            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+    }
+};
 
 const toDateInput = (d = new Date()) => d.toISOString().slice(0, 10);
 
@@ -100,7 +130,7 @@ export default function Expenses() {
 
     const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
     const [projects, setProjects] = useState<string[]>([]);
-    const [employees, setEmployees] = useState<string[]>(DEFAULT_EMPLOYEES);
+    const [employees, setEmployees] = useState<string[]>([currentUserName]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -124,7 +154,11 @@ export default function Expenses() {
     const [formProject, setFormProject] = useState('');
     const [formDate, setFormDate] = useState(toDateInput());
     const [formAmount, setFormAmount] = useState('');
+    const [formPaidAmount, setFormPaidAmount] = useState('0');
+    const [formPaymentStatus, setFormPaymentStatus] = useState<ExpensePaymentStatus>('Unpaid');
     const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod>('UPI');
+    const [partialPayTarget, setPartialPayTarget] = useState<ExpenseItem | null>(null);
+    const [partialPayInput, setPartialPayInput] = useState('');
     const [formVendor, setFormVendor] = useState('');
     const [formDescription, setFormDescription] = useState('');
     const [formApprovalBy, setFormApprovalBy] = useState('Sathishkumar A');
@@ -157,8 +191,8 @@ export default function Expenses() {
                 setProjects((projRes.value.data.data || []).map((p: any) => p.name).filter(Boolean));
             }
             if (empRes.status === 'fulfilled' && empRes.value.data?.success) {
-                const names = (empRes.value.data.data || []).map((e: any) => e.fullName).filter(Boolean);
-                setEmployees(Array.from(new Set([currentUserName, ...names, ...DEFAULT_EMPLOYEES])));
+                const names = (empRes.value.data.data || []).map((e: any) => String(e.fullName || e.name || '').trim()).filter(Boolean);
+                setEmployees(Array.from(new Set([currentUserName, ...names].filter(Boolean))));
             }
         } catch (err) {
             console.error('Failed to load expenses', err);
@@ -180,11 +214,13 @@ export default function Expenses() {
             pending: expenses.filter((e) => e.status === 'Pending').length,
             approved: expenses.filter((e) => e.status === 'Approved').length,
             rejected: expenses.filter((e) => e.status === 'Rejected').length,
-            paid: expenses.filter((e) => e.status === 'Paid').length,
+            partially_paid: expenses.filter((e) => getExpenseAmounts(e).paymentStatus === 'Partially Paid').length,
+            fully_paid: expenses.filter((e) => getExpenseAmounts(e).paymentStatus === 'Fully Paid').length,
             reimbursement: expenses.filter(
                 (e) =>
                     e.reimbursementStatus === 'Pending Reimbursement' ||
                     e.reimbursementStatus === 'Ready for Payout' ||
+                    e.reimbursementStatus === 'Partially Reimbursed' ||
                     e.paymentMethod === 'Cash' ||
                     e.paymentMethod === 'UPI'
             ).length
@@ -194,15 +230,18 @@ export default function Expenses() {
     const filteredExpenses = useMemo(() => {
         const meFirst = currentUserName.toLowerCase().split(' ')[0];
         return expenses.filter((e) => {
+            const amounts = getExpenseAmounts(e);
             if (activeTab === 'my' && !(e.employee || '').toLowerCase().includes(meFirst)) return false;
             if (activeTab === 'pending' && e.status !== 'Pending') return false;
             if (activeTab === 'approved' && e.status !== 'Approved') return false;
             if (activeTab === 'rejected' && e.status !== 'Rejected') return false;
-            if (activeTab === 'paid' && e.status !== 'Paid') return false;
+            if (activeTab === 'partially_paid' && amounts.paymentStatus !== 'Partially Paid') return false;
+            if (activeTab === 'fully_paid' && amounts.paymentStatus !== 'Fully Paid') return false;
             if (
                 activeTab === 'reimbursement' &&
                 e.reimbursementStatus !== 'Pending Reimbursement' &&
                 e.reimbursementStatus !== 'Ready for Payout' &&
+                e.reimbursementStatus !== 'Partially Reimbursed' &&
                 e.paymentMethod !== 'Cash' &&
                 e.paymentMethod !== 'UPI'
             ) {
@@ -256,6 +295,8 @@ export default function Expenses() {
         setFormProject('');
         setFormDate(toDateInput());
         setFormAmount('');
+        setFormPaidAmount('0');
+        setFormPaymentStatus('Unpaid');
         setFormPaymentMethod('UPI');
         setFormVendor('');
         setFormDescription('');
@@ -275,8 +316,11 @@ export default function Expenses() {
         setFormEmployee(exp.employee);
         setFormDepartment(exp.department);
         setFormProject(exp.project);
+        const { total, paid, paymentStatus } = getExpenseAmounts(exp);
         setFormDate((exp.expenseDate || '').slice(0, 10) || toDateInput());
-        setFormAmount(String(exp.amount || ''));
+        setFormAmount(String(total || ''));
+        setFormPaidAmount(String(paid));
+        setFormPaymentStatus(paymentStatus);
         setFormPaymentMethod(exp.paymentMethod);
         setFormVendor(exp.vendorName);
         setFormDescription(exp.description);
@@ -327,6 +371,19 @@ export default function Expenses() {
         if (!formTitle.trim() || !formAmount) return;
         setSaving(true);
         try {
+            const totalNum = Math.max(0, Number(formAmount) || 0);
+            const paidNum =
+                formPaymentStatus === 'Fully Paid'
+                    ? totalNum
+                    : formPaymentStatus === 'Unpaid'
+                        ? 0
+                        : Math.min(totalNum, Math.max(0, Number(formPaidAmount) || 0));
+            const balanceNum = Math.max(0, Number((totalNum - paidNum).toFixed(2)));
+            const resolvedPaymentStatus: ExpensePaymentStatus =
+                totalNum > 0 && paidNum >= totalNum ? 'Fully Paid' : paidNum > 0 ? 'Partially Paid' : 'Unpaid';
+            const resolvedStatus: ExpenseStatus =
+                resolvedPaymentStatus === 'Fully Paid' ? 'Paid' : formStatus;
+
             const payload = {
                 expenseCode: formCode,
                 title: formTitle.trim(),
@@ -335,13 +392,17 @@ export default function Expenses() {
                 department: formDepartment,
                 project: formProject,
                 expenseDate: formDate,
-                amount: Number(formAmount) || 0,
+                amount: totalNum,
+                totalAmount: totalNum,
+                paidAmount: paidNum,
+                balanceAmount: balanceNum,
+                paymentStatus: resolvedPaymentStatus,
                 paymentMethod: formPaymentMethod,
                 vendorName: formVendor.trim() || 'Vendor',
                 receipt: formReceipt,
                 description: formDescription.trim(),
                 approvalBy: formApprovalBy,
-                status: formStatus,
+                status: resolvedStatus,
                 aiExtracted
             };
 
@@ -373,14 +434,35 @@ export default function Expenses() {
         }
     };
 
-    const handleApproveAction = async (exp: ExpenseItem, status: ExpenseStatus) => {
+    const handleApproveAction = async (exp: ExpenseItem, status: ExpenseStatus, extra?: { paidAmount?: number; paymentStatus?: ExpensePaymentStatus }) => {
         try {
-            await api.post(`/finance/expenses/${exp.id}/approve`, { status, actor: currentUserName });
+            await api.post(`/finance/expenses/${exp.id}/approve`, {
+                status,
+                actor: currentUserName,
+                ...(extra || {})
+            });
             await loadData();
-            showToast(`Expense "${exp.title}" marked as ${status}.`);
+            showToast(
+                extra?.paymentStatus
+                    ? `Expense "${exp.title}" marked as ${extra.paymentStatus}.`
+                    : `Expense "${exp.title}" marked as ${status}.`
+            );
         } catch (err: any) {
             showToast(err?.response?.data?.message || 'Permission denied or action failed.');
         }
+    };
+
+    const handleRecordPartialPayment = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!partialPayTarget) return;
+        const { total } = getExpenseAmounts(partialPayTarget);
+        const paid = Math.min(total, Math.max(0, Number(partialPayInput) || 0));
+        const paymentStatus: ExpensePaymentStatus =
+            total > 0 && paid >= total ? 'Fully Paid' : paid > 0 ? 'Partially Paid' : 'Unpaid';
+        const nextStatus: ExpenseStatus = paymentStatus === 'Fully Paid' ? 'Paid' : partialPayTarget.status;
+        await handleApproveAction(partialPayTarget, nextStatus, { paidAmount: paid, paymentStatus });
+        setPartialPayTarget(null);
+        setPartialPayInput('');
     };
 
     const handleDelete = async (exp: ExpenseItem) => {
@@ -396,40 +478,50 @@ export default function Expenses() {
     const handleExportCSV = () => {
         exportToExcelCSV(
             `nexora-expenses-${activeTab}`,
-            ['Expense ID', 'Title', 'Category', 'Employee', 'Department', 'Project', 'Date', 'Amount (INR)', 'Method', 'Vendor', 'Approval By', 'Status'],
-            filteredExpenses.map((e) => [
-                e.expenseCode,
-                e.title,
-                e.category,
-                e.employee,
-                e.department,
-                e.project || '-',
-                e.expenseDate,
-                e.amount,
-                e.paymentMethod,
-                e.vendorName,
-                e.approvalBy,
-                e.status
-            ])
+            ['Expense ID', 'Title', 'Category', 'Employee', 'Department', 'Project', 'Date', 'Total Amount (INR)', 'Paid Amount (INR)', 'Balance Amount (INR)', 'Payment Status', 'Method', 'Vendor', 'Approval By', 'Status'],
+            filteredExpenses.map((e) => {
+                const { total, paid, balance, paymentStatus } = getExpenseAmounts(e);
+                return [
+                    e.expenseCode,
+                    e.title,
+                    e.category,
+                    e.employee,
+                    e.department,
+                    e.project || '-',
+                    e.expenseDate,
+                    total,
+                    paid,
+                    balance,
+                    paymentStatus,
+                    e.paymentMethod,
+                    e.vendorName,
+                    e.approvalBy,
+                    e.status
+                ];
+            })
         );
     };
 
     const handleExportPDF = () => {
-        const total = filteredExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const total = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).total, 0);
+        const totalPaid = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).paid, 0);
+        const totalBalance = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).balance, 0);
         const rows = filteredExpenses
-            .map(
-                (e) =>
-                    `<tr><td>${e.expenseCode}</td><td>${e.title}</td><td>${e.category}</td><td>${e.employee}</td><td>${e.project || '-'}</td><td>${e.expenseDate}</td><td>${formatINR(e.amount)}</td><td>${e.status}</td></tr>`
-            )
+            .map((e) => {
+                const amt = getExpenseAmounts(e);
+                return `<tr><td>${e.expenseCode}</td><td>${e.title}</td><td>${e.category}</td><td>${e.employee}</td><td>${e.expenseDate}</td><td>${formatINR(amt.total)}</td><td>${formatINR(amt.paid)}</td><td>${formatINR(amt.balance)}</td><td>${amt.paymentStatus}</td><td>${e.status}</td></tr>`;
+            })
             .join('');
         printDocumentHTML(
             'Expense Report',
-            `<div class="header"><div><div class="brand">NEXORA CRM — Expense Report</div><div>Category Filter: ${activeTab.toUpperCase()}</div></div><div class="meta">Generated: ${new Date().toLocaleString()}<br/>Total Expenses: <strong>${formatINR(total)}</strong></div></div>
-             <table><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Employee</th><th>Project</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
+            `<div class="header"><div><div class="brand">NEXORA CRM — Expense Report</div><div>Category Filter: ${activeTab.toUpperCase()}</div></div><div class="meta">Generated: ${new Date().toLocaleString()}<br/>Total: <strong>${formatINR(total)}</strong> • Paid: <strong>${formatINR(totalPaid)}</strong> • Balance: <strong>${formatINR(totalBalance)}</strong></div></div>
+             <table><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Employee</th><th>Date</th><th>Total Amount</th><th>Paid</th><th>Balance Amount</th><th>Payment</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
         );
     };
 
-    const totalAmountSum = filteredExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+    const totalAmountSum = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).total, 0);
+    const totalPaidSum = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).paid, 0);
+    const totalBalanceSum = filteredExpenses.reduce((acc, e) => acc + getExpenseAmounts(e).balance, 0);
 
     const tabsList: Array<{ id: ExpenseTab; label: string; count: number }> = [
         { id: 'all', label: 'All Expenses', count: tabCounts.all },
@@ -437,7 +529,8 @@ export default function Expenses() {
         { id: 'pending', label: 'Pending Approval', count: tabCounts.pending },
         { id: 'approved', label: 'Approved Expenses', count: tabCounts.approved },
         { id: 'rejected', label: 'Rejected Expenses', count: tabCounts.rejected },
-        { id: 'paid', label: 'Paid Expenses', count: tabCounts.paid },
+        { id: 'partially_paid', label: 'Partially Paid', count: tabCounts.partially_paid },
+        { id: 'fully_paid', label: 'Fully Paid', count: tabCounts.fully_paid },
         { id: 'reimbursement', label: 'Reimbursement', count: tabCounts.reimbursement }
     ];
 
@@ -508,31 +601,39 @@ export default function Expenses() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
                     <div className="text-xs text-slate-400 flex items-center justify-between">
-                        <span>Filtered Total</span>
+                        <span>Total Amount</span>
                         <DollarSign className="w-4 h-4 text-indigo-400" />
                     </div>
                     <div className="text-2xl font-bold text-white mt-1">{formatINR(totalAmountSum)}</div>
+                    <div className="text-[11px] text-slate-500 mt-1">{filteredExpenses.length} expense record(s)</div>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
                     <div className="text-xs text-slate-400 flex items-center justify-between">
-                        <span>Pending Approval</span>
+                        <span>Paid / Partially Paid</span>
+                        <Wallet className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <div className="text-2xl font-bold text-emerald-400 mt-1">{formatINR(totalPaidSum)}</div>
+                    <div className="text-[11px] text-slate-400 mt-1">
+                        Fully Paid: {tabCounts.fully_paid} • Partial: {tabCounts.partially_paid}
+                    </div>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
+                    <div className="text-xs text-slate-400 flex items-center justify-between">
+                        <span>Balance Amount</span>
                         <Clock className="w-4 h-4 text-amber-400" />
                     </div>
-                    <div className="text-2xl font-bold text-amber-400 mt-1">{tabCounts.pending}</div>
+                    <div className="text-2xl font-bold text-amber-400 mt-1">{formatINR(totalBalanceSum)}</div>
+                    <div className="text-[11px] text-slate-500 mt-1">Remaining payable balance</div>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
                     <div className="text-xs text-slate-400 flex items-center justify-between">
-                        <span>Approved</span>
+                        <span>Approvals Queue</span>
                         <CheckCircle2 className="w-4 h-4 text-sky-400" />
                     </div>
                     <div className="text-2xl font-bold text-sky-400 mt-1">{tabCounts.approved}</div>
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
-                    <div className="text-xs text-slate-400 flex items-center justify-between">
-                        <span>Paid / Reimbursed</span>
-                        <Wallet className="w-4 h-4 text-emerald-400" />
+                    <div className="text-[11px] text-slate-400 mt-1">
+                        Approved • Pending: {tabCounts.pending}
                     </div>
-                    <div className="text-2xl font-bold text-emerald-400 mt-1">{tabCounts.paid}</div>
                 </div>
             </div>
 
@@ -687,7 +788,7 @@ export default function Expenses() {
                                     <th className="py-3.5 px-4">Employee / Dept</th>
                                     <th className="py-3.5 px-4">Project & Vendor</th>
                                     <th className="py-3.5 px-4">Date & Method</th>
-                                    <th className="py-3.5 px-4">Amount</th>
+                                    <th className="py-3.5 px-4">Total / Paid / Balance</th>
                                     <th className="py-3.5 px-4">Status</th>
                                     <th className="py-3.5 px-4 text-right">Workflow Actions</th>
                                 </tr>
@@ -700,7 +801,9 @@ export default function Expenses() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    filteredExpenses.map((exp) => (
+                                    filteredExpenses.map((exp) => {
+                                        const { total, paid, balance, paymentStatus } = getExpenseAmounts(exp);
+                                        return (
                                         <tr key={exp.id} className="hover:bg-white/[0.02]">
                                             <td className="py-3.5 px-4">
                                                 <div className="flex items-center gap-2">
@@ -726,7 +829,18 @@ export default function Expenses() {
                                                 <div>{exp.expenseDate}</div>
                                                 <div className="text-slate-400">{exp.paymentMethod}</div>
                                             </td>
-                                            <td className="py-3.5 px-4 font-bold text-white">{formatINR(exp.amount)}</td>
+                                            <td className="py-3.5 px-4">
+                                                <div className="font-bold text-white">{formatINR(total)}</div>
+                                                <div className="text-[11px] text-emerald-400 mt-0.5">
+                                                    Paid: {formatINR(paid)}
+                                                </div>
+                                                <div className="text-[11px] text-amber-300">
+                                                    Balance: {formatINR(balance)}
+                                                </div>
+                                                <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${paymentBadgeStyle(paymentStatus)}`}>
+                                                    {paymentStatus}
+                                                </span>
+                                            </td>
                                             <td className="py-3.5 px-4">
                                                 <span className={`px-2 py-0.5 rounded-md font-semibold border ${statusStyle(exp.status)}`}>
                                                     {exp.status}
@@ -736,7 +850,7 @@ export default function Expenses() {
                                                 </div>
                                             </td>
                                             <td className="py-3.5 px-4 text-right">
-                                                <div className="inline-flex items-center gap-1">
+                                                <div className="inline-flex items-center gap-1 flex-wrap justify-end">
                                                     {exp.receipt?.url && (
                                                         <a
                                                             href={resolveMediaUrl(exp.receipt.url)}
@@ -766,12 +880,32 @@ export default function Expenses() {
                                                             </button>
                                                         </>
                                                     )}
-                                                    {exp.status === 'Approved' && (
+                                                    {exp.status !== 'Rejected' && paymentStatus === 'Partially Paid' && (
                                                         <button
-                                                            onClick={() => handleApproveAction(exp, 'Paid')}
-                                                            className="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold hover:bg-emerald-500/30"
+                                                            onClick={() => {
+                                                                setPartialPayTarget(exp);
+                                                                setPartialPayInput(String(paid || ''));
+                                                            }}
+                                                            className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 hover:bg-amber-500/30"
+                                                            title="Update payment or pay remaining balance"
                                                         >
-                                                            Mark Paid
+                                                            Partially Paid
+                                                        </button>
+                                                    )}
+                                                    {exp.status !== 'Rejected' && paymentStatus === 'Fully Paid' && (
+                                                        <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30">
+                                                            Fully Paid
+                                                        </span>
+                                                    )}
+                                                    {exp.status !== 'Rejected' && paymentStatus === 'Unpaid' && (
+                                                        <button
+                                                            onClick={() => {
+                                                                setPartialPayTarget(exp);
+                                                                setPartialPayInput('');
+                                                            }}
+                                                            className="px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30 hover:bg-indigo-500/30"
+                                                        >
+                                                            Record Payment
                                                         </button>
                                                     )}
                                                     <button
@@ -789,7 +923,8 @@ export default function Expenses() {
                                                 </div>
                                             </td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
@@ -799,13 +934,17 @@ export default function Expenses() {
 
             {/* ADD / EDIT EXPENSE MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F] border-b border-white/10">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
                             <h2 className="text-lg font-bold text-white">
-                                {editingExpense ? 'Edit Expense' : 'Add New Expense'}
+                                {editingExpense ? 'Edit Expense' : 'Add Expense'}
                             </h2>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white">
+                            <button
+                                onClick={() => setIsFormOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                            >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -949,16 +1088,96 @@ export default function Expenses() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Amount (INR) *</label>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Total Amount (INR) *</label>
                                     <input
                                         type="number"
                                         required
                                         min="1"
                                         step="0.01"
                                         value={formAmount}
-                                        onChange={(e) => setFormAmount(e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFormAmount(val);
+                                            const totalNum = Math.max(0, Number(val) || 0);
+                                            if (formPaymentStatus === 'Fully Paid') {
+                                                setFormPaidAmount(String(totalNum));
+                                            }
+                                        }}
                                         className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
                                     />
+                                </div>
+                            </div>
+
+                            {/* Payment Tracking: Payment Status, Partially Paid Amount, Balance Amount */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-white/10 bg-[#0D1117]/70 p-4">
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Payment Status</label>
+                                    <select
+                                        value={formPaymentStatus}
+                                        onChange={(e) => {
+                                            const next = e.target.value as ExpensePaymentStatus;
+                                            setFormPaymentStatus(next);
+                                            const totalNum = Math.max(0, Number(formAmount) || 0);
+                                            if (next === 'Fully Paid') {
+                                                setFormPaidAmount(String(totalNum));
+                                                setFormStatus('Paid');
+                                            } else if (next === 'Unpaid') {
+                                                setFormPaidAmount('0');
+                                                if (formStatus === 'Paid') setFormStatus('Approved');
+                                            } else {
+                                                if (formStatus === 'Paid') setFormStatus('Approved');
+                                            }
+                                        }}
+                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                    >
+                                        {PAYMENT_STATUSES.map((ps) => (
+                                            <option key={ps} value={ps}>
+                                                {ps}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                                        {formPaymentStatus === 'Partially Paid' ? 'Partially Paid Amount (INR)' : 'Paid Amount (INR)'}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max={Number(formAmount) || undefined}
+                                        step="0.01"
+                                        disabled={formPaymentStatus === 'Fully Paid' || formPaymentStatus === 'Unpaid'}
+                                        value={formPaymentStatus === 'Fully Paid' ? (formAmount || '0') : formPaymentStatus === 'Unpaid' ? '0' : formPaidAmount}
+                                        onChange={(e) => {
+                                            const totalNum = Math.max(0, Number(formAmount) || 0);
+                                            const paidVal = Math.min(totalNum || Infinity, Math.max(0, Number(e.target.value) || 0));
+                                            setFormPaidAmount(e.target.value);
+                                            if (totalNum > 0 && paidVal >= totalNum) {
+                                                setFormPaymentStatus('Fully Paid');
+                                                setFormStatus('Paid');
+                                            } else if (paidVal > 0) {
+                                                setFormPaymentStatus('Partially Paid');
+                                            }
+                                        }}
+                                        placeholder="0.00"
+                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-emerald-300 disabled:opacity-60"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Balance Amount (INR)</label>
+                                    <div className="w-full px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-sm font-bold text-amber-300">
+                                        {formatINR(
+                                            Math.max(
+                                                0,
+                                                (Number(formAmount) || 0) -
+                                                    (formPaymentStatus === 'Fully Paid'
+                                                        ? Number(formAmount) || 0
+                                                        : formPaymentStatus === 'Unpaid'
+                                                            ? 0
+                                                            : Math.min(Number(formAmount) || 0, Number(formPaidAmount) || 0))
+                                            )
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -1004,7 +1223,14 @@ export default function Expenses() {
                                     <label className="block text-xs font-semibold text-slate-300 mb-1">Status</label>
                                     <select
                                         value={formStatus}
-                                        onChange={(e) => setFormStatus(e.target.value as ExpenseStatus)}
+                                        onChange={(e) => {
+                                            const nextStatus = e.target.value as ExpenseStatus;
+                                            setFormStatus(nextStatus);
+                                            if (nextStatus === 'Paid') {
+                                                setFormPaymentStatus('Fully Paid');
+                                                setFormPaidAmount(formAmount || '0');
+                                            }
+                                        }}
                                         className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
                                     >
                                         {EXPENSE_STATUSES.map((s) => (
@@ -1044,9 +1270,92 @@ export default function Expenses() {
                                 </button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
+
+            {/* PARTIALLY PAID QUICK MODAL */}
+            {partialPayTarget && (() => {
+                const { total } = getExpenseAmounts(partialPayTarget);
+                const enteredPaid = Math.min(total, Math.max(0, Number(partialPayInput) || 0));
+                const nextBalance = Math.max(0, Number((total - enteredPaid).toFixed(2)));
+                return (
+                    <ModalPortal>
+                        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                            <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl p-6 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-base font-bold text-white m-0">Record Expense Payment</h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPartialPayTarget(null)}
+                                        className="p-1 rounded-lg text-slate-400 hover:text-white bg-transparent border-none cursor-pointer"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div className="text-xs text-slate-400">
+                                    {partialPayTarget.expenseCode} • <span className="text-white font-semibold">{partialPayTarget.title}</span>
+                                </div>
+                                <form onSubmit={handleRecordPartialPayment} className="space-y-4">
+                                    <div className="grid grid-cols-2 gap-3 text-xs">
+                                        <div className="rounded-xl bg-[#0D1117] border border-white/10 p-3">
+                                            <div className="text-slate-400">Total Amount</div>
+                                            <div className="text-sm font-bold text-white mt-0.5">{formatINR(total)}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[#0D1117] border border-white/10 p-3">
+                                            <div className="text-slate-400">Balance Amount</div>
+                                            <div className="text-sm font-bold text-amber-300 mt-0.5">{formatINR(nextBalance)}</div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center justify-between mb-1">
+                                            <label className="block text-xs font-semibold text-slate-300">Paid Amount (INR) *</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPartialPayInput(String(total))}
+                                                className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 bg-transparent border-none cursor-pointer p-0"
+                                            >
+                                                Fill Full Amount ({formatINR(total)})
+                                            </button>
+                                        </div>
+                                        <input
+                                            type="number"
+                                            required
+                                            min="0"
+                                            max={total}
+                                            step="0.01"
+                                            value={partialPayInput}
+                                            onChange={(e) => setPartialPayInput(e.target.value)}
+                                            placeholder="Enter partial or full amount..."
+                                            className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-emerald-300"
+                                        />
+                                    </div>
+                                    <div className="flex justify-end gap-2 pt-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPartialPayTarget(null)}
+                                            className="px-4 py-2 rounded-xl bg-white/5 text-xs text-slate-300 border-none cursor-pointer"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className={`px-4 py-2 rounded-xl text-xs font-bold border-none cursor-pointer ${
+                                                enteredPaid >= total && total > 0
+                                                    ? 'bg-emerald-500 text-slate-950'
+                                                    : 'bg-amber-500 text-slate-950'
+                                            }`}
+                                        >
+                                            {enteredPaid >= total && total > 0 ? 'Save as Fully Paid' : 'Save as Partially Paid'}
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </ModalPortal>
+                );
+            })()}
         </div>
     );
 }

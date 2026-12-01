@@ -12,6 +12,7 @@ import aiRoutes from './routes/ai.routes';
 import financeRoutes from './routes/finance.routes';
 import adminRoutes from './routes/admin.routes';
 import crmModulesRoutes from './routes/crmModules.routes';
+import settingsRoutes from './routes/settings.routes';
 
 const app: Application = express();
 
@@ -54,6 +55,7 @@ app.use('/api/v1/ai', aiRoutes);
 app.use('/api/v1/finance', financeRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/modules', crmModulesRoutes);
+app.use('/api/v1/settings', settingsRoutes);
 
 
 // Health Check

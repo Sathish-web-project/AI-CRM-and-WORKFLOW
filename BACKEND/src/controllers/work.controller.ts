@@ -3,6 +3,7 @@ import { workRepository } from '../repositories/work.repository';
 import { automationRepository } from '../repositories/automation.repository';
 import { notificationRepository } from '../repositories/notification.repository';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { sendMeetingEmail } from '../services/email.service';
 
 export class WorkController {
   // Tasks
@@ -141,20 +142,73 @@ export class WorkController {
     }
   }
 
-  async createMeeting(req: Request, res: Response, next: NextFunction) {
+  async createMeeting(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const meeting = await workRepository.createMeeting(req.body);
-      res.status(201).json({ success: true, data: meeting });
+      const emailStatus = await sendMeetingEmail(meeting, req.user?.organizationId);
+      let finalMeeting = meeting;
+
+      if (emailStatus.sent && meeting?.id) {
+        const prevHistory = Array.isArray(meeting.history) ? meeting.history : [];
+        finalMeeting = await workRepository.updateMeeting(String(meeting.id), {
+          invitationSent: true,
+          history: [
+            ...prevHistory,
+            {
+              action: 'Invitation emailed via Gmail',
+              details: `Sent full meeting details to ${emailStatus.recipients.join(', ')}`,
+              timestamp: new Date().toISOString()
+            }
+          ]
+        });
+      }
+
+      if (req.user?.organizationId) {
+        try {
+          await notificationRepository.createNotification({
+            title: emailStatus.sent ? 'Meeting scheduled & email sent' : 'Meeting scheduled',
+            message: emailStatus.sent
+              ? `"${finalMeeting?.title || 'Meeting'}" scheduled & emailed to ${emailStatus.recipients.join(', ')}`
+              : `"${finalMeeting?.title || 'Meeting'}" scheduled for ${finalMeeting?.meetingDate || finalMeeting?.date || ''}`,
+            type: 'meeting',
+            read: false,
+            organizationId: req.user.organizationId
+          });
+        } catch (_) {
+          // Notification table optional
+        }
+      }
+
+      res.status(201).json({ success: true, data: finalMeeting, emailStatus });
     } catch (error) {
       next(error);
     }
   }
 
-  async updateMeeting(req: Request, res: Response, next: NextFunction) {
+  async updateMeeting(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const id = String(req.params.id);
-      const meeting = await workRepository.updateMeeting(id, req.body);
-      res.json({ success: true, data: meeting });
+      const { sendEmail, ...updateBody } = req.body || {};
+      let meeting = await workRepository.updateMeeting(id, updateBody);
+      let emailStatus = null;
+      if (sendEmail) {
+        emailStatus = await sendMeetingEmail(meeting, req.user?.organizationId);
+        if (emailStatus.sent) {
+          const prevHistory = Array.isArray(meeting?.history) ? meeting.history : [];
+          meeting = await workRepository.updateMeeting(id, {
+            invitationSent: true,
+            history: [
+              ...prevHistory,
+              {
+                action: 'Updated invite emailed via Gmail',
+                details: `Sent updated meeting details to ${emailStatus.recipients.join(', ')}`,
+                timestamp: new Date().toISOString()
+              }
+            ]
+          });
+        }
+      }
+      res.json({ success: true, data: meeting, emailStatus });
     } catch (error) {
       next(error);
     }
@@ -201,22 +255,33 @@ export class WorkController {
     try {
       const id = String(req.params.id);
       const existing = await workRepository.getMeetingById(id);
-      const participants = req.body.participants || existing?.participants || [];
+      const mergedMeeting = {
+        ...(existing || {}),
+        ...(req.body.meeting || {}),
+        title: req.body.title || existing?.title || 'Meeting',
+        participants: req.body.participants || existing?.participants || []
+      };
+      const emailStatus = await sendMeetingEmail(mergedMeeting, req.user?.organizationId);
       const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
       const historyEntry = {
-        action: 'Invitations sent',
-        details: participants.length > 0 ? `Sent to ${participants.join(', ')}` : 'Invitation link prepared',
+        action: emailStatus.sent ? 'Invitations emailed via Gmail' : 'Invitation prepared for Gmail',
+        details:
+          emailStatus.recipients.length > 0
+            ? emailStatus.sent
+              ? `Sent to ${emailStatus.recipients.join(', ')}`
+              : `Prepared for ${emailStatus.recipients.join(', ')}`
+            : 'No participant email address found',
         timestamp: new Date().toISOString()
       };
       const updated = await workRepository.updateMeeting(id, {
-        invitationSent: true,
+        invitationSent: emailStatus.sent || Boolean(existing?.invitationSent),
         history: [...prevHistory, historyEntry]
       });
-      if (req.user?.organizationId) {
+      if (req.user?.organizationId && emailStatus.sent) {
         try {
           await notificationRepository.createNotification({
             title: 'Meeting invitations sent',
-            message: `Invites dispatched for "${existing?.title || req.body.title || 'Meeting'}"`,
+            message: `Invites emailed to ${emailStatus.recipients.join(', ')} for "${mergedMeeting.title}"`,
             type: 'meeting',
             read: false,
             organizationId: req.user.organizationId
@@ -225,7 +290,16 @@ export class WorkController {
           // Notification table optional
         }
       }
-      res.json({ success: true, data: updated, message: 'Meeting invitations sent successfully' });
+      res.json({
+        success: true,
+        data: updated,
+        emailStatus,
+        message: emailStatus.sent
+          ? `Meeting details emailed via Gmail to ${emailStatus.recipients.join(', ')}`
+          : emailStatus.reason === 'SMTP_NOT_CONFIGURED'
+            ? 'SMTP / Gmail integration not configured — Gmail compose link generated.'
+            : emailStatus.error || 'No recipient email addresses provided.'
+      });
     } catch (error) {
       next(error);
     }

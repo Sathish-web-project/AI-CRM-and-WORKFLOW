@@ -25,7 +25,7 @@ import Notifications from './pages/Notifications'
 import Login from './pages/Login'
 
 import api from './utils/api'
-import { hasModulePermission, RolePermissionMatrix } from './utils/rbac'
+import { hasModulePermission, isAdminRole, RolePermissionMatrix } from './utils/rbac'
 import { UserProvider } from './UserContext'
 
 export type Page =
@@ -71,6 +71,26 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(false)
   const [rbacPermissions, setRbacPermissions] = useState<RolePermissionMatrix | null>(null)
   const [userRole, setUserRole] = useState<string>('ADMIN')
+  const [unreadNotifications, setUnreadNotifications] = useState<number>(0)
+  const isAdmin = isAdminRole(userRole)
+
+  const refreshUnreadNotifications = () => {
+    if (!isAuthenticated) return;
+    api.get('/modules/notifications')
+      .then((res) => {
+        const raw: any[] = res.data?.data || [];
+        const seen = new Set<string>();
+        let unread = 0;
+        for (const n of raw) {
+          const key = `${n.title}-${n.message || ''}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (!n.read) unread += 1;
+        }
+        setUnreadNotifications(unread);
+      })
+      .catch(() => { /* ignore */ });
+  };
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -78,11 +98,29 @@ export default function App() {
       .then((res) => {
         if (res.data?.success && res.data?.data) {
           setRbacPermissions(res.data.data.permissions || null);
-          setUserRole(res.data.data.rawRole || res.data.data.role || 'ADMIN');
+          const resolvedRole = res.data.data.rawRole || res.data.data.role || 'ADMIN';
+          setUserRole(resolvedRole);
+          if (!isAdminRole(resolvedRole) && activePage === 'dashboard') {
+            setActivePage('tasks');
+          }
         }
       })
       .catch(() => { /* fallback to open defaults */ });
+    refreshUnreadNotifications();
   }, [isAuthenticated, activePage]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const onUpdated = () => refreshUnreadNotifications();
+    window.addEventListener('notifications:updated', onUpdated);
+    window.addEventListener('focus', onUpdated);
+    const timer = window.setInterval(onUpdated, 15000);
+    return () => {
+      window.removeEventListener('notifications:updated', onUpdated);
+      window.removeEventListener('focus', onUpdated);
+      window.clearInterval(timer);
+    };
+  }, [isAuthenticated]);
 
   const pageModuleMap: Partial<Record<Page, string>> = {
     leads: 'Leads',
@@ -105,7 +143,7 @@ export default function App() {
   };
 
   const pageComponents: Record<Page, React.ReactElement> = {
-    dashboard: <Dashboard onNavigate={setActivePage} />,
+    dashboard: <Dashboard onNavigate={setActivePage} userRole={userRole} />,
     leads: <Leads onNavigate={setActivePage} />,
     contacts: <Contacts />,
     pipeline: <Pipeline />,
@@ -161,6 +199,8 @@ export default function App() {
           open={sidebarOpen}
           onToggle={() => setSidebarOpen((p) => !p)}
           darkMode={darkMode}
+          unreadNotifications={unreadNotifications}
+          isAdmin={isAdmin}
         />
         <div
           className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-out ${sidebarOpen ? 'md:ml-[260px] ml-0' : 'md:ml-[72px] ml-0'}`}

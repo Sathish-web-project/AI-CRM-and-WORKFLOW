@@ -5,6 +5,8 @@ const ai_controller_1 = require("../controllers/ai.controller");
 const auth_middleware_1 = require("../middleware/auth.middleware");
 const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authenticateJWT);
+router.post('/chat', ai_controller_1.aiController.chat);
+router.post('/execute-action', ai_controller_1.aiController.executeAction);
 router.post('/analyze-document', ai_controller_1.aiController.analyzeDocument);
 router.post('/recommend-manager', ai_controller_1.aiController.recommendManager);
 router.get('/chats', ai_controller_1.aiController.getChats);

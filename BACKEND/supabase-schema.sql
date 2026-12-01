@@ -424,6 +424,23 @@ ALTER TABLE public.services DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.portfolio DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clients DISABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.leads
+  ADD COLUMN IF NOT EXISTS "name" text,
+  ADD COLUMN IF NOT EXISTS "firstName" text,
+  ADD COLUMN IF NOT EXISTS "lastName" text,
+  ADD COLUMN IF NOT EXISTS "email" text,
+  ADD COLUMN IF NOT EXISTS "phone" text,
+  ADD COLUMN IF NOT EXISTS "projectType" text,
+  ADD COLUMN IF NOT EXISTS "budget" text,
+  ADD COLUMN IF NOT EXISTS "message" text,
+  ADD COLUMN IF NOT EXISTS "priority" text DEFAULT 'Medium',
+  ADD COLUMN IF NOT EXISTS "documentAvailable" boolean DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "documentName" text,
+  ADD COLUMN IF NOT EXISTS "documentUrl" text,
+  ADD COLUMN IF NOT EXISTS "aiAnalysis" jsonb,
+  ADD COLUMN IF NOT EXISTS "organizationId" text DEFAULT 'default_org',
+  ADD COLUMN IF NOT EXISTS "updatedAt" timestamptz DEFAULT now();
+
 -- 5. Seed the initial user (email: sathishideal11@gmail.com, password: Sathish@123)
 INSERT INTO public.users (email, "passwordHash", "firstName", "lastName", role, "isActive", "organizationId")
 VALUES (

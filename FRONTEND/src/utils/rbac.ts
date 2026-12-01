@@ -35,6 +35,11 @@ export function hasModulePermission(
     return Boolean(mod[action]);
 }
 
+export function isAdminRole(roleName?: string): boolean {
+    const r = String(roleName || '').trim().toLowerCase();
+    return r === 'admin' || r === 'super admin' || r === 'super_admin' || r === 'superadmin';
+}
+
 export function canSeeFinancials(roleName?: string): boolean {
     const r = String(roleName || '').toLowerCase();
     return ['super admin', 'super_admin', 'admin', 'hr manager', 'hr_manager', 'accountant'].includes(r);

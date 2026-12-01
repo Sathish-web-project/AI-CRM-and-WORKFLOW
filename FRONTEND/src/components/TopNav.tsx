@@ -57,33 +57,52 @@ export default function TopNav({ activePage, darkMode, onToggleDark, onMenuToggl
 
   useEffect(() => {
     fetchNotifications()
-  }, [])
+    const onUpdated = () => fetchNotifications()
+    window.addEventListener('notifications:updated', onUpdated)
+    window.addEventListener('focus', onUpdated)
+    const timer = window.setInterval(onUpdated, 15000)
+    return () => {
+      window.removeEventListener('notifications:updated', onUpdated)
+      window.removeEventListener('focus', onUpdated)
+      window.clearInterval(timer)
+    }
+  }, [activePage])
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('/work/notifications')
-      if (res.data.success && res.data.data.length > 0) {
-        setNotifications(res.data.data.filter((n: any) => !n.read))
-      } else {
-        setNotifications([
-          { id: 1, title: 'New lead assigned', desc: 'Sarah Chen was assigned to your pipeline', time: '2m ago', dot: '#8b5cf6', page: 'leads' },
-          { id: 2, title: 'Deal won!', desc: 'TechCorp deal closed for $48,000', time: '1h ago', dot: '#22d3ee', page: 'pipeline' },
-          { id: 3, title: 'AI Insight', desc: '3 leads showing high buying intent', time: '3h ago', dot: '#6366f1', page: 'ai' },
-        ])
+      const res = await api.get('/modules/notifications')
+      const raw: any[] = res.data?.data || []
+      const seen = new Set<string>()
+      const unread: any[] = []
+      for (const n of raw) {
+        const key = `${n.title}-${n.message || ''}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        if (!n.read) {
+          unread.push({
+            id: n.id,
+            title: n.title,
+            desc: n.message || n.desc || '',
+            time: n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+            dot: n.priority === 'Critical' || n.priority === 'High' ? '#EF4444' : '#8b5cf6',
+            page: n.targetPage || 'notifications'
+          })
+        }
       }
+      setNotifications(unread)
     } catch (err) {
       console.error(err)
     }
   }
 
   const markNotificationAsRead = async (id: string | number) => {
-    if (typeof id === 'string') {
-      try {
-        await api.put(`/work/notifications/${id}/read`)
-        setNotifications(prev => prev.filter(n => n.id !== id))
-      } catch (err) { console.error(err) }
-    } else {
+    try {
+      await api.put(`/modules/notifications/${id}/status`, { read: true })
+    } catch (err) {
+      console.error(err)
+    } finally {
       setNotifications(prev => prev.filter(n => n.id !== id))
+      window.dispatchEvent(new Event('notifications:updated'))
     }
   }
   

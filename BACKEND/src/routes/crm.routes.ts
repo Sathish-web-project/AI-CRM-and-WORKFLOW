@@ -37,6 +37,9 @@ router.post('/public/leads', upload.single('document'), validate(leadSchema), as
       leadData.projectType = leadData.type;
     }
     delete leadData.type;
+    if (!leadData.source) {
+      leadData.source = 'Website';
+    }
 
     if (req.file) {
       leadData.documentAvailable = true;

@@ -1,48 +1,125 @@
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
 import { supabase } from '../config/database';
+
+const LOCAL_DB_DIR = path.join(process.cwd(), '.local-db');
+
+function ensureLocalDir() {
+  if (!fs.existsSync(LOCAL_DB_DIR)) {
+    fs.mkdirSync(LOCAL_DB_DIR, { recursive: true });
+  }
+}
+
+function readLocalWorkTable(table: string): Record<string, any>[] {
+  ensureLocalDir();
+  const filePath = path.join(LOCAL_DB_DIR, `${table}.json`);
+  if (!fs.existsSync(filePath)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalWorkTable(table: string, rows: Record<string, any>[]) {
+  ensureLocalDir();
+  const filePath = path.join(LOCAL_DB_DIR, `${table}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(rows, null, 2), 'utf-8');
+}
 
 export class WorkRepository {
   private async safeInsert(table: string, payload: Record<string, any>) {
     const cleanPayload = { ...payload };
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const { data: newData, error } = await supabase
-        .from(table)
-        .insert([cleanPayload])
-        .select()
-        .single();
-      if (!error) return { ...payload, ...newData };
-      // Handle missing extended column gracefully (PGRST204)
-      if (error.code === 'PGRST204' && error.message) {
-        const match = error.message.match(/Could not find the '([^']+)' column/);
-        if (match && match[1] && match[1] in cleanPayload) {
-          delete cleanPayload[match[1]];
-          continue;
+    try {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const { data: newData, error } = await supabase
+          .from(table)
+          .insert([cleanPayload])
+          .select()
+          .single();
+        if (!error) return { ...payload, ...newData };
+        // Handle missing extended column gracefully (PGRST204)
+        if (error.code === 'PGRST204' && error.message) {
+          const match = error.message.match(/Could not find the '([^']+)' column/);
+          if (match && match[1] && match[1] in cleanPayload) {
+            delete cleanPayload[match[1]];
+            continue;
+          }
         }
+        break;
       }
-      throw error;
+    } catch {
+      // Fallback to local JSON store below
     }
-    throw new Error(`Failed to insert into ${table}`);
+    const localRecord = { id: payload.id || crypto.randomUUID(), ...payload };
+    const rows = readLocalWorkTable(table);
+    rows.unshift(localRecord);
+    writeLocalWorkTable(table, rows);
+    return localRecord;
   }
 
   private async safeUpdate(table: string, id: string, payload: Record<string, any>) {
-    const cleanPayload = { ...payload };
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const { data: updatedData, error } = await supabase
-        .from(table)
-        .update(cleanPayload)
-        .eq('id', id)
-        .select()
-        .single();
-      if (!error) return { ...payload, ...updatedData };
-      if (error.code === 'PGRST204' && error.message) {
-        const match = error.message.match(/Could not find the '([^']+)' column/);
-        if (match && match[1] && match[1] in cleanPayload) {
-          delete cleanPayload[match[1]];
-          continue;
-        }
-      }
-      throw error;
+    const localRows = readLocalWorkTable(table);
+    const localIdx = localRows.findIndex((r) => String(r.id) === String(id));
+    if (localIdx !== -1) {
+      localRows[localIdx] = { ...localRows[localIdx], ...payload };
+      writeLocalWorkTable(table, localRows);
+      return localRows[localIdx];
     }
-    throw new Error(`Failed to update ${table}`);
+
+    const cleanPayload = { ...payload };
+    try {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const { data: updatedData, error } = await supabase
+          .from(table)
+          .update(cleanPayload)
+          .eq('id', id)
+          .select()
+          .single();
+        if (!error) return { ...payload, ...updatedData };
+        if (error.code === 'PGRST204' && error.message) {
+          const match = error.message.match(/Could not find the '([^']+)' column/);
+          if (match && match[1] && match[1] in cleanPayload) {
+            delete cleanPayload[match[1]];
+            continue;
+          }
+        }
+        break;
+      }
+    } catch {
+      // Fallback below
+    }
+    const updatedLocal = { id, ...payload };
+    localRows.unshift(updatedLocal);
+    writeLocalWorkTable(table, localRows);
+    return updatedLocal;
+  }
+
+  private async safeGetById(table: string, id: string) {
+    const localMatch = readLocalWorkTable(table).find((r) => String(r.id) === String(id));
+    if (localMatch) return localMatch;
+    try {
+      const { data, error } = await supabase.from(table).select('*').eq('id', id).maybeSingle();
+      if (!error && data) return data;
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  private async safeDelete(table: string, id: string) {
+    const localRows = readLocalWorkTable(table);
+    const filtered = localRows.filter((r) => String(r.id) !== String(id));
+    if (filtered.length !== localRows.length) {
+      writeLocalWorkTable(table, filtered);
+    }
+    try {
+      await supabase.from(table).delete().eq('id', id);
+    } catch {
+      // ignore RLS / missing table on fallback rows
+    }
   }
 
   // Tasks
@@ -60,12 +137,35 @@ export class WorkRepository {
     return due < todayStart;
   }
 
+  private async safeSelectAll(table: string) {
+    const localRows = readLocalWorkTable(table);
+    let remoteRows: Record<string, any>[] = [];
+    try {
+      const first = await supabase.from(table).select('*').order('createdAt', { ascending: false });
+      if (!first.error) {
+        remoteRows = first.data || [];
+      } else if (first.error.code === '42703') {
+        const second = await supabase.from(table).select('*').order('created_at', { ascending: false });
+        if (!second.error) {
+          remoteRows = second.data || [];
+        } else {
+          const third = await supabase.from(table).select('*');
+          if (!third.error) remoteRows = third.data || [];
+        }
+      }
+    } catch {
+      // use local fallback cleanly
+    }
+    const byId = new Map<string, Record<string, any>>();
+    for (const r of remoteRows) byId.set(String(r.id), r);
+    for (const l of localRows) byId.set(String(l.id), l);
+    return Array.from(byId.values()).sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+  }
+
   async getTasks() {
-    const { data, error } = await supabase
-      .from('tasks')
-      .select('*')
-      .order('createdAt', { ascending: false });
-    if (error) throw error;
+    const data = await this.safeSelectAll('tasks');
     return (data || []).map((t: any) => ({
       ...t,
       isOverdue: this.computeIsOverdue(t)
@@ -73,12 +173,7 @@ export class WorkRepository {
   }
 
   async getTaskById(id: string) {
-    const { data, error } = await supabase
-      .from('tasks')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+    const data = await this.safeGetById('tasks', id);
     return data ? { ...data, isOverdue: this.computeIsOverdue(data) } : null;
   }
 
@@ -111,31 +206,16 @@ export class WorkRepository {
   }
 
   async deleteTask(id: string) {
-    const { error } = await supabase
-      .from('tasks')
-      .delete()
-      .eq('id', id);
-    if (error) throw error;
+    await this.safeDelete('tasks', id);
   }
 
   // Meetings
   async getMeetings() {
-    const { data, error } = await supabase
-      .from('meetings')
-      .select('*')
-      .order('createdAt', { ascending: false });
-    if (error) throw error;
-    return data;
+    return this.safeSelectAll('meetings');
   }
 
   async getMeetingById(id: string) {
-    const { data, error } = await supabase
-      .from('meetings')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
-    return data;
+    return this.safeGetById('meetings', id);
   }
 
   async createMeeting(data: any) {
@@ -159,11 +239,7 @@ export class WorkRepository {
   }
 
   async deleteMeeting(id: string) {
-    const { error } = await supabase
-      .from('meetings')
-      .delete()
-      .eq('id', id);
-    if (error) throw error;
+    await this.safeDelete('meetings', id);
   }
 
   // Projects
@@ -184,11 +260,7 @@ export class WorkRepository {
   }
 
   async getProjects() {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .order('createdAt', { ascending: false });
-    if (error) throw error;
+    const data = await this.safeSelectAll('projects');
     return (data || []).map((p: any) => ({
       ...p,
       isDelayed: this.computeProjectDelayed(p)
@@ -196,12 +268,7 @@ export class WorkRepository {
   }
 
   async getProjectById(id: string) {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
-    if (error) throw error;
+    const data = await this.safeGetById('projects', id);
     return data ? { ...data, isDelayed: this.computeProjectDelayed(data) } : null;
   }
 
@@ -240,11 +307,7 @@ export class WorkRepository {
   }
 
   async deleteProject(id: string) {
-    const { error } = await supabase
-      .from('projects')
-      .delete()
-      .eq('id', id);
-    if (error) throw error;
+    await this.safeDelete('projects', id);
   }
 
   async updateProjectPhase(id: string, phase: string) {

@@ -59,15 +59,17 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
           localStorage.setItem('refreshToken', data.data.refreshToken);
         }
         if (data.data.user) {
+          const rawAvatar = data.data.user.avatar || null;
+          const avatarUrl = rawAvatar && rawAvatar.startsWith('/uploads/') ? `http://localhost:5001${rawAvatar}` : rawAvatar;
           localStorage.setItem('user', JSON.stringify(data.data.user));
           localStorage.setItem('nexus_user_profile', JSON.stringify({
             firstName: data.data.user.firstName || 'User',
             lastName: data.data.user.lastName || '',
             email: data.data.user.email,
-            phone: '',
+            phone: data.data.user.phone || '',
             role: data.data.user.role || 'ADMIN',
-            timezone: 'Indian Standard Time (IST)',
-            avatar: data.data.user.avatar || null,
+            timezone: data.data.user.timezone || 'Indian Standard Time (IST)',
+            avatar: avatarUrl,
           }));
         }
         onLogin();

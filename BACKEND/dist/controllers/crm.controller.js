@@ -5,7 +5,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.crmController = exports.CrmController = void 0;
 const crm_service_1 = require("../services/crm.service");
-const database_1 = require("../config/database");
+const crm_repository_1 = require("../repositories/crm.repository");
 const ai_service_1 = require("../services/ai.service");
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
@@ -75,6 +75,17 @@ class CrmController {
                 leadData.documentAvailable = true;
                 leadData.documentName = req.file.originalname;
                 leadData.documentUrl = `/uploads/${req.file.filename}`;
+                try {
+                    const analysis = await ai_service_1.aiService.analyzeDocument(req.file.path, leadData);
+                    leadData.aiAnalysis = analysis;
+                    if (analysis?.leadIntent?.score)
+                        leadData.score = analysis.leadIntent.score;
+                    if (analysis?.leadIntent?.value)
+                        leadData.priority = analysis.leadIntent.value;
+                }
+                catch (aiErr) {
+                    console.warn('Auto document analysis on create skipped:', aiErr);
+                }
             }
             const result = await crm_service_1.crmService.createLead(orgId, leadData);
             res.status(201).json({ success: true, data: result });
@@ -85,7 +96,25 @@ class CrmController {
     };
     // Public method for website lead submission
     createLeadPublic = async (orgId, data) => {
-        return await crm_service_1.crmService.createLead(orgId, data);
+        const leadData = { ...data };
+        if (leadData.documentUrl && !leadData.aiAnalysis) {
+            const relativeDocPath = String(leadData.documentUrl).replace(/^\/+/, '');
+            const localPath = path_1.default.join(process.cwd(), 'public', relativeDocPath);
+            if (fs_1.default.existsSync(localPath)) {
+                try {
+                    const analysis = await ai_service_1.aiService.analyzeDocument(localPath, leadData);
+                    leadData.aiAnalysis = analysis;
+                    if (analysis?.leadIntent?.score)
+                        leadData.score = analysis.leadIntent.score;
+                    if (analysis?.leadIntent?.value)
+                        leadData.priority = analysis.leadIntent.value;
+                }
+                catch (aiErr) {
+                    console.warn('Auto document analysis on public lead skipped:', aiErr);
+                }
+            }
+        }
+        return await crm_service_1.crmService.createLead(orgId, leadData);
     };
     updateLead = async (req, res, next) => {
         try {
@@ -116,20 +145,25 @@ class CrmController {
             if (!req.file) {
                 return res.status(400).json({ success: false, message: 'No document uploaded' });
             }
+            const existingLead = await crm_repository_1.crmRepository.getLeadById(id, orgId);
             const updateData = {
                 documentAvailable: true,
                 documentName: req.file.originalname,
                 documentUrl: `/uploads/${req.file.filename}`
             };
-            const { data: updatedLead, error } = await database_1.supabase
-                .from('leads')
-                .update(updateData)
-                .eq('id', id)
-                .eq('organizationId', orgId)
-                .select()
-                .single();
-            if (error)
-                throw error;
+            try {
+                const analysis = await ai_service_1.aiService.analyzeDocument(req.file.path, { ...(existingLead || {}), ...updateData });
+                updateData.aiAnalysis = analysis;
+                if (analysis?.leadIntent?.score)
+                    updateData.score = analysis.leadIntent.score;
+                if (analysis?.leadIntent?.value)
+                    updateData.priority = analysis.leadIntent.value;
+            }
+            catch (aiErr) {
+                console.warn('Auto document analysis on upload skipped:', aiErr);
+            }
+            await crm_repository_1.crmRepository.updateLead(id, orgId, updateData);
+            const updatedLead = await crm_repository_1.crmRepository.getLeadById(id, orgId);
             res.status(200).json({ success: true, data: updatedLead, message: 'Document uploaded successfully' });
         }
         catch (error) {
@@ -140,14 +174,7 @@ class CrmController {
         try {
             const orgId = req.user.organizationId;
             const id = String(req.params.id);
-            const { data: lead, error: fetchError } = await database_1.supabase
-                .from('leads')
-                .select('*')
-                .eq('id', id)
-                .eq('organizationId', orgId)
-                .maybeSingle();
-            if (fetchError)
-                throw fetchError;
+            const lead = await crm_repository_1.crmRepository.getLeadById(id, orgId);
             if (!lead)
                 return res.status(404).json({ success: false, message: 'Lead not found' });
             if (!lead.documentUrl)
@@ -157,7 +184,7 @@ class CrmController {
             if (!fs_1.default.existsSync(localPath)) {
                 return res.status(404).json({ success: false, message: 'Document file not found on server' });
             }
-            const analysis = await ai_service_1.aiService.analyzeDocument(localPath);
+            const analysis = await ai_service_1.aiService.analyzeDocument(localPath, lead);
             // Update lead in DB
             const updateData = { aiAnalysis: analysis };
             if (analysis.leadIntent?.score)
@@ -168,15 +195,8 @@ class CrmController {
                 updateData.priority = analysis.leadIntent.value;
             else if (analysis.priority)
                 updateData.priority = analysis.priority;
-            const { data: updatedLead, error: updateError } = await database_1.supabase
-                .from('leads')
-                .update(updateData)
-                .eq('id', id)
-                .eq('organizationId', orgId)
-                .select()
-                .single();
-            if (updateError)
-                throw updateError;
+            await crm_repository_1.crmRepository.updateLead(id, orgId, updateData);
+            const updatedLead = await crm_repository_1.crmRepository.getLeadById(id, orgId);
             res.status(200).json({ success: true, data: updatedLead || { ...lead, ...updateData } });
         }
         catch (error) {

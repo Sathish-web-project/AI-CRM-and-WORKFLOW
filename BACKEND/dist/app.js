@@ -17,6 +17,7 @@ const ai_routes_1 = __importDefault(require("./routes/ai.routes"));
 const finance_routes_1 = __importDefault(require("./routes/finance.routes"));
 const admin_routes_1 = __importDefault(require("./routes/admin.routes"));
 const crmModules_routes_1 = __importDefault(require("./routes/crmModules.routes"));
+const settings_routes_1 = __importDefault(require("./routes/settings.routes"));
 const app = (0, express_1.default)();
 const path_1 = __importDefault(require("path"));
 app.use('/uploads', express_1.default.static(path_1.default.join(process.cwd(), 'public', 'uploads')));
@@ -52,6 +53,7 @@ app.use('/api/v1/ai', ai_routes_1.default);
 app.use('/api/v1/finance', finance_routes_1.default);
 app.use('/api/v1/admin', admin_routes_1.default);
 app.use('/api/v1/modules', crmModules_routes_1.default);
+app.use('/api/v1/settings', settings_routes_1.default);
 // Health Check
 app.get('/health', (req, res) => {
     res.status(200).json({ success: true, message: 'Server is healthy' });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import {
     FolderKanban,
     Plus,
@@ -147,16 +148,6 @@ const PRIORITIES: ProjectPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 const PROJECT_STATUSES: ProjectStatus[] = ['Not Started', 'Active', 'On Hold', 'Completed', 'Cancelled'];
 const TECH_PRESETS = ['React', 'Node.js', 'Java', 'TypeScript', 'Python', 'PostgreSQL', 'Supabase', 'Next.js', 'Docker', 'AWS'];
 
-const DEFAULT_EMPLOYEES = [
-    'Sathishkumar A',
-    'Alex Rivera',
-    'Maya Lin',
-    'Jordan Vance',
-    'Priya Sharma',
-    'Marcus Reid',
-    'Elena Rostova'
-];
-
 const toDateInput = (date: Date) => {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -268,9 +259,11 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
         return full || profile.email || 'Sathishkumar A';
     }, [profile]);
 
+    const [employeesList, setEmployeesList] = useState<string[]>([]);
+
     const employeeOptions = useMemo(() => {
-        return Array.from(new Set([currentUserName, ...DEFAULT_EMPLOYEES])).filter(Boolean);
-    }, [currentUserName]);
+        return Array.from(new Set([currentUserName, ...employeesList])).filter(Boolean);
+    }, [currentUserName, employeesList]);
 
     const [projects, setProjects] = useState<ProjectItem[]>([]);
     const [allTasks, setAllTasks] = useState<LinkedTask[]>([]);
@@ -392,12 +385,20 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
     const fetchAllData = async () => {
         setLoading(true);
         try {
-            const [projRes, tasksRes, contactsRes, companiesRes] = await Promise.allSettled([
+            const [projRes, tasksRes, contactsRes, companiesRes, employeesRes] = await Promise.allSettled([
                 api.get('/work/projects'),
                 api.get('/work/tasks'),
                 api.get('/crm/contacts'),
-                api.get('/crm/companies')
+                api.get('/crm/companies'),
+                api.get('/admin/employees')
             ]);
+
+            if (employeesRes.status === 'fulfilled' && employeesRes.value.data?.success) {
+                const names = (employeesRes.value.data.data || [])
+                    .map((e: any) => String(e.fullName || e.name || '').trim())
+                    .filter(Boolean);
+                setEmployeesList(names);
+            }
 
             if (projRes.status === 'fulfilled' && projRes.value.data?.success) {
                 const list = Array.isArray(projRes.value.data.data) ? projRes.value.data.data : [];
@@ -1803,7 +1804,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     </div>
 
                     {/* Main Project Categories Cards / Tabs */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div
+                        className={
+                            defaultCategory === 'all'
+                                ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
+                                : 'grid grid-cols-1 max-w-md gap-4'
+                        }
+                    >
                         {[
                             {
                                 id: 'all' as ProjectCategory,
@@ -1826,63 +1833,69 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 count: categoryCounts.completed,
                                 desc: 'Projects that have reached 100% completion.'
                             }
-                        ].map((cat) => {
-                            const active = activeCategory === cat.id;
-                            return (
-                                <button
-                                    key={cat.id}
-                                    onClick={() => {
-                                        setActiveCategory(cat.id);
-                                        setStatusFilter('None');
-                                    }}
-                                    className={`text-left p-4 rounded-2xl border transition-all ${
-                                        active
-                                            ? 'bg-indigo-600/15 border-indigo-500/50 shadow-lg shadow-indigo-500/10'
-                                            : 'bg-[#11161F] border-white/10 hover:border-white/20'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-sm font-bold text-white">{cat.title}</span>
-                                        <span className="px-2 py-0.5 rounded-md bg-white/5 text-[11px] font-semibold text-indigo-300">
-                                            {cat.badge} • {cat.count}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-slate-400 mt-1.5">{cat.desc}</p>
-                                </button>
-                            );
-                        })}
+                        ]
+                            .filter((cat) => defaultCategory === 'all' || cat.id === defaultCategory)
+                            .map((cat) => {
+                                const active = activeCategory === cat.id;
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => {
+                                            setActiveCategory(cat.id);
+                                            setStatusFilter('None');
+                                        }}
+                                        className={`text-left p-4 rounded-2xl border transition-all ${
+                                            active
+                                                ? 'bg-indigo-600/15 border-indigo-500/50 shadow-lg shadow-indigo-500/10'
+                                                : 'bg-[#11161F] border-white/10 hover:border-white/20'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-sm font-bold text-white">{cat.title}</span>
+                                            <span className="px-2 py-0.5 rounded-md bg-white/5 text-[11px] font-semibold text-indigo-300">
+                                                {cat.badge} • {cat.count}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-slate-400 mt-1.5">{cat.desc}</p>
+                                    </button>
+                                );
+                            })}
                     </div>
 
                     {/* Other Useful Filters + Search */}
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-400 mr-1">Filters:</span>
-                            {(
-                                [
-                                    { label: 'Not Started', count: categoryCounts.notStarted },
-                                    { label: 'On Hold', count: categoryCounts.onHold },
-                                    { label: 'Delayed', count: categoryCounts.delayed },
-                                    { label: 'Cancelled', count: categoryCounts.cancelled }
-                                ] as Array<{ label: SecondaryStatusFilter; count: number }>
-                            ).map((f) => {
-                                const selected = statusFilter === f.label;
-                                return (
-                                    <button
-                                        key={f.label}
-                                        onClick={() => setStatusFilter(selected ? 'None' : f.label)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                                            selected
-                                                ? f.label === 'Delayed' || f.label === 'Cancelled'
-                                                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                                                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                                : 'bg-[#0D1117] text-slate-400 border-white/10 hover:text-white'
-                                        }`}
-                                    >
-                                        {f.label} ({f.count})
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {defaultCategory === 'all' ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold text-slate-400 mr-1">Filters:</span>
+                                {(
+                                    [
+                                        { label: 'Not Started', count: categoryCounts.notStarted },
+                                        { label: 'On Hold', count: categoryCounts.onHold },
+                                        { label: 'Delayed', count: categoryCounts.delayed },
+                                        { label: 'Cancelled', count: categoryCounts.cancelled }
+                                    ] as Array<{ label: SecondaryStatusFilter; count: number }>
+                                ).map((f) => {
+                                    const selected = statusFilter === f.label;
+                                    return (
+                                        <button
+                                            key={f.label}
+                                            onClick={() => setStatusFilter(selected ? 'None' : f.label)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                                                selected
+                                                    ? f.label === 'Delayed' || f.label === 'Cancelled'
+                                                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                                                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                                                    : 'bg-[#0D1117] text-slate-400 border-white/10 hover:text-white'
+                                            }`}
+                                        >
+                                            {f.label} ({f.count})
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div />
+                        )}
 
                         <div className="flex flex-wrap items-center gap-2.5">
                             <div className="relative flex-1 sm:w-64">
@@ -2056,11 +2069,12 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
             {/* ADD / EDIT PROJECT MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
                         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
                             <h2 className="text-lg font-bold text-white">
-                                {editingProject ? 'Edit Project' : 'Add New Project'}
+                                {editingProject ? 'Edit Project' : 'Add Project'}
                             </h2>
                             <button
                                 onClick={() => setIsFormOpen(false)}
@@ -2456,8 +2470,9 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 </button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
         </>
     );

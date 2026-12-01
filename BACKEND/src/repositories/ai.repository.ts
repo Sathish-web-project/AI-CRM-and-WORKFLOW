@@ -1,4 +1,4 @@
-import { supabase } from '../config/database';
+import { enterpriseRepository } from './enterprise.repository';
 
 export interface AIChatMessage {
   id?: string;
@@ -11,30 +11,14 @@ export interface AIChatMessage {
 
 export class AIRepository {
   async getMessages(orgId: string): Promise<AIChatMessage[]> {
-    const { data, error } = await supabase
-      .from('aichats')
-      .select('*')
-      .eq('organizationId', orgId)
-      .order('createdAt', { ascending: true });
-      
-    if (error) throw error;
-    return data as AIChatMessage[];
+    const rows = await enterpriseRepository.list('aichats');
+    return (rows || [])
+      .filter((r: any) => !r.organizationId || r.organizationId === orgId)
+      .sort((a: any, b: any) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
   }
 
   async saveMessage(data: AIChatMessage): Promise<AIChatMessage> {
-    const payload = { 
-      ...data, 
-      createdAt: new Date().toISOString() 
-    };
-    
-    const { data: newRecord, error } = await supabase
-      .from('aichats')
-      .insert([payload])
-      .select()
-      .single();
-      
-    if (error) throw error;
-    return newRecord as AIChatMessage;
+    return enterpriseRepository.insert('aichats', data);
   }
 }
 

@@ -36,10 +36,9 @@ import {
 import api from '../utils/api';
 import type { Page } from '../App';
 import { useUser } from '../UserContext';
-import { formatINR, exportToExcelCSV, printDocumentHTML } from '../utils/rbac';
+import { formatINR, exportToExcelCSV, printDocumentHTML, isAdminRole } from '../utils/rbac';
 
 type DateRangeFilter = 'today' | 'week' | 'month' | 'quarter' | 'year' | 'custom';
-type PersonaView = 'admin' | 'manager' | 'employee';
 
 const WIDGET_IDS = [
     { id: 'revenue', label: 'Revenue Overview' },
@@ -58,11 +57,10 @@ const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#e
 
 const toDateInput = (d = new Date()) => d.toISOString().slice(0, 10);
 
-export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) => void }) {
+export default function Dashboard({ onNavigate, userRole = 'ADMIN' }: { onNavigate?: (page: Page) => void; userRole?: string }) {
     const { profile } = useUser();
-    const currentUserName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Sathishkumar A';
+    const isAdmin = isAdminRole(userRole);
 
-    const [persona, setPersona] = useState<PersonaView>('admin');
     const [dateFilter, setDateFilter] = useState<DateRangeFilter>('month');
     const [customFrom, setCustomFrom] = useState(toDateInput(new Date(Date.now() - 86400000 * 30)));
     const [customTo, setCustomTo] = useState(toDateInput());
@@ -159,16 +157,11 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) =>
         return true;
     };
 
-    // Persona scoping (Employee sees assigned items)
+    // Date-scoped tasks & meetings for Admin dashboard
     const scopedTasks = useMemo(() => {
-        const list = tasks.filter((t) => isWithinRange(t.dueDate || t.createdAt));
-        if (persona === 'employee') {
-            const first = currentUserName.toLowerCase().split(' ')[0];
-            return list.filter((t) => (t.assignedTo || '').toLowerCase().includes(first));
-        }
-        return list;
+        return tasks.filter((t) => isWithinRange(t.dueDate || t.createdAt));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tasks, persona, dateFilter, customFrom, customTo, currentUserName]);
+    }, [tasks, dateFilter, customFrom, customTo]);
 
     const scopedMeetings = useMemo(() => {
         const today = toDateInput();
@@ -284,7 +277,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) =>
 
     const handleExportCSV = () => {
         exportToExcelCSV(
-            `nexora-dashboard-${persona}-${dateFilter}`,
+            `nexora-dashboard-admin-${dateFilter}`,
             ['Metric', 'Value'],
             [
                 ['Total Leads', kpis.totalLeads],
@@ -302,7 +295,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) =>
     const handleExportPDF = () => {
         printDocumentHTML(
             'NEXORA Business Dashboard',
-            `<div class="header"><div><div class="brand">NEXORA CRM — Executive Dashboard (${persona.toUpperCase()})</div></div><div class="meta">Range: ${dateFilter.toUpperCase()}<br/>Generated: ${new Date().toLocaleString()}</div></div>
+            `<div class="header"><div><div class="brand">NEXORA CRM — Admin Business Dashboard</div></div><div class="meta">Range: ${dateFilter.toUpperCase()}<br/>Generated: ${new Date().toLocaleString()}</div></div>
              <table><tbody>
                <tr><th>Total Leads</th><td>${kpis.totalLeads}</td><th>Total Clients</th><td>${kpis.totalClients}</td></tr>
                <tr><th>Active Projects</th><td>${kpis.activeProjects}</td><th>Completed Projects</th><td>${kpis.completedProjects}</td></tr>
@@ -323,6 +316,17 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) =>
         { label: 'Conversion Rate', value: `${kpis.conversionRate}%`, sub: 'Leads → Clients', icon: <TrendingUp className="w-4 h-4 text-cyan-400" />, page: 'reports' }
     ];
 
+    if (!isAdmin) {
+        return (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-10 text-center max-w-xl mx-auto mt-12">
+                <h2 className="text-lg font-bold text-rose-300">Admin Access Only</h2>
+                <p className="text-xs text-slate-300 mt-2">
+                    The Business Dashboard is restricted to Administrators and is not available for Manager or Employee accounts.
+                </p>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6 animate-slide-up pb-12">
             {/* Top Header & Controls */}
@@ -333,28 +337,13 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page) =>
                     </div>
                     <div>
                         <h1 className="text-2xl font-bold text-white tracking-tight">
-                            {persona === 'admin' ? 'Admin Business Dashboard' : persona === 'manager' ? 'Manager Operations Dashboard' : 'My Employee Dashboard'}
+                            Admin Business Dashboard
                         </h1>
                         <p className="text-sm text-slate-400">Real-time CRM intelligence, financials, delivery health & AI insights</p>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    {/* Role Dashboard View */}
-                    <div className="flex bg-[#0D1117] border border-white/10 rounded-xl p-1">
-                        {(['admin', 'manager', 'employee'] as PersonaView[]).map((v) => (
-                            <button
-                                key={v}
-                                onClick={() => setPersona(v)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
-                                    persona === v ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                                }`}
-                            >
-                                {v}
-                            </button>
-                        ))}
-                    </div>
-
                     <select
                         value={dateFilter}
                         onChange={(e) => setDateFilter(e.target.value as DateRangeFilter)}

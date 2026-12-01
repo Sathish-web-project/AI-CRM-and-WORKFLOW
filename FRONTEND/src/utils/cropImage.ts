@@ -45,10 +45,22 @@ export async function getCroppedImg(
     pixelCrop.height
   )
 
+  const maxSize = 320
+  const scale = Math.min(1, maxSize / Math.max(pixelCrop.width, pixelCrop.height))
+  const outWidth = Math.max(1, Math.round(pixelCrop.width * scale))
+  const outHeight = Math.max(1, Math.round(pixelCrop.height * scale))
+
+  const outCanvas = document.createElement('canvas')
+  outCanvas.width = outWidth
+  outCanvas.height = outHeight
+  const outCtx = outCanvas.getContext('2d')
+  if (!outCtx) return canvas.toDataURL('image/jpeg', 0.85)
+
   canvas.width = pixelCrop.width
   canvas.height = pixelCrop.height
 
   ctx.putImageData(data, 0, 0)
+  outCtx.drawImage(canvas, 0, 0, outWidth, outHeight)
 
-  return canvas.toDataURL('image/jpeg')
+  return outCanvas.toDataURL('image/jpeg', 0.85)
 }

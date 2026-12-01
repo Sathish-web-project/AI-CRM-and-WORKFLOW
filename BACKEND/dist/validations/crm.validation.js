@@ -5,10 +5,10 @@ const zod_1 = require("zod");
 const crm_types_1 = require("../types/crm.types");
 exports.leadSchema = zod_1.z.object({
     body: zod_1.z.object({
-        name: zod_1.z.string().min(1).optional(),
-        firstName: zod_1.z.string().optional(),
-        lastName: zod_1.z.string().optional(),
-        email: zod_1.z.string().email().optional(),
+        name: zod_1.z.string().trim().min(1).optional(),
+        firstName: zod_1.z.string().trim().optional(),
+        lastName: zod_1.z.string().trim().optional(),
+        email: zod_1.z.string().trim().email().optional(),
         phone: zod_1.z.string().optional(),
         company: zod_1.z.string().optional(),
         source: zod_1.z.string().optional(),
@@ -38,10 +38,13 @@ exports.companySchema = zod_1.z.object({
 });
 exports.contactSchema = zod_1.z.object({
     body: zod_1.z.object({
-        firstName: zod_1.z.string().min(1),
-        lastName: zod_1.z.string().optional(),
-        email: zod_1.z.string().email(),
-        phone: zod_1.z.string().optional(),
+        firstName: zod_1.z.string().trim().min(1),
+        lastName: zod_1.z.string().trim().optional(),
+        email: zod_1.z.string().trim().email(),
+        phone: zod_1.z.string().trim().optional(),
+        serviceDomain: zod_1.z.string().trim().optional(),
+        title: zod_1.z.string().trim().optional(),
+        status: zod_1.z.string().trim().optional(),
         companyId: zod_1.z.string().optional()
     })
 });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import {
     CheckSquare,
     Plus,
@@ -115,16 +116,6 @@ const PRIORITY_OPTIONS: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 const STATUS_OPTIONS: TaskStatus[] = ['To Do', 'In Progress', 'Review', 'Completed'];
 const REMINDER_OPTIONS = ['None', '15 min before', '30 min before', '1 hour before', '1 day before', 'On due date'];
 
-const DEFAULT_EMPLOYEES = [
-    'Sathishkumar A',
-    'Alex Rivera',
-    'Maya Lin',
-    'Jordan Vance',
-    'Priya Sharma',
-    'Marcus Reid',
-    'Elena Rostova'
-];
-
 const toDateInput = (date: Date) => {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -233,10 +224,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
         return full || profile.email || 'Sathishkumar A';
     }, [profile]);
 
+    const [employeesList, setEmployeesList] = useState<string[]>([]);
+
     const employeeOptions = useMemo(() => {
-        const set = new Set<string>([currentUserName, ...DEFAULT_EMPLOYEES]);
+        const set = new Set<string>([currentUserName, ...employeesList]);
         return Array.from(set).filter(Boolean);
-    }, [currentUserName]);
+    }, [currentUserName, employeesList]);
 
     const [tasks, setTasks] = useState<TaskItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -340,13 +333,21 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
     const fetchAllData = async () => {
         setLoading(true);
         try {
-            const [tasksRes, contactsRes, companiesRes, leadsRes, projectsRes] = await Promise.allSettled([
+            const [tasksRes, contactsRes, companiesRes, leadsRes, projectsRes, employeesRes] = await Promise.allSettled([
                 api.get('/work/tasks'),
                 api.get('/crm/contacts'),
                 api.get('/crm/companies'),
                 api.get('/crm/leads'),
-                api.get('/work/projects')
+                api.get('/work/projects'),
+                api.get('/admin/employees')
             ]);
+
+            if (employeesRes.status === 'fulfilled' && employeesRes.value.data?.success) {
+                const names = (employeesRes.value.data.data || [])
+                    .map((e: any) => String(e.fullName || e.name || '').trim())
+                    .filter(Boolean);
+                setEmployeesList(names);
+            }
 
             if (tasksRes.status === 'fulfilled' && tasksRes.value.data?.success) {
                 const rawList = Array.isArray(tasksRes.value.data.data) ? tasksRes.value.data.data : [];
@@ -1576,8 +1577,9 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
             {/* ADD / EDIT TASK MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
                         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
                             <h2 className="text-lg font-bold text-white">
                                 {editingTask ? 'Edit Task' : 'Add New Task'}
@@ -1966,8 +1968,9 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
 
             {/* TASK DETAIL MODAL (Comments, History, Checklist, Attachments, Assignment) */}

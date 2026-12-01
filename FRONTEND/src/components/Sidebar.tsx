@@ -32,6 +32,8 @@ interface SidebarProps {
   open: boolean
   onToggle: () => void
   darkMode: boolean
+  unreadNotifications?: number
+  isAdmin?: boolean
 }
 
 const navItems = [
@@ -70,7 +72,7 @@ const navItems = [
 
 const groups = ['Main', 'CRM', 'Sales', 'Work', 'Finance', 'Intelligence', 'Analytics', 'System']
 
-export default function Sidebar({ activePage, onNavigate, open, darkMode }: SidebarProps) {
+export default function Sidebar({ activePage, onNavigate, open, darkMode, unreadNotifications = 0, isAdmin = true }: SidebarProps) {
   const { profile } = useUser()
   const [projectsExpanded, setProjectsExpanded] = useState(false)
   
@@ -96,7 +98,7 @@ export default function Sidebar({ activePage, onNavigate, open, darkMode }: Side
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-4">
         {groups.map((group) => {
-          const items = navItems.filter((i) => i.group === group)
+          const items = navItems.filter((i) => i.group === group && (i.id !== 'dashboard' || isAdmin))
           if (!items.length) return null
           
           return (
@@ -150,15 +152,9 @@ export default function Sidebar({ activePage, onNavigate, open, darkMode }: Side
                           />
                         )}
                         
-                        {open && item.id === 'notifications' && (
-                          <div className="ml-auto bg-red-500 text-white text-[10px] font-bold w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0">
-                            5
-                          </div>
-                        )}
-                        
-                        {open && item.id === 'ai' && (
-                          <div className="ml-auto bg-gradient-premium text-white text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wide">
-                            New
+                        {open && item.id === 'notifications' && unreadNotifications > 0 && (
+                          <div className="ml-auto bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shrink-0">
+                            {unreadNotifications > 99 ? '99+' : unreadNotifications}
                           </div>
                         )}
                       </button>

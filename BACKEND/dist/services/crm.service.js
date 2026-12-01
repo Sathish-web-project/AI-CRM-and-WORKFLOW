@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.crmService = exports.CrmService = void 0;
 const crm_repository_1 = require("../repositories/crm.repository");
+const enterprise_repository_1 = require("../repositories/enterprise.repository");
 const crm_types_1 = require("../types/crm.types");
 const work_repository_1 = require("../repositories/work.repository");
 const ai_service_1 = require("./ai.service");
@@ -20,7 +21,23 @@ class CrmService {
             score: data.score || aiResult.score,
             priority: data.priority || aiResult.priority
         };
-        return crm_repository_1.crmRepository.createLead(payload);
+        const created = await crm_repository_1.crmRepository.createLead(payload);
+        try {
+            await enterprise_repository_1.enterpriseRepository.insert('notifications_local', {
+                title: `New Lead Message: ${created.name || data.name || 'Client'}`,
+                message: data.message
+                    ? `${String(data.message).slice(0, 120)} (${created.projectType || data.projectType || 'Project Brief'})`
+                    : `New inquiry via ${created.source || data.source || 'Website'} (${created.projectType || 'Inquiry'})`,
+                category: 'System',
+                priority: created.priority === 'High' ? 'High' : 'Medium',
+                read: false,
+                targetPage: 'leads',
+                targetId: created.id,
+                organizationId: orgId
+            });
+        }
+        catch { /* non-blocking */ }
+        return created;
     }
     async updateLead(id, orgId, data) {
         await crm_repository_1.crmRepository.updateLead(id, orgId, data);
@@ -48,7 +65,22 @@ class CrmService {
     }
     async createContact(orgId, data) {
         const payload = { ...data, organizationId: orgId };
-        return crm_repository_1.crmRepository.createContact(payload);
+        const created = await crm_repository_1.crmRepository.createContact(payload);
+        try {
+            const contactName = `${data.firstName || data.first_name || ''} ${data.lastName || data.last_name || ''}`.trim() || data.email || 'Contact';
+            await enterprise_repository_1.enterpriseRepository.insert('notifications_local', {
+                title: `New Contact Added: ${contactName}`,
+                message: data.email ? `Email: ${data.email}` : 'New contact submission recorded.',
+                category: 'System',
+                priority: 'Medium',
+                read: false,
+                targetPage: 'contacts',
+                targetId: created?.id,
+                organizationId: orgId
+            });
+        }
+        catch { /* non-blocking */ }
+        return created;
     }
     async updateContact(id, orgId, data) {
         await crm_repository_1.crmRepository.updateContact(id, orgId, data);

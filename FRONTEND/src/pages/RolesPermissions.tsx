@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import { Shield, Plus, Check, X, Trash2, Edit3, Users, History, Lock } from 'lucide-react';
 import api from '../utils/api';
 import { CRM_MODULES, PermissionAction, RolePermissionMatrix } from '../utils/rbac';
@@ -347,11 +348,17 @@ export default function RolesPermissions() {
 
             {/* ADD / EDIT ROLE MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F] border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">{editingRole ? `Edit Role: ${editingRole.name}` : 'Create Custom Role'}</h2>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
+                            <h2 className="text-lg font-bold text-white">{editingRole ? `Edit Role: ${editingRole.name}` : 'Add Custom Role'}</h2>
+                            <button
+                                onClick={() => setIsFormOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
                         </div>
 
                         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -405,8 +412,9 @@ export default function RolesPermissions() {
                                 <button type="submit" className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white">Save Role</button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
         </div>
     );

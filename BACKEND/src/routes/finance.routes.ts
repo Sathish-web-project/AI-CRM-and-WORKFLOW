@@ -48,6 +48,8 @@ router.delete('/invoices/:id', authorizePermission('Invoice', 'delete'), finance
 // Payments
 router.get('/payments', authorizePermission('Payment', 'view'), financeController.getPayments);
 router.post('/payments', authorizePermission('Payment', 'create'), financeController.createPayment);
+router.put('/payments/:id', authorizePermission('Payment', 'edit'), financeController.updatePayment);
+router.delete('/payments/:id', authorizePermission('Payment', 'delete'), financeController.deletePayment);
 router.post('/payments/:id/refund', authorizePermission('Payment', 'approve'), financeController.refundPayment);
 
 export default router;

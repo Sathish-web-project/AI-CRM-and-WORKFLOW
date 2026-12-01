@@ -10,7 +10,9 @@ import {
     Printer,
     Download,
     X,
-    Receipt
+    Receipt,
+    Edit3,
+    Trash2
 } from 'lucide-react';
 import api from '../utils/api';
 import { useUser } from '../UserContext';
@@ -55,7 +57,6 @@ interface InvoiceRef {
 const METHODS: PaymentMethod[] = ['UPI', 'Cash', 'Bank Transfer', 'Card'];
 const GATEWAYS: PaymentGateway[] = ['Razorpay', 'Stripe', 'Manual'];
 const STATUSES: PaymentStatus[] = ['Pending', 'Successful', 'Failed', 'Refunded'];
-const DEFAULT_EMPLOYEES = ['Sathishkumar A', 'Alex Rivera', 'Maya Lin', 'Priya Sharma'];
 
 const toDateInput = (d = new Date()) => d.toISOString().slice(0, 10);
 
@@ -80,6 +81,7 @@ export default function Payments() {
     const [invoices, setInvoices] = useState<InvoiceRef[]>([]);
     const [clients, setClients] = useState<string[]>([]);
     const [projects, setProjects] = useState<string[]>([]);
+    const [employeesList, setEmployeesList] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -87,8 +89,9 @@ export default function Payments() {
     const [searchQuery, setSearchQuery] = useState('');
     const [receiptModal, setReceiptModal] = useState<PaymentRecord | null>(null);
 
-    // Record Payment Modal state
+    // Record / Edit Payment Modal state
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [editingPayment, setEditingPayment] = useState<PaymentRecord | null>(null);
     const [formPaymentCode, setFormPaymentCode] = useState('');
     const [formClient, setFormClient] = useState('');
     const [formInvoiceId, setFormInvoiceId] = useState('');
@@ -112,11 +115,12 @@ export default function Payments() {
     const loadAll = async () => {
         setLoading(true);
         try {
-            const [payRes, invRes, projRes, compRes] = await Promise.allSettled([
+            const [payRes, invRes, projRes, compRes, empRes] = await Promise.allSettled([
                 api.get('/finance/payments'),
                 api.get('/finance/invoices'),
                 api.get('/work/projects'),
-                api.get('/crm/companies')
+                api.get('/crm/companies'),
+                api.get('/admin/employees')
             ]);
             if (payRes.status === 'fulfilled' && payRes.value.data?.success) {
                 setPayments(payRes.value.data.data || []);
@@ -129,6 +133,10 @@ export default function Payments() {
             }
             if (compRes.status === 'fulfilled' && compRes.value.data?.success) {
                 setClients((compRes.value.data.data || []).map((c: any) => c.name).filter(Boolean));
+            }
+            if (empRes.status === 'fulfilled' && empRes.value.data?.success) {
+                const names = (empRes.value.data.data || []).map((e: any) => String(e.fullName || e.name || '').trim()).filter(Boolean);
+                setEmployeesList(names);
             }
         } finally {
             setLoading(false);
@@ -169,6 +177,7 @@ export default function Payments() {
     }, [payments, activeTab, searchQuery]);
 
     const openRecordModal = () => {
+        setEditingPayment(null);
         setFormPaymentCode(`PAY-${Math.floor(10000 + Math.random() * 90000)}`);
         setFormClient('');
         setFormInvoiceId('');
@@ -182,6 +191,24 @@ export default function Payments() {
         setFormReceivedBy(currentUserName);
         setFormStatus('Successful');
         setFormRemarks('');
+        setIsFormOpen(true);
+    };
+
+    const openEditModal = (p: PaymentRecord) => {
+        setEditingPayment(p);
+        setFormPaymentCode(p.paymentCode);
+        setFormClient(p.clientName || '');
+        setFormInvoiceId(p.invoiceId ? String(p.invoiceId) : '');
+        setFormInvoiceNumber(p.invoiceNumber || '');
+        setFormProject(p.project || '');
+        setFormDate((p.paymentDate || '').slice(0, 10) || toDateInput());
+        setFormAmount(String(p.amount || ''));
+        setFormMethod(p.paymentMethod || 'UPI');
+        setFormTxId(p.transactionId || '');
+        setFormGateway(p.paymentGateway || 'Razorpay');
+        setFormReceivedBy(p.receivedBy || currentUserName);
+        setFormStatus(p.status || 'Pending');
+        setFormRemarks(p.remarks || '');
         setIsFormOpen(true);
     };
 
@@ -203,7 +230,7 @@ export default function Payments() {
         if (!formClient.trim() || !formAmount) return;
         setSaving(true);
         try {
-            const res = await api.post('/finance/payments', {
+            const payload = {
                 paymentCode: formPaymentCode,
                 clientName: formClient.trim(),
                 invoiceId: formInvoiceId || undefined,
@@ -217,21 +244,41 @@ export default function Payments() {
                 receivedBy: formReceivedBy,
                 status: formStatus,
                 remarks: formRemarks
-            });
+            };
+
+            const res = editingPayment
+                ? await api.put(`/finance/payments/${editingPayment.id}`, payload)
+                : await api.post('/finance/payments', payload);
+
             setIsFormOpen(false);
+            setEditingPayment(null);
             await loadAll();
             const saved = res.data?.data as PaymentRecord;
             const inv = res.data?.invoice;
-            if (saved) setReceiptModal(saved);
+            if (!editingPayment && saved) setReceiptModal(saved);
             showToast(
-                inv
-                    ? `Payment ${saved?.paymentCode} recorded! Invoice ${inv.invoiceNumber} updated to "${inv.status}" (Balance: ${formatINR(inv.balanceAmount)}).`
-                    : `Payment ${saved?.paymentCode} recorded & receipt ${saved?.receiptNumber} generated.`
+                editingPayment
+                    ? `Payment ${saved?.paymentCode || formPaymentCode} updated successfully.`
+                    : inv
+                        ? `Payment ${saved?.paymentCode} recorded! Invoice ${inv.invoiceNumber} updated to "${inv.status}" (Balance: ${formatINR(inv.balanceAmount)}).`
+                        : `Payment ${saved?.paymentCode} recorded & receipt ${saved?.receiptNumber} generated.`
             );
         } catch (err: any) {
-            showToast(err?.response?.data?.message || 'Could not record payment.');
+            showToast(err?.response?.data?.message || 'Could not save payment.');
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDelete = async (p: PaymentRecord) => {
+        try {
+            await api.delete(`/finance/payments/${p.id}`);
+            setPayments((prev) => prev.filter((item) => item.id !== p.id));
+            if (receiptModal?.id === p.id) setReceiptModal(null);
+            await loadAll();
+            showToast(`Payment ${p.paymentCode} deleted.`);
+        } catch (err: any) {
+            showToast(err?.response?.data?.message || 'Failed to delete payment.');
         }
     };
 
@@ -497,6 +544,20 @@ export default function Payments() {
                                                             <RotateCcw className="w-4 h-4" />
                                                         </button>
                                                     )}
+                                                    <button
+                                                        onClick={() => openEditModal(p)}
+                                                        className="p-1.5 rounded-lg text-slate-300 hover:text-indigo-300 hover:bg-indigo-500/10"
+                                                        title="Edit Payment"
+                                                    >
+                                                        <Edit3 className="w-4 h-4" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(p)}
+                                                        className="p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-500/10"
+                                                        title="Delete Payment"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -513,8 +574,8 @@ export default function Payments() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
                     <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
                         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">Record Client Payment</h2>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white">
+                            <h2 className="text-lg font-bold text-white">{editingPayment ? 'Edit Payment' : 'Record Client Payment'}</h2>
+                            <button onClick={() => { setIsFormOpen(false); setEditingPayment(null); }} className="text-slate-400 hover:text-white">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -607,7 +668,7 @@ export default function Payments() {
                                 <div>
                                     <label className="block text-xs font-semibold text-slate-300 mb-1">Received By</label>
                                     <select value={formReceivedBy} onChange={(e) => setFormReceivedBy(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
-                                        {Array.from(new Set([currentUserName, ...DEFAULT_EMPLOYEES])).map((emp) => (
+                                        {Array.from(new Set([currentUserName, ...employeesList].filter(Boolean))).map((emp) => (
                                             <option key={emp} value={emp}>{emp}</option>
                                         ))}
                                     </select>
@@ -628,9 +689,9 @@ export default function Payments() {
                             </div>
 
                             <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
-                                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300">Cancel</button>
+                                <button type="button" onClick={() => { setIsFormOpen(false); setEditingPayment(null); }} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300">Cancel</button>
                                 <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white">
-                                    {saving ? 'Processing...' : 'Record & Generate Receipt'}
+                                    {saving ? 'Processing...' : editingPayment ? 'Update Payment' : 'Record & Generate Receipt'}
                                 </button>
                             </div>
                         </form>

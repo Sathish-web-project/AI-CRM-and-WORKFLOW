@@ -1,12 +1,46 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { aiRepository } from '../repositories/ai.repository';
+import { nexoraAssistantService } from '../services/nexoraAssistant.service';
 
 export class AiController {
-  
+  chat = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { message, history } = req.body;
+      if (!message || !String(message).trim()) {
+        return res.status(400).json({ success: false, message: 'Message is required' });
+      }
+      const user = req.user!;
+      const result = await nexoraAssistantService.chat(user, String(message), Array.isArray(history) ? history : []);
+      res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  executeAction = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const { action } = req.body;
+      if (!action || !action.actionType) {
+        return res.status(400).json({ success: false, message: 'Valid proposed action is required' });
+      }
+      const user = req.user!;
+      const created = await nexoraAssistantService.executeAuthorizedAction(user, action);
+      res.status(201).json({
+        success: true,
+        data: created,
+        message: `${action.title} completed and verified.`
+      });
+    } catch (error: any) {
+      if (String(error?.message || '').startsWith('Forbidden')) {
+        return res.status(403).json({ success: false, message: error.message });
+      }
+      next(error);
+    }
+  };
+
   analyzeDocument = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-      // Mocking AI Document Analysis
       const analysis = {
         projectType: 'Web Platform Development',
         estimatedBudget: '₹12,00,000 - ₹18,00,000',
@@ -22,36 +56,37 @@ export class AiController {
         requiredTeam: ['Project Manager', 'Frontend Developer', 'Backend Developer', 'QA Engineer'],
         leadScore: 92
       };
-      
+
       res.status(200).json({ success: true, data: analysis });
     } catch (error) { next(error); }
-  }
+  };
 
   recommendManager = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const recommendations = {
         manager: {
-          name: 'Sarah Chen',
+          name: 'Project Manager',
           role: 'Senior Project Manager',
           matchScore: 95,
           availability: 'Immediate'
         },
         autoScheduledMeeting: {
           date: new Date(Date.now() + 86400000).toISOString(),
-          link: 'https://meet.google.com/mock-link'
+          link: ''
         }
       };
 
       res.status(200).json({ success: true, data: recommendations });
     } catch (error) { next(error); }
-  }
+  };
+
   getChats = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
       const orgId = req.user!.organizationId;
       const data = await aiRepository.getMessages(orgId);
       res.status(200).json({ success: true, data });
     } catch (error) { next(error); }
-  }
+  };
 
   saveMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
@@ -59,6 +94,6 @@ export class AiController {
       const data = await aiRepository.saveMessage({ ...req.body, organizationId: orgId });
       res.status(201).json({ success: true, data });
     } catch (error) { next(error); }
-  }
+  };
 }
 export const aiController = new AiController();

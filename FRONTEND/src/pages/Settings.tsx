@@ -1,28 +1,29 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useUser } from '../UserContext'
 import Cropper from 'react-easy-crop'
 import { getCroppedImg } from '../utils/cropImage'
+import ModalPortal from '../components/ModalPortal'
+import CompanySettingsTab from '../components/settings/CompanySettingsTab'
+import UsersRolesSettingsTab from '../components/settings/UsersRolesSettingsTab'
+import IntegrationsSettingsTab from '../components/settings/IntegrationsSettingsTab'
+import BillingSettingsTab from '../components/settings/BillingSettingsTab'
+import SecuritySettingsTab from '../components/settings/SecuritySettingsTab'
+import ApiKeysSettingsTab from '../components/settings/ApiKeysSettingsTab'
 
 const tabs = ['Profile', 'Company', 'Users & Roles', 'Integrations', 'Billing', 'Security', 'API Keys']
 
-const integrations = [
-  { name: 'Google Calendar', desc: 'Sync meetings and events', status: true, logo: '📅', color: '#4285F4' },
-  { name: 'Zoom', desc: 'Video meetings in one click', status: true, logo: '📹', color: '#2D8CFF' },
-  { name: 'Slack', desc: 'Get deal alerts in Slack', status: false, logo: '💬', color: '#4A154B' },
-  { name: 'Gmail', desc: 'Track email opens & replies', status: true, logo: '✉️', color: '#EA4335' },
-  { name: 'Stripe', desc: 'Sync invoices and payments', status: false, logo: '💳', color: '#6772E5' },
-  { name: 'WhatsApp Business', desc: 'Message leads directly', status: true, logo: '📱', color: '#25D366' },
-  { name: 'OpenAI', desc: 'Power AI features', status: true, logo: '🤖', color: '#10A37F' },
-  { name: 'Microsoft Teams', desc: 'Team collaboration', status: false, logo: '🔵', color: '#5558AF' },
-]
-
 function ProfileForm() {
-  const { profile: globalProfile, setProfile: setGlobalProfile } = useUser();
+  const { profile: globalProfile, saveProfile } = useUser();
   const [profile, setProfile] = useState(globalProfile);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const initials = `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`.toUpperCase();
+  useEffect(() => {
+    setProfile(globalProfile);
+  }, [globalProfile]);
+
+  const initials = `${(profile.firstName || 'U').charAt(0)}${(profile.lastName || '').charAt(0)}`.toUpperCase();
 
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -37,8 +38,9 @@ function ProfileForm() {
     if (!imageToCrop || !croppedAreaPixels) return;
     try {
       const croppedImage = await getCroppedImg(imageToCrop, croppedAreaPixels);
-      setProfile({ ...profile, avatar: croppedImage });
+      setProfile((prev) => ({ ...prev, avatar: croppedImage }));
       setImageToCrop(null);
+      setSaveMessage(null);
     } catch (e) {
       console.error(e);
       alert('Error cropping image');
@@ -60,14 +62,30 @@ function ProfileForm() {
       };
       reader.readAsDataURL(file);
     }
+    e.target.value = '';
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!profile.firstName.trim()) {
+      setSaveMessage({ type: 'error', text: 'First Name is required.' });
+      return;
+    }
     setIsSaving(true);
-    setTimeout(() => {
+    setSaveMessage(null);
+    try {
+      const saved = await saveProfile(profile);
+      setProfile(saved);
+      setSaveMessage({ type: 'success', text: 'Profile details and photo saved successfully!' });
+      setTimeout(() => setSaveMessage(null), 4000);
+    } catch (err: any) {
+      console.error('Failed to save profile:', err);
+      setSaveMessage({
+        type: 'error',
+        text: err?.response?.data?.message || 'Failed to save profile changes. Please try again.'
+      });
+    } finally {
       setIsSaving(false);
-      setGlobalProfile(profile);
-    }, 800);
+    }
   };
 
   return (
@@ -171,18 +189,28 @@ function ProfileForm() {
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 30 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 30, gap: 16 }}>
+        <div>
+          {saveMessage && (
+            <span style={{ fontSize: 13, fontWeight: 600, color: saveMessage.type === 'success' ? '#10B981' : '#EF4444' }}>
+              {saveMessage.text}
+            </span>
+          )}
+        </div>
         <button
+          type="button"
           onClick={handleSave}
+          disabled={isSaving}
           style={{
             padding: '10px 24px',
             borderRadius: 10,
             border: 'none',
             background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
-            color: 'var(--bg-card)',
+            color: '#fff',
             fontSize: 14,
             fontWeight: 600,
-            cursor: 'pointer',
+            cursor: isSaving ? 'not-allowed' : 'pointer',
+            opacity: isSaving ? 0.7 : 1,
             boxShadow: '0 4px 12px rgba(79,70,229,0.3)',
             transition: 'transform 0.1s',
           }}
@@ -195,39 +223,41 @@ function ProfileForm() {
       </div>
 
       {imageToCrop && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ position: 'relative', width: 400, height: 400, background: '#333', borderRadius: 12, overflow: 'hidden' }}>
-            <Cropper
-              image={imageToCrop}
-              crop={crop}
-              zoom={zoom}
-              aspect={1}
-              cropShape="round"
-              showGrid={false}
-              onCropChange={setCrop}
-              onCropComplete={onCropComplete}
-              onZoomChange={setZoom}
-            />
-          </div>
-          <div style={{ width: 400, padding: '20px 0' }}>
-            <input
-              type="range"
-              value={zoom}
-              min={1}
-              max={3}
-              step={0.1}
-              aria-labelledby="Zoom"
-              onChange={(e) => {
-                setZoom(Number(e.target.value))
-              }}
-              style={{ width: '100%', marginBottom: 20 }}
-            />
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button onClick={() => setImageToCrop(null)} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#475569', color: 'var(--bg-card)', cursor: 'pointer', fontWeight: 500 }}>Cancel</button>
-              <button onClick={handleSaveCrop} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#4F46E5', color: 'var(--bg-card)', cursor: 'pointer', fontWeight: 500 }}>Apply Crop</button>
+        <ModalPortal>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <div style={{ position: 'relative', width: 380, maxWidth: '90vw', height: 380, background: '#11161F', borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <Cropper
+                image={imageToCrop}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                cropShape="round"
+                showGrid={false}
+                onCropChange={setCrop}
+                onCropComplete={onCropComplete}
+                onZoomChange={setZoom}
+              />
+            </div>
+            <div style={{ width: 380, maxWidth: '90vw', padding: '20px 0' }}>
+              <input
+                type="range"
+                value={zoom}
+                min={1}
+                max={3}
+                step={0.1}
+                aria-labelledby="Zoom"
+                onChange={(e) => {
+                  setZoom(Number(e.target.value))
+                }}
+                style={{ width: '100%', marginBottom: 20 }}
+              />
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button type="button" onClick={() => setImageToCrop(null)} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#475569', color: '#fff', cursor: 'pointer', fontWeight: 500 }}>Cancel</button>
+                <button type="button" onClick={handleSaveCrop} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#4F46E5', color: '#fff', cursor: 'pointer', fontWeight: 500 }}>Apply Crop</button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   )
@@ -235,12 +265,9 @@ function ProfileForm() {
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('Profile')
-  const [intState, setIntState] = useState<Record<string, boolean>>(
-    Object.fromEntries(integrations.map((i) => [i.name, i.status]))
-  )
 
   return (
-    <div style={{ display: 'flex', gap: 24, maxWidth: 900 }}>
+    <div style={{ display: 'flex', gap: 24, maxWidth: 1180, width: '100%' }}>
       {/* Tab sidebar */}
       <div
         style={{
@@ -280,7 +307,7 @@ export default function Settings() {
         ))}
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
         {activeTab === 'Profile' && (
           <>
             <ProfileForm />
@@ -322,132 +349,12 @@ export default function Settings() {
           </>
         )}
 
-        {activeTab === 'Integrations' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            {integrations.map((int) => (
-              <div
-                key={int.name}
-                style={{
-                  background: 'var(--bg-card)',
-                  borderRadius: 14,
-                  border: '1px solid var(--border-color)',
-                  padding: '16px 18px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 14,
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-              >
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    background: int.color + '18',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 22,
-                    flexShrink: 0,
-                  }}
-                >
-                  {int.logo}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>{int.name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{int.desc}</div>
-                </div>
-                <Toggle
-                  defaultOn={intState[int.name]}
-                  onChange={(on) => setIntState((p) => ({ ...p, [int.name]: on }))}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {activeTab === 'Security' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {[
-              {
-                title: 'Two-Factor Authentication',
-                sub: 'Add an extra layer of security with 2FA via authenticator app',
-                action: 'Enable 2FA',
-                status: null,
-              },
-              {
-                title: 'Active Sessions',
-                sub: 'Manage where you\'re logged in',
-                action: 'View Sessions',
-                status: null,
-              },
-              {
-                title: 'Change Password',
-                sub: 'Update your password regularly to keep your account secure',
-                action: 'Change Password',
-                status: null,
-              },
-              {
-                title: 'Audit Log',
-                sub: 'See a full history of account activity and changes',
-                action: 'View Log',
-                status: null,
-              },
-            ].map((item, i) => (
-              <div
-                key={i}
-                style={{
-                  background: 'var(--bg-card)',
-                  borderRadius: 14,
-                  border: '1px solid var(--border-color)',
-                  padding: '18px 20px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>{item.title}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>{item.sub}</div>
-                </div>
-                <button
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: 8,
-                    border: '1px solid #4F46E5',
-                    background: 'transparent',
-                    color: '#4F46E5',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    fontFamily: 'Inter, sans-serif',
-                    flexShrink: 0,
-                  }}
-                >
-                  {item.action}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!['Profile', 'Integrations', 'Security'].includes(activeTab) && (
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: 16,
-              border: '1px solid var(--border-color)',
-              padding: '60px 24px',
-              textAlign: 'center',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            }}
-          >
-            <div style={{ fontSize: 40, marginBottom: 12 }}>⚙️</div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{activeTab} Settings</div>
-            <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>Configure your {activeTab.toLowerCase()} preferences here.</div>
-          </div>
-        )}
+        {activeTab === 'Company' && <CompanySettingsTab />}
+        {activeTab === 'Users & Roles' && <UsersRolesSettingsTab />}
+        {activeTab === 'Integrations' && <IntegrationsSettingsTab />}
+        {activeTab === 'Billing' && <BillingSettingsTab />}
+        {activeTab === 'Security' && <SecuritySettingsTab />}
+        {activeTab === 'API Keys' && <ApiKeysSettingsTab />}
       </div>
     </div>
   )

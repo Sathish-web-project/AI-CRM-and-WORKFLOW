@@ -77,6 +77,13 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
 
     useEffect(() => {
         loadAll();
+        const onUpdated = () => loadAll();
+        window.addEventListener('focus', onUpdated);
+        const timer = window.setInterval(onUpdated, 15000);
+        return () => {
+            window.removeEventListener('focus', onUpdated);
+            window.clearInterval(timer);
+        };
     }, []);
 
     const normalizeCategory = (n: NotificationRecord) => {
@@ -122,12 +129,14 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
     const toggleRead = async (n: NotificationRecord, read: boolean) => {
         setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read } : x)));
         await api.put(`/modules/notifications/${n.id}/status`, { read });
+        window.dispatchEvent(new Event('notifications:updated'));
     };
 
     const markAllRead = async () => {
         const unread = items.filter((i) => !i.read);
         setItems((prev) => prev.map((x) => ({ ...x, read: true })));
         await Promise.allSettled(unread.map((u) => api.put(`/modules/notifications/${u.id}/status`, { read: true })));
+        window.dispatchEvent(new Event('notifications:updated'));
     };
 
     const runAIScan = async () => {
@@ -146,6 +155,7 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
                     targetPage: 'tasks'
                 });
                 await loadAll();
+                window.dispatchEvent(new Event('notifications:updated'));
             }
             setAiSummary(
                 `Daily AI Notification Digest: ${items.filter((i) => !i.read).length} unread alerts • ` +
@@ -232,7 +242,7 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
                             <div className="flex items-center gap-1.5">
                                 <button onClick={() => onNavigate?.(resolveTargetPage(n))} className="p-1.5 rounded-lg text-indigo-400 hover:bg-indigo-500/10" title="Open Related Record"><ExternalLink className="w-4 h-4" /></button>
                                 <button onClick={() => toggleRead(n, !n.read)} className="px-2.5 py-1 rounded-lg bg-white/5 text-xs text-slate-200">{n.read ? 'Mark Unread' : 'Mark Read'}</button>
-                                <button onClick={async () => { await api.delete(`/modules/notifications/${n.id}`); setItems((p) => p.filter((x) => x.id !== n.id)); }} className="p-1.5 text-slate-400 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
+                                <button onClick={async () => { await api.delete(`/modules/notifications/${n.id}`); setItems((p) => p.filter((x) => x.id !== n.id)); window.dispatchEvent(new Event('notifications:updated')); }} className="p-1.5 text-slate-400 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
                             </div>
                         </div>
                     ))}

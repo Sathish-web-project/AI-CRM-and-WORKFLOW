@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import {
     FileText,
     Plus,
@@ -657,13 +658,17 @@ export default function Invoices() {
 
             {/* CREATE / EDIT INVOICE MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F] border-b border-white/10">
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
                             <h2 className="text-lg font-bold text-white">
-                                {editingInvoice ? `Edit ${editingInvoice.invoiceNumber}` : 'Create New Invoice'}
+                                {editingInvoice ? `Edit ${editingInvoice.invoiceNumber}` : 'Add Invoice'}
                             </h2>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white">
+                            <button
+                                onClick={() => setIsFormOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                            >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
@@ -860,8 +865,9 @@ export default function Invoices() {
                                 </button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
 
             {/* INVOICE PREVIEW & PAYMENT HISTORY MODAL */}

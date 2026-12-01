@@ -1,4 +1,5 @@
 import { crmRepository } from '../repositories/crm.repository';
+import { enterpriseRepository } from '../repositories/enterprise.repository';
 import { Lead, Company, Contact, Deal, LeadStatus } from '../types/crm.types';
 import { workRepository } from '../repositories/work.repository';
 import { aiService } from './ai.service';
@@ -19,7 +20,22 @@ export class CrmService {
       score: data.score || aiResult.score,
       priority: data.priority || aiResult.priority
     };
-    return crmRepository.createLead(payload);
+    const created: any = await crmRepository.createLead(payload);
+    try {
+      await enterpriseRepository.insert('notifications_local', {
+        title: `New Lead Message: ${created.name || data.name || 'Client'}`,
+        message: data.message
+          ? `${String(data.message).slice(0, 120)} (${created.projectType || data.projectType || 'Project Brief'})`
+          : `New inquiry via ${created.source || data.source || 'Website'} (${created.projectType || 'Inquiry'})`,
+        category: 'System',
+        priority: created.priority === 'High' ? 'High' : 'Medium',
+        read: false,
+        targetPage: 'leads',
+        targetId: created.id,
+        organizationId: orgId
+      });
+    } catch { /* non-blocking */ }
+    return created;
   }
   async updateLead(id: string, orgId: string, data: any) {
     await crmRepository.updateLead(id, orgId, data);
@@ -49,7 +65,21 @@ export class CrmService {
   }
   async createContact(orgId: string, data: any) {
     const payload = { ...data, organizationId: orgId };
-    return crmRepository.createContact(payload);
+    const created: any = await crmRepository.createContact(payload);
+    try {
+      const contactName = `${data.firstName || data.first_name || ''} ${data.lastName || data.last_name || ''}`.trim() || data.email || 'Contact';
+      await enterpriseRepository.insert('notifications_local', {
+        title: `New Contact Added: ${contactName}`,
+        message: data.email ? `Email: ${data.email}` : 'New contact submission recorded.',
+        category: 'System',
+        priority: 'Medium',
+        read: false,
+        targetPage: 'contacts',
+        targetId: created?.id,
+        organizationId: orgId
+      });
+    } catch { /* non-blocking */ }
+    return created;
   }
   async updateContact(id: string, orgId: string, data: any) {
     await crmRepository.updateContact(id, orgId, data);

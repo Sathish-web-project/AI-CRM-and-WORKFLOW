@@ -61,8 +61,10 @@ class AuthService {
                 firstName: user.firstName,
                 lastName: user.lastName,
                 email: user.email,
+                phone: user.phone || '',
+                timezone: user.timezone || 'Indian Standard Time (IST)',
                 avatar: user.avatar,
-                role: user.role,
+                role: user.displayRole || user.role,
                 organizationId: user.organizationId
             },
             accessToken,
@@ -115,8 +117,10 @@ class AuthService {
                 firstName: user.firstName,
                 lastName: user.lastName,
                 email: user.email,
+                phone: user.phone || '',
+                timezone: user.timezone || 'Indian Standard Time (IST)',
                 avatar: user.avatar,
-                role: user.role,
+                role: user.displayRole || user.role,
                 organizationId: user.organizationId
             },
             accessToken,

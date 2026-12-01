@@ -6,6 +6,8 @@ const router = Router();
 
 router.use(authenticateJWT);
 
+router.post('/chat', aiController.chat);
+router.post('/execute-action', aiController.executeAction);
 router.post('/analyze-document', aiController.analyzeDocument);
 router.post('/recommend-manager', aiController.recommendManager);
 

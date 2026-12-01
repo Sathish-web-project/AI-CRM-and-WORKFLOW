@@ -67,8 +67,10 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
+        phone: (user as any).phone || '',
+        timezone: (user as any).timezone || 'Indian Standard Time (IST)',
         avatar: user.avatar,
-        role: user.role,
+        role: (user as any).displayRole || user.role,
         organizationId: user.organizationId
       },
       accessToken,
@@ -136,8 +138,10 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
+        phone: (user as any).phone || '',
+        timezone: (user as any).timezone || 'Indian Standard Time (IST)',
         avatar: user.avatar,
-        role: user.role,
+        role: (user as any).displayRole || user.role,
         organizationId: user.organizationId
       },
       accessToken,

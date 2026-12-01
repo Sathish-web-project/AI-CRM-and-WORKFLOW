@@ -17,5 +17,6 @@ router.use(authenticateJWT);
 router.post('/logout', authController.logout);
 router.post('/change-password', validate(changePasswordSchema), authController.changePassword);
 router.get('/me', authController.getMe);
+router.put('/me', authController.updateMe);
 
 export default router;

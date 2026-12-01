@@ -45,5 +45,7 @@ router.delete('/invoices/:id', (0, rbac_middleware_1.authorizePermission)('Invoi
 // Payments
 router.get('/payments', (0, rbac_middleware_1.authorizePermission)('Payment', 'view'), finance_controller_1.financeController.getPayments);
 router.post('/payments', (0, rbac_middleware_1.authorizePermission)('Payment', 'create'), finance_controller_1.financeController.createPayment);
+router.put('/payments/:id', (0, rbac_middleware_1.authorizePermission)('Payment', 'edit'), finance_controller_1.financeController.updatePayment);
+router.delete('/payments/:id', (0, rbac_middleware_1.authorizePermission)('Payment', 'delete'), finance_controller_1.financeController.deletePayment);
 router.post('/payments/:id/refund', (0, rbac_middleware_1.authorizePermission)('Payment', 'approve'), finance_controller_1.financeController.refundPayment);
 exports.default = router;

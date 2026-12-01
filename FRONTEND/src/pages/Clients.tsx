@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import ModalPortal from '../components/ModalPortal';
 import {
     Users,
     Plus,
@@ -73,7 +74,6 @@ const DEFAULT_SERVICE_OFFERINGS = [
     'AI Web Applications',
     'Business Solutions'
 ];
-const DEFAULT_EMPLOYEES = ['Sathishkumar A', 'Alex Rivera', 'Maya Lin', 'Jordan Vance'];
 
 export default function Clients() {
     const { profile } = useUser();
@@ -86,6 +86,7 @@ export default function Clients() {
     const [services, setServices] = useState<any[]>([]);
     const [invoices, setInvoices] = useState<any[]>([]);
     const [payments, setPayments] = useState<any[]>([]);
+    const [employeesList, setEmployeesList] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
 
     const [activeTab, setActiveTab] = useState<ClientTab>('all');
@@ -133,14 +134,15 @@ export default function Clients() {
     const loadAll = async () => {
         setLoading(true);
         try {
-            const [cR, lR, mR, pR, sR, iR, payR] = await Promise.allSettled([
+            const [cR, lR, mR, pR, sR, iR, payR, empR] = await Promise.allSettled([
                 api.get('/modules/clients'),
                 api.get('/crm/leads'),
                 api.get('/work/meetings'),
                 api.get('/work/projects'),
                 api.get('/modules/services'),
                 api.get('/finance/invoices'),
-                api.get('/finance/payments')
+                api.get('/finance/payments'),
+                api.get('/admin/employees')
             ]);
             if (cR.status === 'fulfilled') setClients(cR.value.data?.data || []);
             if (lR.status === 'fulfilled') setLeads(lR.value.data?.data || []);
@@ -149,6 +151,10 @@ export default function Clients() {
             if (sR.status === 'fulfilled') setServices(sR.value.data?.data || []);
             if (iR.status === 'fulfilled') setInvoices(iR.value.data?.data || []);
             if (payR.status === 'fulfilled') setPayments(payR.value.data?.data || []);
+            if (empR.status === 'fulfilled' && empR.value.data?.success) {
+                const names = (empR.value.data.data || []).map((e: any) => String(e.fullName || e.name || '').trim()).filter(Boolean);
+                setEmployeesList(names);
+            }
         } finally {
             setLoading(false);
         }
@@ -616,11 +622,17 @@ export default function Clients() {
 
             {/* ADD / EDIT CLIENT MODAL */}
             {isFormOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F] border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">{editing ? 'Edit Client' : 'Add New Client'}</h2>
-                            <button onClick={() => setIsFormOpen(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                <ModalPortal>
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
+                            <h2 className="text-lg font-bold text-white">{editing ? 'Edit Client' : 'Add Client'}</h2>
+                            <button
+                                onClick={() => setIsFormOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
                         </div>
 
                         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -651,7 +663,7 @@ export default function Clients() {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div><label className="block text-xs font-semibold text-slate-300 mb-1">City / State / Country</label><input value={formLocation} onChange={(e) => setFormLocation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
-                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Assigned Employee</label><select value={formAssigned} onChange={(e) => setFormAssigned(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">{Array.from(new Set([currentUserName, ...DEFAULT_EMPLOYEES])).map((emp) => <option key={emp}>{emp}</option>)}</select></div>
+                                <div><label className="block text-xs font-semibold text-slate-300 mb-1">Assigned Employee</label><select value={formAssigned} onChange={(e) => setFormAssigned(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">{Array.from(new Set([currentUserName, ...employeesList].filter(Boolean))).map((emp) => <option key={emp}>{emp}</option>)}</select></div>
                                 <div><label className="block text-xs font-semibold text-slate-300 mb-1">Follow-up Reminder</label><input type="date" value={formFollowUp} onChange={(e) => setFormFollowUp(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" /></div>
                             </div>
 
@@ -688,8 +700,9 @@ export default function Clients() {
                                 <button type="submit" className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white">Save Client</button>
                             </div>
                         </form>
+                        </div>
                     </div>
-                </div>
+                </ModalPortal>
             )}
         </div>
     );

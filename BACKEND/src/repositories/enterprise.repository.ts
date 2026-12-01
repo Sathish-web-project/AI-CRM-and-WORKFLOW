@@ -255,6 +255,12 @@ export class EnterpriseRepository {
         .select('*')
         .order(orderBy, { ascending: false });
       if (error) {
+        if (error.code === '42703') {
+          const second = await supabase.from(table).select('*').order('created_at', { ascending: false });
+          if (!second.error) return second.data || [];
+          const third = await supabase.from(table).select('*');
+          if (!third.error) return third.data || [];
+        }
         if (isMissingTableError(error)) {
           return readLocalTable(table);
         }

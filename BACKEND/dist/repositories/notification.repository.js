@@ -4,15 +4,20 @@ exports.notificationRepository = exports.NotificationRepository = void 0;
 const database_1 = require("../config/database");
 class NotificationRepository {
     async getNotifications(orgId) {
-        const { data, error } = await database_1.supabase
+        const first = await database_1.supabase
             .from('notifications')
             .select('*')
             .eq('organizationId', orgId)
             .order('createdAt', { ascending: false })
             .limit(20);
-        if (error)
-            throw error;
-        return data;
+        if (!first.error)
+            return (first.data || []);
+        if (first.error.code === '42703') {
+            const fallback = await database_1.supabase.from('notifications').select('*').limit(20);
+            if (!fallback.error)
+                return (fallback.data || []);
+        }
+        return [];
     }
     async markAsRead(id, orgId) {
         const { error } = await database_1.supabase

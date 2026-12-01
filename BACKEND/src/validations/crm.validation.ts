@@ -3,10 +3,10 @@ import { LeadStatus } from '../types/crm.types';
 
 export const leadSchema = z.object({
   body: z.object({
-    name: z.string().min(1).optional(),
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
-    email: z.string().email().optional(),
+    name: z.string().trim().min(1).optional(),
+    firstName: z.string().trim().optional(),
+    lastName: z.string().trim().optional(),
+    email: z.string().trim().email().optional(),
     phone: z.string().optional(),
     company: z.string().optional(),
     source: z.string().optional(),
@@ -38,10 +38,13 @@ export const companySchema = z.object({
 
 export const contactSchema = z.object({
   body: z.object({
-    firstName: z.string().min(1),
-    lastName: z.string().optional(),
-    email: z.string().email(),
-    phone: z.string().optional(),
+    firstName: z.string().trim().min(1),
+    lastName: z.string().trim().optional(),
+    email: z.string().trim().email(),
+    phone: z.string().trim().optional(),
+    serviceDomain: z.string().trim().optional(),
+    title: z.string().trim().optional(),
+    status: z.string().trim().optional(),
     companyId: z.string().optional()
   })
 });
