@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { backdropCloseProps } from '../components/ModalPortal';
 import {
     Bell,
     Search,
@@ -180,69 +181,69 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
         <div className="space-y-6 animate-slide-up pb-12">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
-                        <Bell className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg">
+                        <Bell className="w-5 h-5 text-[var(--text-primary)]" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Notification Center</h1>
-                        <p className="text-sm text-slate-400">
-                            Smart prioritization, deadline alerts, preferences & one-click navigation to CRM records
+                        <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Notification Center</h1>
+                        <p className="text-sm text-[var(--text-secondary)]">
+                            Smart prioritization, deadline alerts, preferences & one-click navigation to BMS records
                         </p>
                     </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <button onClick={runAIScan} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">
+                    <button onClick={runAIScan} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">
                         <Sparkles className="w-3.5 h-3.5" /> AI Digest & Deadline Scan
                     </button>
-                    <button onClick={markAllRead} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200">
-                        <CheckCheck className="w-3.5 h-3.5 text-indigo-400" /> Mark All Read
+                    <button onClick={markAllRead} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]">
+                        <CheckCheck className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Mark All Read
                     </button>
-                    <button onClick={() => setShowPrefs(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200">
-                        <Settings className="w-3.5 h-3.5 text-indigo-400" /> Preferences
+                    <button onClick={() => setShowPrefs(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]">
+                        <Settings className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Preferences
                     </button>
                 </div>
             </div>
 
             {aiSummary && (
-                <div className="rounded-2xl border border-purple-500/35 bg-purple-500/10 p-4 text-xs text-slate-200 flex justify-between">
+                <div className="rounded-2xl border border-[var(--color-primary)]/35 bg-[var(--color-primary-soft)] p-4 text-xs text-[var(--text-primary)] flex justify-between">
                     <span>{aiSummary}</span>
-                    <button onClick={() => setAiSummary(null)} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+                    <button onClick={() => setAiSummary(null)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><X className="w-4 h-4" /></button>
                 </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
                 {tabs.map((t) => (
-                    <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-3 py-2 rounded-xl text-xs font-semibold border ${activeTab === t.id ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40' : 'bg-[#0D1117] text-slate-400 border-white/5 hover:text-white'}`}>
+                    <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-3 py-2 rounded-xl text-xs font-semibold border ${activeTab === t.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]'}`}>
                         {t.label}
                     </button>
                 ))}
             </div>
 
             <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search notifications..." className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
+                <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search notifications..." className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
 
             {loading ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">Loading notifications...</div>
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">Loading notifications...</div>
             ) : filtered.length === 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400 text-sm">No notifications in this category.</div>
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)] text-sm">No notifications in this category.</div>
             ) : (
                 <div className="space-y-2.5">
                     {filtered.map((n) => (
-                        <div key={n.id} className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${n.read ? 'bg-[#0D1117] border-white/5 opacity-75' : 'bg-[#11161F] border-indigo-500/35'}`}>
+                        <div key={n.id} className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${n.read ? 'bg-[var(--bg-elevated)] border-[var(--border-color)] opacity-75' : 'bg-[var(--bg-card)] border-[var(--color-primary)]/35'}`}>
                             <div className="space-y-1 cursor-pointer" onClick={() => onNavigate?.(resolveTargetPage(n))}>
                                 <div className="flex items-center gap-2">
-                                    <span className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[10px] font-semibold">{normalizeCategory(n)}</span>
-                                    <span className="px-2 py-0.5 rounded bg-white/5 text-slate-300 text-[10px]">{n.priority || 'Medium'}</span>
-                                    <span className="text-sm font-semibold text-white">{n.title}</span>
+                                    <span className="px-2 py-0.5 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[10px] font-semibold">{normalizeCategory(n)}</span>
+                                    <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px]">{n.priority || 'Medium'}</span>
+                                    <span className="text-sm font-semibold text-[var(--text-primary)]">{n.title}</span>
                                 </div>
-                                <p className="text-xs text-slate-300">{n.message || n.desc}</p>
+                                <p className="text-xs text-[var(--text-secondary)]">{n.message || n.desc}</p>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <button onClick={() => onNavigate?.(resolveTargetPage(n))} className="p-1.5 rounded-lg text-indigo-400 hover:bg-indigo-500/10" title="Open Related Record"><ExternalLink className="w-4 h-4" /></button>
-                                <button onClick={() => toggleRead(n, !n.read)} className="px-2.5 py-1 rounded-lg bg-white/5 text-xs text-slate-200">{n.read ? 'Mark Unread' : 'Mark Read'}</button>
-                                <button onClick={async () => { await api.delete(`/modules/notifications/${n.id}`); setItems((p) => p.filter((x) => x.id !== n.id)); window.dispatchEvent(new Event('notifications:updated')); }} className="p-1.5 text-slate-400 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
+                                <button onClick={() => onNavigate?.(resolveTargetPage(n))} className="p-1.5 rounded-lg text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]" title="Open Related Record"><ExternalLink className="w-4 h-4" /></button>
+                                <button onClick={() => toggleRead(n, !n.read)} className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)]">{n.read ? 'Mark Unread' : 'Mark Read'}</button>
+                                <button onClick={async () => { await api.delete(`/modules/notifications/${n.id}`); setItems((p) => p.filter((x) => x.id !== n.id)); window.dispatchEvent(new Event('notifications:updated')); }} className="p-1.5 text-[var(--text-secondary)] hover:text-rose-400"><Trash2 className="w-4 h-4" /></button>
                             </div>
                         </div>
                     ))}
@@ -250,15 +251,15 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
             )}
 
             {showPrefs && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-white/10 p-6 space-y-4">
+                <div {...backdropCloseProps(() => setShowPrefs(false))} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
                         <div className="flex justify-between items-center">
-                            <h3 className="text-base font-bold text-white">Notification Preferences</h3>
-                            <button onClick={() => setShowPrefs(false)} className="text-slate-400 hover:text-white"><X className="w-5 h-5" /></button>
+                            <h3 className="text-base font-bold text-[var(--text-primary)]">Notification Preferences</h3>
+                            <button onClick={() => setShowPrefs(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><X className="w-5 h-5" /></button>
                         </div>
-                        <div className="space-y-2.5 text-xs text-slate-200">
+                        <div className="space-y-2.5 text-xs text-[var(--text-primary)]">
                             {Object.entries(prefs).filter(([k]) => !['id', 'createdAt', 'updatedAt'].includes(k)).map(([k, val]) => (
-                                <label key={k} className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1117] border border-white/10 cursor-pointer">
+                                <label key={k} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] cursor-pointer">
                                     <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
                                     <input type="checkbox" checked={Boolean(val)} onChange={(e) => setPrefs((p) => ({ ...p, [k]: e.target.checked }))} />
                                 </label>
@@ -269,7 +270,7 @@ export default function Notifications({ onNavigate }: { onNavigate?: (page: Page
                                 await api.put('/modules/notification-preferences', prefs);
                                 setShowPrefs(false);
                             }}
-                            className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                            className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold"
                         >
                             Save Preferences
                         </button>

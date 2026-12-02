@@ -131,11 +131,7 @@ export default function SecuritySettingsTab() {
             <button
               key={t.id}
               onClick={() => setSubTab(t.id as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${
-                subTab === t.id
-                  ? 'bg-[#4F46E5]/20 text-[#818CF8] border-[#4F46E5]/40'
-                  : 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-white'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${ subTab === t.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
             >
               {t.label}
             </button>
@@ -143,11 +139,7 @@ export default function SecuritySettingsTab() {
         </div>
 
         {banner && (
-          <div className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${
-            banner.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-          }`}>
+          <div className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${ banner.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300' }`}>
             {banner.text}
           </div>
         )}
@@ -158,20 +150,20 @@ export default function SecuritySettingsTab() {
           {/* Change Password */}
           <form onSubmit={handleChangePassword} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-              <Lock className="w-4 h-4 text-[#818CF8]" /> Change Password
+              <Lock className="w-4 h-4 text-[var(--color-primary)]" /> Change Password
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Current Password *</label>
-                <input required type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[#4F46E5]" />
+                <input required type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">New Password *</label>
-                <input required type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[#4F46E5]" />
+                <input required type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Confirm New Password *</label>
-                <input required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[#4F46E5]" />
+                <input required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
             </div>
             {newPassword && (
@@ -180,13 +172,13 @@ export default function SecuritySettingsTab() {
                   <span className="text-[var(--text-tertiary)]">Password Strength</span>
                   <span style={{ color: strength.color, fontWeight: 600 }}>{strength.label}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                   <div className="h-full transition-all" style={{ width: `${strength.score}%`, backgroundColor: strength.color }} />
                 </div>
               </div>
             )}
             <div className="flex justify-end">
-              <button type="submit" disabled={changingPwd} className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-semibold border-none cursor-pointer disabled:opacity-60">
+              <button type="submit" disabled={changingPwd} className="px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer disabled:opacity-60">
                 {changingPwd ? 'Updating...' : 'Update Password'}
               </button>
             </div>
@@ -197,21 +189,17 @@ export default function SecuritySettingsTab() {
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                  <ShieldCheck className="w-4 h-4 text-[#818CF8]" /> Two-Factor Authentication
+                  <ShieldCheck className="w-4 h-4 text-[var(--color-primary)]" /> Two-Factor Authentication
                 </div>
                 <button
                   onClick={() => saveSecurityPrefs({ ...settings, twoFactorEnabled: !settings.twoFactorEnabled })}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                    settings.twoFactorEnabled
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                      : 'bg-[#4F46E5]/15 border-[#4F46E5]/40 text-[#818CF8]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${ settings.twoFactorEnabled ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 text-[var(--color-primary)]' }`}
                 >
                   {settings.twoFactorEnabled ? '2FA Enabled (Disable)' : 'Enable 2FA'}
                 </button>
               </div>
               <p className="text-xs text-[var(--text-tertiary)] m-0">
-                Protect CRM accounts with an extra verification step during login.
+                Protect BMS accounts with an extra verification step during login.
               </p>
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">2FA Verification Method</label>
@@ -294,7 +282,7 @@ export default function SecuritySettingsTab() {
                 placeholder="e.g. 192.168.1.0/24 or 103.21.58.12"
                 className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
               />
-              <button onClick={handleAddIp} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#4F46E5] text-white text-xs font-semibold border-none cursor-pointer">
+              <button onClick={handleAddIp} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> Add IP
               </button>
             </div>
@@ -324,7 +312,7 @@ export default function SecuritySettingsTab() {
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-              <Monitor className="w-4 h-4 text-[#818CF8]" /> Active Sessions
+              <Monitor className="w-4 h-4 text-[var(--color-primary)]" /> Active Sessions
             </div>
             {sessions.length > 0 && (
               <button onClick={() => handleRevokeSession('all')} className="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold cursor-pointer">
@@ -360,7 +348,7 @@ export default function SecuritySettingsTab() {
       {subTab === 'login' && (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <History className="w-4 h-4 text-[#818CF8]" /> Login History
+            <History className="w-4 h-4 text-[var(--color-primary)]" /> Login History
           </div>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
             <table className="w-full text-left border-collapse text-xs">
@@ -397,7 +385,7 @@ export default function SecuritySettingsTab() {
       {subTab === 'audit' && (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <FileWarning className="w-4 h-4 text-[#818CF8]" /> Security Audit Logs
+            <FileWarning className="w-4 h-4 text-[var(--color-primary)]" /> Security Audit Logs
           </div>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
             <table className="w-full text-left border-collapse text-xs">
@@ -414,7 +402,7 @@ export default function SecuritySettingsTab() {
                   <tr><td colSpan={4} className="py-6 text-center text-[var(--text-tertiary)]">No audit events logged yet.</td></tr>
                 ) : auditLogs.map((log, idx) => (
                   <tr key={log.id || idx}>
-                    <td className="py-2.5 px-4 font-semibold text-[#818CF8]">{log.module}</td>
+                    <td className="py-2.5 px-4 font-semibold text-[var(--color-primary)]">{log.module}</td>
                     <td className="py-2.5 px-4 uppercase text-[11px] text-[var(--text-secondary)]">{log.action}</td>
                     <td className="py-2.5 px-4 text-[var(--text-primary)]">{log.details || log.target}</td>
                     <td className="py-2.5 px-4 text-[var(--text-tertiary)]">{log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}</td>

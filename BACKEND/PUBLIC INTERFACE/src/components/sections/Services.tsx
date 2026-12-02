@@ -7,7 +7,7 @@ const services = [
   { num: '03', title: 'UI/UX Design', desc: 'Intuitive and beautiful interfaces designed with a deep understanding of user behavior and business goals.', img: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=600&auto=format&fit=crop' },
   { num: '04', title: 'E-Commerce', desc: 'High-conversion online stores with seamless checkout experiences and comprehensive inventory management.', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=600&auto=format&fit=crop' },
   { num: '05', title: 'AI Web Applications', desc: 'Next-generation applications powered by artificial intelligence, machine learning, and advanced automation.', img: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=600&auto=format&fit=crop' },
-  { num: '06', title: 'Business Solutions', desc: 'Custom internal tools, dashboards, and CRM systems designed to streamline your business operations.', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=600&auto=format&fit=crop' },
+  { num: '06', title: 'Business Solutions', desc: 'Custom internal tools, dashboards, and BMS systems designed to streamline your business operations.', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=600&auto=format&fit=crop' },
 ];
 
 export const Services = () => {

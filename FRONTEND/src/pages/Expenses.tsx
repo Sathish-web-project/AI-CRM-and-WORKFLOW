@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import ModalPortal from '../components/ModalPortal';
+import React, { useState, useEffect, useMemo } from 'react';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import DatePickerField from '../components/DatePickerField';
 import {
     Receipt,
     Plus,
@@ -8,8 +9,6 @@ import {
     XCircle,
     Clock,
     DollarSign,
-    Upload,
-    Sparkles,
     Download,
     Printer,
     Trash2,
@@ -79,7 +78,7 @@ const DEPARTMENTS = ['Development', 'Design', 'Sales', 'Marketing', 'Finance', '
 const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Bank Transfer', 'UPI', 'Card'];
 const EXPENSE_STATUSES: ExpenseStatus[] = ['Pending', 'Approved', 'Rejected', 'Paid'];
 const PAYMENT_STATUSES: ExpensePaymentStatus[] = ['Unpaid', 'Partially Paid', 'Fully Paid'];
-const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#64748b', '#ef4444'];
+const CHART_COLORS = ['var(--color-primary)', 'var(--color-secondary)', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#64748b', '#ef4444'];
 
 const getExpenseAmounts = (exp: Partial<ExpenseItem>) => {
     const total = Math.max(0, Number(exp.totalAmount ?? exp.amount ?? 0) || 0);
@@ -102,7 +101,7 @@ const paymentBadgeStyle = (status: ExpensePaymentStatus) => {
         case 'Partially Paid':
             return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
         default:
-            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+            return 'bg-slate-500/15 text-[var(--text-secondary)] border-slate-500/30';
     }
 };
 
@@ -164,10 +163,7 @@ export default function Expenses() {
     const [formApprovalBy, setFormApprovalBy] = useState('Sathishkumar A');
     const [formStatus, setFormStatus] = useState<ExpenseStatus>('Pending');
     const [formReceipt, setFormReceipt] = useState<{ name: string; url: string; size?: number } | undefined>(undefined);
-    const [pendingFile, setPendingFile] = useState<File | null>(null);
     const [aiExtracted, setAiExtracted] = useState(false);
-    const [extractingAI, setExtractingAI] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     // Toast
     const [toast, setToast] = useState<string | null>(null);
@@ -303,7 +299,6 @@ export default function Expenses() {
         setFormApprovalBy('Sathishkumar A');
         setFormStatus('Pending');
         setFormReceipt(undefined);
-        setPendingFile(null);
         setAiExtracted(false);
         setIsFormOpen(true);
     };
@@ -327,43 +322,8 @@ export default function Expenses() {
         setFormApprovalBy(exp.approvalBy || 'Sathishkumar A');
         setFormStatus(exp.status);
         setFormReceipt(exp.receipt);
-        setPendingFile(null);
         setAiExtracted(Boolean(exp.aiExtracted));
         setIsFormOpen(true);
-    };
-
-    // AI-Powered Receipt Extraction
-    const handleAIExtractReceipt = async (file?: File | null) => {
-        const targetFile = file || pendingFile;
-        setExtractingAI(true);
-        try {
-            const formData = new FormData();
-            if (targetFile) formData.append('receipt', targetFile);
-            formData.append('filename', targetFile?.name || formTitle || 'vendor_receipt.pdf');
-            formData.append('rawText', `${formTitle} ${formDescription} ${formVendor}`);
-            const res = await api.post('/finance/expenses/extract-receipt', formData, {
-                headers: { 'Content-Type': undefined }
-            });
-            const data = res.data?.data;
-            if (data) {
-                if (data.title) setFormTitle(data.title);
-                if (data.category && CATEGORIES.includes(data.category)) setFormCategory(data.category);
-                if (data.vendorName) setFormVendor(data.vendorName);
-                if (data.amount) setFormAmount(String(data.amount));
-                if (data.expenseDate) setFormDate(data.expenseDate);
-                if (data.receipt) {
-                    setFormReceipt(data.receipt);
-                    setPendingFile(null);
-                }
-                setAiExtracted(true);
-                showToast(`AI extracted receipt details (${Math.round((data.confidence || 0.94) * 100)}% confidence) & categorized as ${data.category}.`);
-            }
-        } catch (err) {
-            console.error('AI receipt extraction failed', err);
-            showToast('Could not extract receipt automatically; please enter fields manually.');
-        } finally {
-            setExtractingAI(false);
-        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -406,22 +366,10 @@ export default function Expenses() {
                 aiExtracted
             };
 
-            let saved: any;
             if (editingExpense) {
-                const res = await api.put(`/finance/expenses/${editingExpense.id}`, payload);
-                saved = res.data?.data;
+                await api.put(`/finance/expenses/${editingExpense.id}`, payload);
             } else {
-                const res = await api.post('/finance/expenses', payload);
-                saved = res.data?.data;
-            }
-
-            if (pendingFile && saved?.id) {
-                const fd = new FormData();
-                fd.append('receipt', pendingFile);
-                const upRes = await api.post(`/finance/expenses/${saved.id}/receipt`, fd, {
-                    headers: { 'Content-Type': undefined }
-                });
-                if (upRes.data?.data) saved = upRes.data.data;
+                await api.post('/finance/expenses', payload);
             }
 
             setIsFormOpen(false);
@@ -514,7 +462,7 @@ export default function Expenses() {
             .join('');
         printDocumentHTML(
             'Expense Report',
-            `<div class="header"><div><div class="brand">NEXORA CRM — Expense Report</div><div>Category Filter: ${activeTab.toUpperCase()}</div></div><div class="meta">Generated: ${new Date().toLocaleString()}<br/>Total: <strong>${formatINR(total)}</strong> • Paid: <strong>${formatINR(totalPaid)}</strong> • Balance: <strong>${formatINR(totalBalance)}</strong></div></div>
+            `<div class="header"><div><div class="brand">NEXORA BMS — Expense Report</div><div>Category Filter: ${activeTab.toUpperCase()}</div></div><div class="meta">Generated: ${new Date().toLocaleString()}<br/>Total: <strong>${formatINR(total)}</strong> • Paid: <strong>${formatINR(totalPaid)}</strong> • Balance: <strong>${formatINR(totalBalance)}</strong></div></div>
              <table><thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Employee</th><th>Date</th><th>Total Amount</th><th>Paid</th><th>Balance Amount</th><th>Payment</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
         );
     };
@@ -537,7 +485,7 @@ export default function Expenses() {
     return (
         <div className="space-y-6 animate-slide-up pb-12">
             {toast && (
-                <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-indigo-950/95 border border-indigo-500/40 text-indigo-100 text-xs font-semibold shadow-2xl">
+                <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold shadow-2xl">
                     {toast}
                 </div>
             )}
@@ -545,32 +493,28 @@ export default function Expenses() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                        <Receipt className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
+                        <Receipt className="w-5 h-5 text-[var(--text-primary)]" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Expenses & Reimbursements</h1>
-                        <p className="text-sm text-slate-400">
-                            AI receipt extraction, multi-stage approvals, project cost tracking & PDF/Excel exports
+                        <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Expenses & Reimbursements</h1>
+                        <p className="text-sm text-[var(--text-secondary)]">
+                            Expense tracking, multi-stage approvals, project cost tracking & PDF/Excel exports
                         </p>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center bg-[#0D1117] border border-white/10 rounded-xl p-1">
+                    <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1">
                         <button
                             onClick={() => setViewMode('list')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                                viewMode === 'list' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${ viewMode === 'list' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             Records
                         </button>
                         <button
                             onClick={() => setViewMode('analytics')}
-                            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                                viewMode === 'analytics' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold ${ viewMode === 'analytics' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             <BarChart3 className="w-3.5 h-3.5" /> Reports & Analytics
                         </button>
@@ -578,19 +522,19 @@ export default function Expenses() {
 
                     <button
                         onClick={handleExportCSV}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200 hover:border-white/20"
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-color)]"
                     >
                         <Download className="w-3.5 h-3.5 text-emerald-400" /> Excel/CSV
                     </button>
                     <button
                         onClick={handleExportPDF}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200 hover:border-white/20"
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-color)]"
                     >
-                        <Printer className="w-3.5 h-3.5 text-indigo-400" /> Export PDF
+                        <Printer className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Export PDF
                     </button>
                     <button
                         onClick={openCreateModal}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25"
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15"
                     >
                         <Plus className="w-4 h-4" /> Add Expense
                     </button>
@@ -599,60 +543,56 @@ export default function Expenses() {
 
             {/* Summary KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
-                    <div className="text-xs text-slate-400 flex items-center justify-between">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Total Amount</span>
-                        <DollarSign className="w-4 h-4 text-indigo-400" />
+                        <DollarSign className="w-4 h-4 text-[var(--color-primary)]" />
                     </div>
-                    <div className="text-2xl font-bold text-white mt-1">{formatINR(totalAmountSum)}</div>
-                    <div className="text-[11px] text-slate-500 mt-1">{filteredExpenses.length} expense record(s)</div>
+                    <div className="text-2xl font-bold text-[var(--text-primary)] mt-1">{formatINR(totalAmountSum)}</div>
+                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">{filteredExpenses.length} expense record(s)</div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
-                    <div className="text-xs text-slate-400 flex items-center justify-between">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Paid / Partially Paid</span>
                         <Wallet className="w-4 h-4 text-emerald-400" />
                     </div>
                     <div className="text-2xl font-bold text-emerald-400 mt-1">{formatINR(totalPaidSum)}</div>
-                    <div className="text-[11px] text-slate-400 mt-1">
+                    <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                         Fully Paid: {tabCounts.fully_paid} • Partial: {tabCounts.partially_paid}
                     </div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
-                    <div className="text-xs text-slate-400 flex items-center justify-between">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Balance Amount</span>
                         <Clock className="w-4 h-4 text-amber-400" />
                     </div>
                     <div className="text-2xl font-bold text-amber-400 mt-1">{formatINR(totalBalanceSum)}</div>
-                    <div className="text-[11px] text-slate-500 mt-1">Remaining payable balance</div>
+                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Remaining payable balance</div>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-4">
-                    <div className="text-xs text-slate-400 flex items-center justify-between">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Approvals Queue</span>
                         <CheckCircle2 className="w-4 h-4 text-sky-400" />
                     </div>
                     <div className="text-2xl font-bold text-sky-400 mt-1">{tabCounts.approved}</div>
-                    <div className="text-[11px] text-slate-400 mt-1">
+                    <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                         Approved • Pending: {tabCounts.pending}
                     </div>
                 </div>
             </div>
 
             {/* 7 Main Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] pb-3">
                 {tabsList.map((tab) => {
                     const active = activeTab === tab.id;
                     return (
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                                active
-                                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
-                                    : 'bg-[#0D1117] text-slate-400 border-white/5 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${ active ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                         >
                             <span>{tab.label}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-white/5 text-[11px]">{tab.count}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[11px]">{tab.count}</span>
                         </button>
                     );
                 })}
@@ -661,19 +601,19 @@ export default function Expenses() {
             {/* Search & Filters */}
             <div className="flex flex-col md:flex-row gap-3">
                 <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search by ID, title, vendor, employee or project..."
-                        className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                     />
                 </div>
                 <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200"
+                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                 >
                     <option value="All">Category: All</option>
                     {CATEGORIES.map((c) => (
@@ -685,7 +625,7 @@ export default function Expenses() {
                 <select
                     value={employeeFilter}
                     onChange={(e) => setEmployeeFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200"
+                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                 >
                     <option value="All">Employee: All</option>
                     {employees.map((emp) => (
@@ -697,7 +637,7 @@ export default function Expenses() {
                 <select
                     value={projectFilter}
                     onChange={(e) => setProjectFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200"
+                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                 >
                     <option value="All">Project: All</option>
                     {projects.map((p) => (
@@ -709,30 +649,26 @@ export default function Expenses() {
             </div>
 
             {loading ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">
                     Loading expenses...
                 </div>
             ) : viewMode === 'analytics' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-white">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                                 {reportPeriod === 'monthly' ? 'Monthly Expense Trend' : 'Yearly Expense Summary'}
                             </h3>
-                            <div className="flex bg-[#0D1117] rounded-lg p-0.5 border border-white/10">
+                            <div className="flex bg-[var(--bg-elevated)] rounded-lg p-0.5 border border-[var(--border-color)]">
                                 <button
                                     onClick={() => setReportPeriod('monthly')}
-                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                                        reportPeriod === 'monthly' ? 'bg-indigo-600 text-white' : 'text-slate-400'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${ reportPeriod === 'monthly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
                                 >
                                     Monthly
                                 </button>
                                 <button
                                     onClick={() => setReportPeriod('yearly')}
-                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                                        reportPeriod === 'yearly' ? 'bg-indigo-600 text-white' : 'text-slate-400'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${ reportPeriod === 'yearly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
                                 >
                                     Yearly
                                 </button>
@@ -743,15 +679,15 @@ export default function Expenses() {
                                 <BarChart data={periodAnalytics}>
                                     <XAxis dataKey="period" stroke="#94a3b8" fontSize={11} />
                                     <YAxis stroke="#94a3b8" fontSize={11} />
-                                    <Tooltip contentStyle={{ backgroundColor: '#0D1117', borderColor: '#334155', color: '#fff' }} />
-                                    <Bar dataKey="total" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                                    <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
+                                    <Bar dataKey="total" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
-                        <h3 className="text-sm font-semibold text-white">Category-wise Expense Breakdown</h3>
+                    <div className="crm-card p-5 space-y-4">
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Category-wise Expense Breakdown</h3>
                         <div className="h-64 flex items-center">
                             <ResponsiveContainer width="60%" height="100%">
                                 <PieChart>
@@ -760,17 +696,17 @@ export default function Expenses() {
                                             <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                                         ))}
                                     </Pie>
-                                    <Tooltip contentStyle={{ backgroundColor: '#0D1117', borderColor: '#334155', color: '#fff' }} />
+                                    <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="flex-1 space-y-1.5 text-xs">
                                 {categoryAnalytics.map((c, idx) => (
-                                    <div key={c.name} className="flex items-center justify-between text-slate-300">
+                                    <div key={c.name} className="flex items-center justify-between text-[var(--text-secondary)]">
                                         <span className="flex items-center gap-1.5">
                                             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
                                             {c.name}
                                         </span>
-                                        <span className="font-semibold text-white">{formatINR(c.value)}</span>
+                                        <span className="font-semibold text-[var(--text-primary)]">{formatINR(c.value)}</span>
                                     </div>
                                 ))}
                             </div>
@@ -778,11 +714,11 @@ export default function Expenses() {
                     </div>
                 </div>
             ) : (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] overflow-hidden">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-white/10 text-[11px] uppercase text-slate-400 bg-[#0D1117]">
+                                <tr className="border-b border-[var(--border-color)] text-[11px] uppercase text-[var(--text-secondary)] bg-[var(--bg-elevated)]">
                                     <th className="py-3.5 px-4">ID & Title</th>
                                     <th className="py-3.5 px-4">Category</th>
                                     <th className="py-3.5 px-4">Employee / Dept</th>
@@ -793,10 +729,10 @@ export default function Expenses() {
                                     <th className="py-3.5 px-4 text-right">Workflow Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5 text-xs">
+                            <tbody className="divide-y divide-[var(--border-color)] text-xs">
                                 {filteredExpenses.length === 0 ? (
                                     <tr>
-                                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                                        <td colSpan={8} className="py-12 text-center text-[var(--text-secondary)]">
                                             No expense claims found for this tab/filter.
                                         </td>
                                     </tr>
@@ -804,33 +740,33 @@ export default function Expenses() {
                                     filteredExpenses.map((exp) => {
                                         const { total, paid, balance, paymentStatus } = getExpenseAmounts(exp);
                                         return (
-                                        <tr key={exp.id} className="hover:bg-white/[0.02]">
+                                        <tr key={exp.id} className="hover:bg-[var(--bg-elevated)]/40">
                                             <td className="py-3.5 px-4">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-indigo-300">{exp.expenseCode}</span>
+                                                    <span className="font-mono text-[var(--color-primary)]">{exp.expenseCode}</span>
                                                     {exp.aiExtracted && (
-                                                        <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-semibold">
+                                                        <span className="px-1.5 py-0.5 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[10px] font-semibold">
                                                             AI Receipt
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-sm font-semibold text-white mt-0.5">{exp.title}</div>
+                                                <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">{exp.title}</div>
                                             </td>
-                                            <td className="py-3.5 px-4 text-slate-200">{exp.category}</td>
+                                            <td className="py-3.5 px-4 text-[var(--text-primary)]">{exp.category}</td>
                                             <td className="py-3.5 px-4">
-                                                <div className="text-white font-medium">{exp.employee}</div>
-                                                <div className="text-slate-400">{exp.department}</div>
+                                                <div className="text-[var(--text-primary)] font-medium">{exp.employee}</div>
+                                                <div className="text-[var(--text-secondary)]">{exp.department}</div>
                                             </td>
                                             <td className="py-3.5 px-4">
-                                                <div className="text-slate-200">{exp.vendorName}</div>
-                                                <div className="text-indigo-300">{exp.project || 'General'}</div>
+                                                <div className="text-[var(--text-primary)]">{exp.vendorName}</div>
+                                                <div className="text-[var(--color-primary)]">{exp.project || 'General'}</div>
                                             </td>
-                                            <td className="py-3.5 px-4 text-slate-300">
+                                            <td className="py-3.5 px-4 text-[var(--text-secondary)]">
                                                 <div>{exp.expenseDate}</div>
-                                                <div className="text-slate-400">{exp.paymentMethod}</div>
+                                                <div className="text-[var(--text-secondary)]">{exp.paymentMethod}</div>
                                             </td>
                                             <td className="py-3.5 px-4">
-                                                <div className="font-bold text-white">{formatINR(total)}</div>
+                                                <div className="font-bold text-[var(--text-primary)]">{formatINR(total)}</div>
                                                 <div className="text-[11px] text-emerald-400 mt-0.5">
                                                     Paid: {formatINR(paid)}
                                                 </div>
@@ -845,7 +781,7 @@ export default function Expenses() {
                                                 <span className={`px-2 py-0.5 rounded-md font-semibold border ${statusStyle(exp.status)}`}>
                                                     {exp.status}
                                                 </span>
-                                                <div className="text-[10px] text-slate-400 mt-1">
+                                                <div className="text-[10px] text-[var(--text-secondary)] mt-1">
                                                     Approver: {exp.approvalBy}
                                                 </div>
                                             </td>
@@ -856,7 +792,7 @@ export default function Expenses() {
                                                             href={resolveMediaUrl(exp.receipt.url)}
                                                             target="_blank"
                                                             rel="noreferrer"
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                                                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                                             title="View Receipt"
                                                         >
                                                             <FileText className="w-4 h-4" />
@@ -903,20 +839,20 @@ export default function Expenses() {
                                                                 setPartialPayTarget(exp);
                                                                 setPartialPayInput('');
                                                             }}
-                                                            className="px-2.5 py-1 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30 hover:bg-indigo-500/30"
+                                                            className="px-2.5 py-1 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold border border-[var(--color-primary)]/35 hover:bg-[var(--color-primary-soft)]"
                                                         >
                                                             Record Payment
                                                         </button>
                                                     )}
                                                     <button
                                                         onClick={() => openEditModal(exp)}
-                                                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300"
+                                                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)]"
                                                     >
                                                         <Edit3 className="w-4 h-4" />
                                                     </button>
                                                     <button
                                                         onClick={() => handleDelete(exp)}
-                                                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400"
+                                                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-400"
                                                     >
                                                         <Trash2 className="w-4 h-4" />
                                                     </button>
@@ -935,95 +871,51 @@ export default function Expenses() {
             {/* ADD / EDIT EXPENSE MODAL */}
             {isFormOpen && (
                 <ModalPortal>
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">
+                    <div {...backdropCloseProps(() => setIsFormOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]">
                                 {editingExpense ? 'Edit Expense' : 'Add Expense'}
                             </h2>
                             <button
                                 onClick={() => setIsFormOpen(false)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                             >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
                         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                            {/* AI Receipt Extraction Banner */}
-                            <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div className="flex items-start gap-2.5">
-                                    <Sparkles className="w-5 h-5 text-purple-300 shrink-0 mt-0.5" />
-                                    <div>
-                                        <div className="text-xs font-semibold text-white">AI Receipt Extractor</div>
-                                        <div className="text-[11px] text-slate-300">
-                                            Upload a bill/receipt image or PDF to auto-fill vendor, category, amount & date.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs text-white hover:bg-white/15"
-                                    >
-                                        <Upload className="w-3.5 h-3.5" /> Upload Receipt
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={extractingAI}
-                                        onClick={() => handleAIExtractReceipt()}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-xs font-semibold text-white hover:bg-purple-500"
-                                    >
-                                        <Sparkles className="w-3.5 h-3.5" />
-                                        {extractingAI ? 'Extracting...' : 'AI Extract'}
-                                    </button>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*,.pdf"
-                                        className="hidden"
-                                        onChange={(e) => {
-                                            const file = e.target.files?.[0];
-                                            if (file) {
-                                                setPendingFile(file);
-                                                handleAIExtractReceipt(file);
-                                            }
-                                        }}
-                                    />
-                                </div>
-                            </div>
-
-                            {(pendingFile || formReceipt) && (
+                            {formReceipt && (
                                 <div className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-lg">
-                                    Attached Receipt: {pendingFile ? pendingFile.name : formReceipt?.name}
+                                    Attached Receipt: {formReceipt.name}
                                 </div>
                             )}
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Expense ID</label>
-                                    <input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-sm font-mono text-indigo-300" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense ID</label>
+                                    <input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm font-mono text-[var(--color-primary)]" />
                                 </div>
                                 <div className="md:col-span-2">
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Expense Title *</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense Title *</label>
                                     <input
                                         required
                                         value={formTitle}
                                         onChange={(e) => setFormTitle(e.target.value)}
                                         placeholder="e.g. Client Site Visit Flight"
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Expense Category</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense Category</label>
                                     <select
                                         value={formCategory}
                                         onChange={(e) => setFormCategory(e.target.value as ExpenseCategory)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {CATEGORIES.map((c) => (
                                             <option key={c} value={c}>
@@ -1033,11 +925,11 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Employee</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Employee</label>
                                     <select
                                         value={formEmployee}
                                         onChange={(e) => setFormEmployee(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {employees.map((emp) => (
                                             <option key={emp} value={emp}>
@@ -1047,11 +939,11 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Department</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
                                     <select
                                         value={formDepartment}
                                         onChange={(e) => setFormDepartment(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {DEPARTMENTS.map((d) => (
                                             <option key={d} value={d}>
@@ -1064,11 +956,11 @@ export default function Expenses() {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Project</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project</label>
                                     <select
                                         value={formProject}
                                         onChange={(e) => setFormProject(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         <option value="">General / Overhead</option>
                                         {projects.map((p) => (
@@ -1079,16 +971,15 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Expense Date</label>
-                                    <input
-                                        type="date"
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense Date</label>
+                                    <DatePickerField
                                         value={formDate}
-                                        onChange={(e) => setFormDate(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        onChange={(val) => setFormDate(val)}
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Total Amount (INR) *</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Total Amount (INR) *</label>
                                     <input
                                         type="number"
                                         required
@@ -1103,15 +994,15 @@ export default function Expenses() {
                                                 setFormPaidAmount(String(totalNum));
                                             }
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                             </div>
 
                             {/* Payment Tracking: Payment Status, Partially Paid Amount, Balance Amount */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-white/10 bg-[#0D1117]/70 p-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Payment Status</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Status</label>
                                     <select
                                         value={formPaymentStatus}
                                         onChange={(e) => {
@@ -1128,7 +1019,7 @@ export default function Expenses() {
                                                 if (formStatus === 'Paid') setFormStatus('Approved');
                                             }
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {PAYMENT_STATUSES.map((ps) => (
                                             <option key={ps} value={ps}>
@@ -1138,7 +1029,7 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                                         {formPaymentStatus === 'Partially Paid' ? 'Partially Paid Amount (INR)' : 'Paid Amount (INR)'}
                                     </label>
                                     <input
@@ -1160,12 +1051,12 @@ export default function Expenses() {
                                             }
                                         }}
                                         placeholder="0.00"
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-emerald-300 disabled:opacity-60"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-emerald-300 disabled:opacity-60"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Balance Amount (INR)</label>
-                                    <div className="w-full px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-sm font-bold text-amber-300">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Balance Amount (INR)</label>
+                                    <div className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm font-bold text-amber-300">
                                         {formatINR(
                                             Math.max(
                                                 0,
@@ -1183,11 +1074,11 @@ export default function Expenses() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Payment Method</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Method</label>
                                     <select
                                         value={formPaymentMethod}
                                         onChange={(e) => setFormPaymentMethod(e.target.value as PaymentMethod)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {PAYMENT_METHODS.map((m) => (
                                             <option key={m} value={m}>
@@ -1197,20 +1088,20 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Vendor Name</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Vendor Name</label>
                                     <input
                                         value={formVendor}
                                         onChange={(e) => setFormVendor(e.target.value)}
                                         placeholder="Supplier / Merchant"
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Approval By</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Approval By</label>
                                     <select
                                         value={formApprovalBy}
                                         onChange={(e) => setFormApprovalBy(e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {employees.map((emp) => (
                                             <option key={emp} value={emp}>
@@ -1220,7 +1111,7 @@ export default function Expenses() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Status</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
                                     <select
                                         value={formStatus}
                                         onChange={(e) => {
@@ -1231,7 +1122,7 @@ export default function Expenses() {
                                                 setFormPaidAmount(formAmount || '0');
                                             }
                                         }}
-                                        className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {EXPENSE_STATUSES.map((s) => (
                                             <option key={s} value={s}>
@@ -1243,28 +1134,28 @@ export default function Expenses() {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description</label>
                                 <textarea
                                     rows={3}
                                     value={formDescription}
                                     onChange={(e) => setFormDescription(e.target.value)}
                                     placeholder="Expense justification and notes..."
-                                    className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                 />
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
+                            <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border-color)]">
                                 <button
                                     type="button"
                                     onClick={() => setIsFormOpen(false)}
-                                    className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300"
+                                    className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)]"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white"
+                                    className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold"
                                 >
                                     {saving ? 'Saving...' : editingExpense ? 'Update Expense' : 'Submit Expense'}
                                 </button>
@@ -1282,35 +1173,35 @@ export default function Expenses() {
                 const nextBalance = Math.max(0, Number((total - enteredPaid).toFixed(2)));
                 return (
                     <ModalPortal>
-                        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                            <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl p-6 space-y-4">
+                        <div {...backdropCloseProps(() => setPartialPayTarget(null))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                            <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-6 space-y-4">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-base font-bold text-white m-0">Record Expense Payment</h3>
+                                    <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Record Expense Payment</h3>
                                     <button
                                         type="button"
                                         onClick={() => setPartialPayTarget(null)}
-                                        className="p-1 rounded-lg text-slate-400 hover:text-white bg-transparent border-none cursor-pointer"
+                                        className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent border-none cursor-pointer"
                                     >
                                         <X className="w-4 h-4" />
                                     </button>
                                 </div>
-                                <div className="text-xs text-slate-400">
-                                    {partialPayTarget.expenseCode} • <span className="text-white font-semibold">{partialPayTarget.title}</span>
+                                <div className="text-xs text-[var(--text-secondary)]">
+                                    {partialPayTarget.expenseCode} • <span className="text-[var(--text-primary)] font-semibold">{partialPayTarget.title}</span>
                                 </div>
                                 <form onSubmit={handleRecordPartialPayment} className="space-y-4">
                                     <div className="grid grid-cols-2 gap-3 text-xs">
-                                        <div className="rounded-xl bg-[#0D1117] border border-white/10 p-3">
-                                            <div className="text-slate-400">Total Amount</div>
-                                            <div className="text-sm font-bold text-white mt-0.5">{formatINR(total)}</div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3">
+                                            <div className="text-[var(--text-secondary)]">Total Amount</div>
+                                            <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">{formatINR(total)}</div>
                                         </div>
-                                        <div className="rounded-xl bg-[#0D1117] border border-white/10 p-3">
-                                            <div className="text-slate-400">Balance Amount</div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3">
+                                            <div className="text-[var(--text-secondary)]">Balance Amount</div>
                                             <div className="text-sm font-bold text-amber-300 mt-0.5">{formatINR(nextBalance)}</div>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="flex items-center justify-between mb-1">
-                                            <label className="block text-xs font-semibold text-slate-300">Paid Amount (INR) *</label>
+                                            <label className="block text-xs font-semibold text-[var(--text-secondary)]">Paid Amount (INR) *</label>
                                             <button
                                                 type="button"
                                                 onClick={() => setPartialPayInput(String(total))}
@@ -1328,24 +1219,20 @@ export default function Expenses() {
                                             value={partialPayInput}
                                             onChange={(e) => setPartialPayInput(e.target.value)}
                                             placeholder="Enter partial or full amount..."
-                                            className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-emerald-300"
+                                            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-emerald-300"
                                         />
                                     </div>
                                     <div className="flex justify-end gap-2 pt-2">
                                         <button
                                             type="button"
                                             onClick={() => setPartialPayTarget(null)}
-                                            className="px-4 py-2 rounded-xl bg-white/5 text-xs text-slate-300 border-none cursor-pointer"
+                                            className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] border-none cursor-pointer"
                                         >
                                             Cancel
                                         </button>
                                         <button
                                             type="submit"
-                                            className={`px-4 py-2 rounded-xl text-xs font-bold border-none cursor-pointer ${
-                                                enteredPaid >= total && total > 0
-                                                    ? 'bg-emerald-500 text-slate-950'
-                                                    : 'bg-amber-500 text-slate-950'
-                                            }`}
+                                            className={`px-4 py-2 rounded-xl text-xs font-bold border-none cursor-pointer ${ enteredPaid >= total && total > 0 ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500 text-slate-950' }`}
                                         >
                                             {enteredPaid >= total && total > 0 ? 'Save as Fully Paid' : 'Save as Partially Paid'}
                                         </button>

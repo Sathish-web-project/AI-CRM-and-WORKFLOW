@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { backdropCloseProps } from '../components/ModalPortal'
 
 type NodeType = 'trigger' | 'condition' | 'action' | 'delay' | 'email' | 'webhook'
 
@@ -27,14 +28,14 @@ const defaultNodes: WorkflowNode[] = [
 const nodeConfig: Record<NodeType, { color: string; bg: string; icon: string }> = {
   trigger: { color: '#22C55E', bg: 'var(--hover-bg)', icon: '⚡' },
   condition: { color: '#F59E0B', bg: 'var(--hover-bg)', icon: '◇' },
-  action: { color: '#4F46E5', bg: 'var(--hover-bg)', icon: '▶' },
+  action: { color: 'var(--color-primary)', bg: 'var(--hover-bg)', icon: '▶' },
   delay: { color: 'var(--text-secondary)', bg: 'var(--bg-main)', icon: '⏱' },
   email: { color: '#06B6D4', bg: 'var(--hover-bg)', icon: '✉' },
-  webhook: { color: '#7C3AED', bg: 'var(--hover-bg)', icon: '🔗' },
+  webhook: { color: 'var(--color-secondary)', bg: 'var(--hover-bg)', icon: '🔗' },
 }
 
 const initialWorkflows = [
-  { name: 'Main CRM Workflow', status: 'Active', runs: 1045, success: 98, description: 'End-to-End AI CRM Lead to Project Lifecycle' },
+  { name: 'Main BMS Workflow', status: 'Active', runs: 1045, success: 98, description: 'End-to-End AI BMS Lead to Project Lifecycle' },
   { name: 'Lead Nurture', status: 'Active', runs: 284, success: 97, description: 'Auto-onboard new leads with emails and assignment' },
   { name: 'Deal Stale Alert', status: 'Active', runs: 67, success: 99, description: 'Alert if deal inactive for 7+ days' },
   { name: 'Meeting Reminder', status: 'Paused', runs: 0, success: 98, description: 'Send reminder 24h and 1h before meetings' },
@@ -117,7 +118,7 @@ export default function WorkflowAutomation() {
             padding: '9px 14px',
             borderRadius: 10,
             border: 'none',
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
+            background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
             color: 'var(--bg-card)',
             fontSize: 13,
             fontWeight: 600,
@@ -143,7 +144,7 @@ export default function WorkflowAutomation() {
               style={{
                 padding: '12px 14px',
                 borderRadius: 12,
-                border: `1px solid ${activeWorkflow === i ? '#4F46E5' : 'var(--border-color)'}`,
+                border: `1px solid ${activeWorkflow === i ? 'var(--color-primary)' : 'var(--border-color)'}`,
                 background: activeWorkflow === i ? 'var(--hover-bg)' : 'var(--bg-card)',
                 cursor: 'pointer',
                 transition: 'all 0.15s',
@@ -357,7 +358,7 @@ export default function WorkflowAutomation() {
       </div>
     </div>
       {isCreating && (
-        <div style={{
+        <div {...backdropCloseProps(() => setIsCreating(false))} style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           background: 'rgba(0,0,0,0.5)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)'
@@ -408,7 +409,7 @@ export default function WorkflowAutomation() {
                 onClick={handleCreateWorkflow}
                 style={{
                   padding: '8px 16px', borderRadius: 8, border: 'none',
-                  background: 'linear-gradient(135deg, #4F46E5, #7C3AED)', color: 'var(--bg-card)', cursor: 'pointer', fontWeight: 600
+                  background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))', color: 'var(--bg-card)', cursor: 'pointer', fontWeight: 600
                 }}
               >
                 Create

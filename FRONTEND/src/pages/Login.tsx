@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Mail, Lock, Eye, EyeOff, Sun, Moon, ArrowRight, User, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
+import LegalDocumentModal, { LegalDocType } from '../components/LegalDocumentModal';
 
 interface LoginProps {
   onLogin: () => void;
@@ -12,8 +14,17 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
+  const [companyBranding] = useState<{ companyName: string; logoUrl: string | null }>(() => {
+    try {
+      const raw = localStorage.getItem('nexora_company_branding');
+      if (raw) return JSON.parse(raw);
+    } catch { /* ignore */ }
+    return { companyName: 'SR WEBWORKS', logoUrl: null };
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,391 +95,253 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
     }
   };
 
-  const bgStyle = {
-    background: darkMode 
-      ? 'radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.15), transparent 25%), radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.15), transparent 25%), #0F172A'
-      : 'radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.08), transparent 25%), var(--border-color)',
-    backgroundImage: darkMode
-      ? `radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.15), transparent 25%), radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.15), transparent 25%), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px), #0F172A`
-      : `radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.08), transparent 25%), linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px), var(--border-color)`,
-    backgroundSize: '100% 100%, 100% 100%, 40px 40px, 40px 40px',
-  };
-
   return (
     <div
+      className={`min-h-screen w-full relative flex items-center justify-center p-4 sm:p-6 overflow-hidden fade-in bg-[var(--bg-main)] text-[var(--text-primary)] ${darkMode ? 'dark' : ''}`}
       style={{
-        ...bgStyle,
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px',
-        color: 'var(--text-primary)',
-        fontFamily: "'Inter', sans-serif",
-        position: 'relative',
-        overflow: 'hidden',
+        backgroundImage: darkMode
+          ? 'radial-gradient(circle at 15% 20%, rgba(85, 181, 141, 0.14), transparent 38%), radial-gradient(circle at 85% 80%, rgba(214, 180, 111, 0.1), transparent 40%), linear-gradient(rgba(185, 200, 191, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(185, 200, 191, 0.04) 1px, transparent 1px)'
+          : 'radial-gradient(circle at 15% 20%, rgba(23, 76, 60, 0.08), transparent 42%), radial-gradient(circle at 85% 80%, rgba(214, 168, 95, 0.13), transparent 42%), linear-gradient(rgba(23, 76, 60, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(23, 76, 60, 0.035) 1px, transparent 1px)',
+        backgroundSize: '100% 100%, 100% 100%, 44px 44px, 44px 44px'
       }}
-      className={`fade-in ${darkMode ? 'dark' : ''}`}
     >
-      {/* Floating Elements */}
-      <div 
-        style={{
-          position: 'absolute',
-          top: '20%',
-          left: '10%',
-          width: '300px',
-          height: '300px',
-          background: 'linear-gradient(135deg, #4F46E5, #6366F1)',
-          borderRadius: '50%',
-          filter: 'blur(100px)',
-          opacity: darkMode ? 0.3 : 0.15,
-          zIndex: 0,
-          animation: 'pulse-glow 10s ease-in-out infinite alternate'
-        }}
-      />
-      <div 
-        style={{
-          position: 'absolute',
-          bottom: '10%',
-          right: '15%',
-          width: '250px',
-          height: '250px',
-          background: 'linear-gradient(135deg, #06B6D4, #4F46E5)',
-          borderRadius: '50%',
-          filter: 'blur(100px)',
-          opacity: darkMode ? 0.2 : 0.1,
-          zIndex: 0,
-          animation: 'pulse-glow 8s ease-in-out infinite alternate-reverse'
-        }}
-      />
-
       {/* Theme Toggle */}
       <button
+        type="button"
         onClick={onToggleDark}
-        style={{
-          position: 'absolute',
-          top: '24px',
-          right: '24px',
-          background: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
-          border: 'none',
-          borderRadius: '50%',
-          width: '40px',
-          height: '40px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          color: 'var(--text-primary)',
-          zIndex: 10,
-          backdropFilter: 'blur(8px)',
-        }}
+        aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        className="fixed top-5 right-5 z-20 inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)] text-xs font-semibold shadow-[var(--shadow-sm)] hover:border-[var(--color-primary)] transition-all cursor-pointer"
       >
-        {darkMode ? (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-        ) : (
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-        )}
+        {darkMode ? <Sun className="w-4 h-4 text-[var(--color-highlight)]" /> : <Moon className="w-4 h-4 text-[var(--color-primary)]" />}
+        <span className="hidden sm:inline">{darkMode ? 'Light' : 'Dark'}</span>
       </button>
 
-      <div 
-        className="glass-card card-hover"
-        style={{
-          width: '100%',
-          maxWidth: '480px',
-          padding: '48px',
-          borderRadius: '20px',
-          boxShadow: darkMode 
-            ? '0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
-            : '0 25px 50px -12px rgba(79, 70, 229, 0.1)',
-          zIndex: 1,
-          position: 'relative',
-        }}
-      >
-        {/* Logo area */}
-        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <div style={{ 
-            display: 'inline-flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            width: '48px', 
-            height: '48px', 
-            borderRadius: '12px',
-            background: 'linear-gradient(135deg, #4F46E5, #06B6D4)',
-            marginBottom: '16px'
-          }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--bg-card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-            </svg>
+      {/* Main Enterprise Auth Card */}
+      <div className="relative z-10 w-full max-w-[980px] grid grid-cols-1 lg:grid-cols-12 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-[var(--shadow-lg)] overflow-hidden">
+        {/* Left Brand Showcase */}
+        <div
+          className="hidden lg:flex lg:col-span-5 flex-col justify-between p-9 relative overflow-hidden"
+          style={{
+            background: darkMode
+              ? 'linear-gradient(155deg, #1E2B24 0%, #171F1B 65%, #23332B 100%)'
+              : 'linear-gradient(155deg, #174C3C 0%, #113A2E 68%, #1F614D 100%)',
+            color: '#F4F1E9'
+          }}
+        >
+          <div className="absolute -right-14 -top-14 w-52 h-52 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, #D6A85F 0%, transparent 70%)' }} />
+          <div className="absolute -left-12 -bottom-12 w-56 h-56 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, #55B58D 0%, transparent 70%)' }} />
+
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-xs font-semibold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5 text-[#D6B46F]" />
+              <span>SR WEBWORKS • ENTERPRISE BMS</span>
+            </div>
+
+            <h2 className="mt-7 text-3xl font-extrabold leading-tight tracking-tight text-white">
+              Orchestrate clients, revenue, &amp; delivery in one refined workspace.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              Unified BMS pipelines, AI document insights, client onboarding, financial tracking, and team accountability built for high-growth teams.
+            </p>
           </div>
-          <h1 style={{ 
-            fontSize: '28px', 
-            fontWeight: 700, 
-            margin: '0 0 8px 0',
-            letterSpacing: '-0.02em'
-          }}>{mode === 'login' ? 'Welcome Back' : 'Create Account'}</h1>
-          <p style={{ 
-            color: 'var(--text-secondary)', 
-            fontSize: '15px',
-            margin: 0
-          }}>{mode === 'login' ? 'Sign in to access your AI CRM Dashboard.' : 'Register your credentials to access the AI CRM Dashboard.'}</p>
+
+          <div className="relative z-10 space-y-3 pt-8 border-t border-white/15">
+            <div className="flex items-center gap-3 text-xs text-white/90">
+              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-[#83C9A7]" />
+              </div>
+              <div>
+                <div className="font-semibold">Role-Based Access &amp; Audit Trails</div>
+                <div className="text-white/65">Granular permissions across Admin, Manager &amp; Staff</div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-white/60 pt-2">
+              <span>BMS - SR WEBWORKS</span>
+              <span className="text-[#D6B46F] font-semibold">v2.0 SaaS Edition</span>
+            </div>
+          </div>
         </div>
 
-        {errorMsg && (
-          <div style={{ background: darkMode ? 'rgba(239, 68, 68, 0.1)' : '#FEE2E2', color: '#EF4444', padding: '12px 16px', borderRadius: '12px', marginBottom: '20px', fontSize: '14px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            {errorMsg}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {mode === 'register' && (
+        {/* Right Sign In Form */}
+        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-[var(--bg-card)]">
+          <div className="flex items-center gap-3 mb-7">
+            <div className={`w-11 h-11 rounded-2xl ${companyBranding.logoUrl ? 'bg-[var(--bg-elevated)] border border-[var(--border-color)]' : 'bg-gradient-premium'} flex items-center justify-center shadow-[var(--shadow-sm)] shrink-0 overflow-hidden`}>
+              {companyBranding.logoUrl ? (
+                <img src={companyBranding.logoUrl} alt={companyBranding.companyName} className="w-full h-full object-cover" />
+              ) : (
+                <Sparkles className="w-5 h-5" />
+              )}
+            </div>
             <div>
-              <label style={{ 
-                display: 'block', 
-                fontSize: '14px', 
-                fontWeight: 500, 
-                marginBottom: '8px',
-                color: 'var(--text-primary)'
-              }}>Full Name</label>
-              <input 
-                type="text" 
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Enter your full name"
-                required
-                style={{
-                  width: '100%',
-                  height: '52px',
-                  padding: '0 16px',
-                  borderRadius: '14px',
-                  border: `1px solid ${darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                  background: darkMode ? 'rgba(15,23,42,0.5)' : 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                  fontSize: '15px',
-                  outline: 'none',
-                  transition: 'all 0.2s ease',
-                }}
-              />
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--color-highlight)]">
+                {companyBranding.companyName || 'SR WEBWORKS'}
+              </div>
+              <h1 className="text-2xl sm:text-[26px] font-extrabold text-[var(--text-primary)] tracking-tight m-0">
+                {mode === 'login' ? 'Welcome Back' : 'Create Workspace Account'}
+              </h1>
+            </div>
+          </div>
+
+          <p className="text-sm text-[var(--text-secondary)] mb-6 -mt-4">
+            {mode === 'login'
+              ? 'Sign in to access your enterprise BMS dashboard and workflows.'
+              : 'Register your credentials to join the SR WEBWORKS BMS workspace.'}
+          </p>
+
+          {errorMsg && (
+            <div
+              className="mb-5 px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-2.5"
+              style={{
+                background: 'rgba(217, 87, 87, 0.1)',
+                borderColor: 'rgba(217, 87, 87, 0.32)',
+                color: 'var(--color-danger)'
+              }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
           )}
-          {/* Email Input */}
-          <div>
-            <label style={{ 
-              display: 'block', 
-              fontSize: '14px', 
-              fontWeight: 500, 
-              marginBottom: '8px',
-              color: 'var(--text-primary)'
-            }}>Email Address</label>
-            <div style={{ position: 'relative' }}>
-              <div style={{ position: 'absolute', top: '50%', left: '16px', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', display: 'flex' }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                  Full Name <span className="text-[var(--color-danger)]">*</span>
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    required
+                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
+                  />
+                </div>
               </div>
-              <input 
-                type="email" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter the email"
-                required
-                style={{
-                  width: '100%',
-                  height: '52px',
-                  padding: '0 16px 0 48px',
-                  borderRadius: '14px',
-                  border: `1px solid ${darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                  background: darkMode ? 'rgba(15,23,42,0.5)' : 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                  fontSize: '15px',
-                  outline: 'none',
-                  transition: 'all 0.2s ease',
-                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
-                }}
-                onFocus={(e) => {
-                  e.target.style.borderColor = '#4F46E5';
-                  e.target.style.boxShadow = '0 0 0 3px rgba(79, 70, 229, 0.2)';
-                }}
-                onBlur={(e) => {
-                  e.target.style.borderColor = darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
-                  e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.02)';
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Password Input */}
-          <div>
-            <label style={{ 
-              display: 'block', 
-              fontSize: '14px', 
-              fontWeight: 500, 
-              marginBottom: '8px',
-              color: 'var(--text-primary)'
-            }}>Password</label>
-            <div style={{ position: 'relative' }}>
-              <div style={{ position: 'absolute', top: '50%', left: '16px', transform: 'translateY(-50%)', color: 'var(--text-tertiary)', display: 'flex' }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-              </div>
-              <input 
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter the password"
-                required
-                style={{
-                  width: '100%',
-                  height: '52px',
-                  padding: '0 48px',
-                  borderRadius: '14px',
-                  border: `1px solid ${darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
-                  background: darkMode ? 'rgba(15,23,42,0.5)' : 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                  fontSize: '15px',
-                  outline: 'none',
-                  transition: 'all 0.2s ease',
-                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
-                }}
-                onFocus={(e) => {
-                  e.target.style.borderColor = '#4F46E5';
-                  e.target.style.boxShadow = '0 0 0 3px rgba(79, 70, 229, 0.2)';
-                }}
-                onBlur={(e) => {
-                  e.target.style.borderColor = darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
-                  e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.02)';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{ 
-                  position: 'absolute', 
-                  top: '50%', 
-                  right: '16px', 
-                  transform: 'translateY(-50%)', 
-                  color: 'var(--text-tertiary)', 
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  padding: 0
-                }}
-              >
-                {showPassword ? (
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                ) : (
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '-4px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" style={{ 
-                width: '16px', 
-                height: '16px', 
-                accentColor: '#4F46E5',
-                cursor: 'pointer'
-              }} />
-              <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Remember me</span>
-            </label>
-            <a href="#" style={{ 
-              fontSize: '14px', 
-              color: '#4F46E5', 
-              textDecoration: 'none',
-              fontWeight: 500
-            }}>Forgot Password?</a>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            style={{
-              width: '100%',
-              height: '52px',
-              background: 'linear-gradient(135deg, #4F46E5, #6366F1)',
-              color: 'var(--bg-card)',
-              border: 'none',
-              borderRadius: '14px',
-              fontSize: '16px',
-              fontWeight: 600,
-              cursor: isLoading ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 14px rgba(79, 70, 229, 0.4)',
-              transition: 'all 0.2s ease',
-              marginTop: '8px',
-              position: 'relative',
-              overflow: 'hidden'
-            }}
-            onMouseOver={(e) => {
-              if(!isLoading) e.currentTarget.style.transform = 'translateY(-1px)';
-              if(!isLoading) e.currentTarget.style.boxShadow = '0 6px 20px rgba(79, 70, 229, 0.5)';
-            }}
-            onMouseOut={(e) => {
-              if(!isLoading) e.currentTarget.style.transform = 'translateY(0)';
-              if(!isLoading) e.currentTarget.style.boxShadow = '0 4px 14px rgba(79, 70, 229, 0.4)';
-            }}
-            onMouseDown={(e) => {
-              if(!isLoading) e.currentTarget.style.transform = 'translateY(1px)';
-            }}
-            onMouseUp={(e) => {
-              if(!isLoading) e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-          >
-            {isLoading ? (
-              <div style={{
-                width: '20px',
-                height: '20px',
-                border: '3px solid rgba(255,255,255,0.3)',
-                borderTopColor: 'var(--bg-card)',
-                borderRadius: '50%',
-                animation: 'spin 1s linear infinite'
-              }} />
-            ) : (
-              mode === 'login' ? 'Sign In' : 'Create Account'
             )}
-          </button>
-        </form>
 
-        <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: 'var(--text-secondary)' }}>
-          {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === 'login' ? 'register' : 'login');
-              setErrorMsg('');
-            }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#4F46E5',
-              fontWeight: 600,
-              cursor: 'pointer',
-              padding: 0,
-              fontSize: '14px',
-            }}
-          >
-            {mode === 'login' ? 'Register' : 'Sign In'}
-          </button>
-        </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Email Address <span className="text-[var(--color-danger)]">*</span>
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  required
+                  className="w-full h-12 pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
+                />
+              </div>
+            </div>
 
-        <div style={{ textAlign: 'center', marginTop: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', fontSize: '12px', color: darkMode ? 'var(--text-secondary)' : 'var(--text-tertiary)' }}>
-            <a href="#" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy Policy</a>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                Password <span className="text-[var(--color-danger)]">*</span>
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                  className="w-full h-12 pl-10 pr-11 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] bg-transparent border-none p-0 cursor-pointer flex items-center"
+                >
+                  {showPassword ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-xs sm:text-sm text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded cursor-pointer"
+                />
+                <span>Remember me</span>
+              </label>
+              <a
+                href="#forgot"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setErrorMsg('Contact your Workspace Administrator to reset your account password.');
+                }}
+                className="text-xs sm:text-sm font-semibold text-[var(--color-primary)] hover:underline no-underline"
+              >
+                Forgot Password?
+              </a>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="crm-btn-primary w-full h-12 flex items-center justify-center gap-2 text-sm sm:text-base mt-2 disabled:opacity-60"
+            >
+              {isLoading ? (
+                <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <span>{mode === 'login' ? 'Sign In to Workspace' : 'Create Account'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="text-center mt-6 text-xs sm:text-sm text-[var(--text-secondary)]">
+            {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === 'login' ? 'register' : 'login');
+                setErrorMsg('');
+              }}
+              className="bg-transparent border-none p-0 font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              {mode === 'login' ? 'Register' : 'Sign In'}
+            </button>
+          </div>
+
+          <div className="flex justify-center gap-4 mt-6 pt-5 border-t border-[var(--border-color)] text-[11px] text-[var(--text-tertiary)]">
+            <button
+              type="button"
+              onClick={() => setLegalDoc('privacy')}
+              className="bg-transparent border-none p-0 text-[11px] text-[var(--text-tertiary)] hover:text-[var(--color-primary)] hover:underline cursor-pointer transition-colors"
+            >
+              Privacy Policy
+            </button>
             <span>•</span>
-            <a href="#" style={{ color: 'inherit', textDecoration: 'none' }}>Terms & Conditions</a>
+            <button
+              type="button"
+              onClick={() => setLegalDoc('terms')}
+              className="bg-transparent border-none p-0 text-[11px] text-[var(--text-tertiary)] hover:text-[var(--color-primary)] hover:underline cursor-pointer transition-colors"
+            >
+              Terms &amp; Conditions
+            </button>
           </div>
         </div>
       </div>
 
-      <style>{`
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-      `}</style>
+      <LegalDocumentModal
+        docType={legalDoc}
+        companyName={companyBranding.companyName}
+        onClose={() => setLegalDoc(null)}
+        onSwitchDoc={setLegalDoc}
+      />
     </div>
   );
 }

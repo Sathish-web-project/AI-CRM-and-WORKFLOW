@@ -48,6 +48,17 @@ function resolveAssetUrl(url?: string | null): string | null {
   return url;
 }
 
+function broadcastCompanyBranding(config: Partial<CompanyConfig>) {
+  const branding = {
+    companyName: (config.companyName || 'SR WEBWORKS').trim() || 'SR WEBWORKS',
+    logoUrl: resolveAssetUrl(config.logoUrl)
+  };
+  try {
+    localStorage.setItem('nexora_company_branding', JSON.stringify(branding));
+  } catch { /* ignore */ }
+  window.dispatchEvent(new CustomEvent('company:updated', { detail: branding }));
+}
+
 export default function CompanySettingsTab() {
   const [savedConfig, setSavedConfig] = useState<CompanyConfig>(DEFAULT_COMPANY);
   const [form, setForm] = useState<CompanyConfig>(DEFAULT_COMPANY);
@@ -64,6 +75,7 @@ export default function CompanySettingsTab() {
           const loaded = { ...DEFAULT_COMPANY, ...res.data.data };
           setSavedConfig(loaded);
           setForm(loaded);
+          broadcastCompanyBranding(loaded);
         }
       })
       .catch(() => { /* fallback default */ })
@@ -101,6 +113,7 @@ export default function CompanySettingsTab() {
       setSavedConfig(updated);
       setForm(updated);
       setIsEditing(false);
+      broadcastCompanyBranding(updated);
       setBanner({ type: 'success', text: 'Company settings saved successfully.' });
       setTimeout(() => setBanner(null), 4000);
     } catch (err: any) {
@@ -117,7 +130,7 @@ export default function CompanySettingsTab() {
   };
 
   const inputCls =
-    'w-full px-3 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[13px] text-[var(--text-primary)] outline-none focus:border-[#4F46E5] disabled:opacity-75 disabled:cursor-not-allowed transition-colors';
+    'w-full px-3 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)] disabled:opacity-75 disabled:cursor-not-allowed transition-colors';
 
   if (loading) {
     return (
@@ -141,7 +154,7 @@ export default function CompanySettingsTab() {
               <button
                 type="button"
                 onClick={() => { setIsEditing(true); setBanner(null); }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#4F46E5] text-[#818CF8] text-xs font-semibold hover:bg-[#4F46E5]/10 cursor-pointer bg-transparent"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--color-primary)] text-[var(--color-primary)] text-xs font-semibold hover:bg-[var(--color-primary-soft)] cursor-pointer bg-transparent"
               >
                 <Edit3 className="w-3.5 h-3.5" /> Edit
               </button>
@@ -151,7 +164,7 @@ export default function CompanySettingsTab() {
                   type="button"
                   onClick={handleCancel}
                   disabled={saving}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border-color)] text-[var(--text-secondary)] text-xs font-semibold hover:bg-white/5 cursor-pointer bg-transparent"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[var(--border-color)] text-[var(--text-secondary)] text-xs font-semibold hover:bg-[var(--hover-bg)] cursor-pointer bg-transparent"
                 >
                   <X className="w-3.5 h-3.5" /> Cancel
                 </button>
@@ -159,7 +172,7 @@ export default function CompanySettingsTab() {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-semibold shadow-lg shadow-indigo-500/25 cursor-pointer border-none disabled:opacity-60"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold shadow-lg shadow-black/15 cursor-pointer border-none disabled:opacity-60"
                 >
                   <Check className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -169,22 +182,18 @@ export default function CompanySettingsTab() {
         </div>
 
         {banner && (
-          <div className={`mb-5 px-4 py-2.5 rounded-xl text-xs font-medium border ${
-            banner.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-          }`}>
+          <div className={`mb-5 px-4 py-2.5 rounded-xl text-xs font-medium border ${ banner.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300' }`}>
             {banner.text}
           </div>
         )}
 
         {/* Company Logo Upload */}
         <div className="flex items-center gap-5 pb-6 border-b border-[var(--border-color)]">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#4F46E5] to-[#7C3AED] flex items-center justify-center overflow-hidden shrink-0 border border-white/10">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center overflow-hidden shrink-0 border border-[var(--border-color)]">
             {form.logoUrl ? (
               <img src={resolveAssetUrl(form.logoUrl) || ''} alt="Company Logo" className="w-full h-full object-cover" />
             ) : (
-              <Building2 className="w-7 h-7 text-white" />
+              <Building2 className="w-7 h-7 text-[var(--text-primary)]" />
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -192,7 +201,7 @@ export default function CompanySettingsTab() {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#4F46E5] text-[#818CF8] text-xs font-semibold hover:bg-[#4F46E5]/10 cursor-pointer bg-transparent"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--color-primary)] text-[var(--color-primary)] text-xs font-semibold hover:bg-[var(--color-primary-soft)] cursor-pointer bg-transparent"
             >
               <Upload className="w-3.5 h-3.5" /> Upload Company Logo
             </button>
@@ -200,7 +209,7 @@ export default function CompanySettingsTab() {
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, logoUrl: null }))}
-                className="px-3 py-2 rounded-xl bg-white/5 text-xs text-rose-400 hover:bg-rose-500/10 border-none cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] text-xs text-rose-400 hover:bg-rose-500/10 border-none cursor-pointer"
               >
                 Remove
               </button>
@@ -212,7 +221,7 @@ export default function CompanySettingsTab() {
         {/* Company Information */}
         <div className="pt-6">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-4">
-            <Building2 className="w-3.5 h-3.5 text-[#818CF8]" /> Company Information
+            <Building2 className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Company Information
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -246,7 +255,7 @@ export default function CompanySettingsTab() {
       {/* Business Address */}
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-4">
-          <MapPin className="w-3.5 h-3.5 text-[#818CF8]" /> Business Address
+          <MapPin className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Business Address
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -275,7 +284,7 @@ export default function CompanySettingsTab() {
       {/* Regional Preferences */}
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-4">
-          <Globe className="w-3.5 h-3.5 text-[#818CF8]" /> Regional Preferences
+          <Globe className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Regional Preferences
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>

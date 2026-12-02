@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import api from '../utils/api';
-import ModalPortal from '../components/ModalPortal';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
 
 interface ContactsProps {
   type?: 'contacts' | 'companies'
@@ -51,10 +51,10 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
           status: c.status || 'Active',
           scheduledDate: formattedDate,
           budget: c.budget || '',
-          source: c.source || 'CRM',
+          source: c.source || 'BMS',
           documentName: c.documentName || '',
           documentUrl: c.documentUrl ? (c.documentUrl.startsWith('http') ? c.documentUrl : `http://localhost:5001${c.documentUrl}`) : '',
-          color: '#4F46E5'
+          color: 'var(--color-primary)'
         };
       }));
     } catch (err) {
@@ -75,7 +75,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
         deals: 0,
         location: c.website || 'N/A',
         status: 'Customer',
-        color: '#7C3AED'
+        color: 'var(--color-secondary)'
       })));
     } catch (err) {
       console.error(err);
@@ -203,7 +203,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
                   color:
                     co.status === 'Customer' ? '#16A34A' :
                     co.status === 'Negotiation' ? '#0891B2' :
-                    co.status === 'Churned' ? '#DC2626' : '#4F46E5',
+                    co.status === 'Churned' ? '#DC2626' : 'var(--color-primary)',
                   flexShrink: 0,
                 }}
               >
@@ -258,7 +258,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
         <div className="flex items-center gap-3">
           <button 
             onClick={openAddModal}
-            className="bg-[#4F46E5] hover:bg-[#4338CA] text-white border-none rounded-xl px-4 h-[42px] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
+            className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] border-none rounded-xl px-4 h-[42px] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 5v14M5 12h14"/></svg>
             Add New Contact
@@ -276,10 +276,10 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
             placeholder="Search contacts by name, email, domain..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-[44px] pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-xs text-[var(--text-primary)] outline-none focus:border-[#4F46E5] transition-colors"
+            className="w-full h-[44px] pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)] transition-colors"
           />
         </div>
-        <button onClick={fetchContacts} className="h-[44px] w-full md:w-[130px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-[var(--hover-bg)] hover:text-white transition-all active:scale-95">
+        <button onClick={fetchContacts} className="h-[44px] w-full md:w-[130px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-[var(--hover-bg)] hover:text-[var(--text-primary)] transition-all active:scale-95">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
           Refresh
         </button>
@@ -290,7 +290,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
         <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
           <table className="w-full text-left border-collapse" style={{ borderSpacing: 0 }}>
             <thead>
-              <tr className="bg-[#4F46E5] text-white text-[11px] font-bold tracking-[0.03em] uppercase border-b border-[var(--border-color)]">
+              <tr className="bg-[var(--color-primary)] text-[var(--text-on-primary)] text-[11px] font-bold tracking-[0.03em] uppercase border-b border-[var(--border-color)]">
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">NAME</th>
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">EMAIL</th>
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">MOBILE</th>
@@ -330,7 +330,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
                       {c.scheduledDate || "-"}
                     </td>
                     <td className="px-3 py-3 align-middle text-center">
-                      <span className="inline-flex items-center justify-center min-w-[60px] h-[24px] px-2 rounded-md text-[11px] font-semibold bg-[var(--hover-bg)] text-[#818CF8]">
+                      <span className="inline-flex items-center justify-center min-w-[60px] h-[24px] px-2 rounded-md text-[11px] font-semibold bg-[var(--hover-bg)] text-[var(--color-primary)]">
                         {c.status}
                       </span>
                     </td>
@@ -342,7 +342,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
                             e.stopPropagation();
                             openEditModal(c);
                           }}
-                          className="border-none bg-[#4F46E5]/10 text-[#818CF8] font-semibold text-[11px] px-2.5 py-1 rounded cursor-pointer hover:bg-[#4F46E5]/20 transition-all"
+                          className="border-none bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold text-[11px] px-2.5 py-1 rounded cursor-pointer hover:bg-[var(--color-primary-soft)] transition-all"
                         >
                           Edit
                         </button>
@@ -367,7 +367,7 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
 
         {filteredContacts.length === 0 && (
           <div className="w-full py-12 px-6 flex flex-col items-center justify-center text-center">
-            <div className="w-12 h-12 rounded-xl bg-[#4F46E5]/10 flex items-center justify-center mb-3 shadow-[inset_0_0_0_2px_rgba(79,70,229,0.12)]">
+            <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-soft)] flex items-center justify-center mb-3 shadow-[inset_0_0_0_2px_rgba(79,70,229,0.12)]">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline>
               </svg>
@@ -385,22 +385,22 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
       {/* VIEW CONTACT DETAILS MODAL */}
       {selectedContact && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
+          <div {...backdropCloseProps(() => setSelectedContact(null))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold">
+                  <div className="w-9 h-9 rounded-full bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center text-sm font-bold">
                     {(selectedContact.name || 'C').charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-white m-0">{selectedContact.name}</h2>
-                    <p className="text-xs text-slate-400 m-0">{selectedContact.source || 'Contact Submission'} • {selectedContact.status}</p>
+                    <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">{selectedContact.name}</h2>
+                    <p className="text-xs text-[var(--text-secondary)] m-0">{selectedContact.source || 'Contact Submission'} • {selectedContact.status}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedContact(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 bg-transparent border-none cursor-pointer"
+                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)] bg-transparent border-none cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -408,58 +408,58 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
 
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Email</div>
-                    <div className="text-sm text-white font-medium break-all">{selectedContact.email || '-'}</div>
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">Email</div>
+                    <div className="text-sm text-[var(--text-primary)] font-medium break-all">{selectedContact.email || '-'}</div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Mobile</div>
-                    <div className="text-sm text-white font-medium">{selectedContact.phone || '-'}</div>
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">Mobile</div>
+                    <div className="text-sm text-[var(--text-primary)] font-medium">{selectedContact.phone || '-'}</div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Service / Domain</div>
-                    <div className="text-sm text-[#818CF8] font-semibold">{selectedContact.serviceDomain || '-'}</div>
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">Service / Domain</div>
+                    <div className="text-sm text-[var(--color-primary)] font-semibold">{selectedContact.serviceDomain || '-'}</div>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Scheduled Date</div>
-                    <div className="text-sm text-white font-medium">{selectedContact.scheduledDate || '-'}</div>
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">Scheduled Date</div>
+                    <div className="text-sm text-[var(--text-primary)] font-medium">{selectedContact.scheduledDate || '-'}</div>
                   </div>
                 </div>
 
                 {selectedContact.budget && (
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10">
-                    <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Budget</div>
-                    <div className="text-sm text-white font-semibold">{selectedContact.budget}</div>
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                    <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">Budget</div>
+                    <div className="text-sm text-[var(--text-primary)] font-semibold">{selectedContact.budget}</div>
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl bg-[#0D1117] border border-white/10">
-                  <div className="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Message / Lead Description</div>
-                  <div className="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">{selectedContact.message || '-'}</div>
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">Message / Lead Description</div>
+                  <div className="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">{selectedContact.message || '-'}</div>
                 </div>
 
                 {selectedContact.documentUrl && (
-                  <div className="p-3.5 rounded-xl bg-[#0D1117] border border-white/10 flex items-center justify-between gap-3">
+                  <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-[11px] uppercase tracking-wider text-slate-400">Requirement Document</div>
-                      <div className="text-xs text-white font-medium mt-0.5">{selectedContact.documentName || 'Attachment'}</div>
+                      <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">Requirement Document</div>
+                      <div className="text-xs text-[var(--text-primary)] font-medium mt-0.5">{selectedContact.documentName || 'Attachment'}</div>
                     </div>
                     <a
                       href={selectedContact.documentUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-[#4F46E5] text-white text-xs font-semibold no-underline"
+                      className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold no-underline"
                     >
                       Open Document
                     </a>
                   </div>
                 )}
 
-                <div className="flex justify-end pt-3 border-t border-white/10">
+                <div className="flex justify-end pt-3 border-t border-[var(--border-color)]">
                   <button
                     type="button"
                     onClick={() => setSelectedContact(null)}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border-none cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] text-xs font-semibold text-[var(--text-primary)] border-none cursor-pointer"
                   >
                     Close
                   </button>
@@ -472,17 +472,17 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
 
       {deleteConfirmContact && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl p-6 space-y-4">
-              <h3 className="text-base font-bold text-white m-0">Delete Contact?</h3>
-              <p className="text-xs text-slate-300 m-0 leading-relaxed">
+          <div {...backdropCloseProps(() => setDeleteConfirmContact(null))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-6 space-y-4">
+              <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Delete Contact?</h3>
+              <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
                 Are you sure you want to delete <strong>{deleteConfirmContact.name}</strong>? This action cannot be undone.
               </p>
               <div className="flex justify-end gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setDeleteConfirmContact(null)}
-                  className="px-4 py-2 rounded-xl bg-white/5 text-xs font-semibold text-slate-300 border-none cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-secondary)] border-none cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -501,38 +501,38 @@ export default function Contacts({ type = 'contacts' }: ContactsProps) {
 
       {showModal && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-            <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                <h2 className="text-lg font-bold text-white m-0">{editingContactId ? 'Edit Contact' : 'Add Contact'}</h2>
+          <div {...backdropCloseProps(() => { setShowModal(false); setEditingContactId(null); })} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">{editingContactId ? 'Edit Contact' : 'Add Contact'}</h2>
                 <button
                   type="button"
                   onClick={() => { setShowModal(false); setEditingContactId(null); }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 bg-transparent border-none cursor-pointer"
+                  className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)] bg-transparent border-none cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">NAME *</label>
-                  <input placeholder="Enter name" value={newContact.name} onChange={(e) => setNewContact({...newContact, name: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white outline-none focus:border-indigo-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">NAME *</label>
+                  <input placeholder="Enter name" value={newContact.name} onChange={(e) => setNewContact({...newContact, name: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">EMAIL *</label>
-                  <input placeholder="Enter email" value={newContact.email} onChange={(e) => setNewContact({...newContact, email: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white outline-none focus:border-indigo-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">EMAIL *</label>
+                  <input placeholder="Enter email" value={newContact.email} onChange={(e) => setNewContact({...newContact, email: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">PHONE NUMBER</label>
-                  <input placeholder="Enter phone" value={newContact.phone} onChange={(e) => setNewContact({...newContact, phone: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white outline-none focus:border-indigo-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">PHONE NUMBER</label>
+                  <input placeholder="Enter phone" value={newContact.phone} onChange={(e) => setNewContact({...newContact, phone: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">SERVICE / DOMAIN</label>
-                  <input placeholder="e.g. Healthcare Websites" value={newContact.title} onChange={(e) => setNewContact({...newContact, title: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white outline-none focus:border-indigo-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">SERVICE / DOMAIN</label>
+                  <input placeholder="e.g. Healthcare Websites" value={newContact.title} onChange={(e) => setNewContact({...newContact, title: e.target.value})} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
                 </div>
-                <div className="flex justify-end gap-3 pt-3 border-t border-white/10">
-                  <button type="button" onClick={() => { setShowModal(false); setEditingContactId(null); }} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300 border-none cursor-pointer">Cancel</button>
-                  <button type="button" onClick={handleSaveContact} className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white border-none cursor-pointer">{editingContactId ? 'Update Contact' : 'Save Contact'}</button>
+                <div className="flex justify-end gap-3 pt-3 border-t border-[var(--border-color)]">
+                  <button type="button" onClick={() => { setShowModal(false); setEditingContactId(null); }} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)] border-none cursor-pointer">Cancel</button>
+                  <button type="button" onClick={handleSaveContact} className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold border-none cursor-pointer">{editingContactId ? 'Update Contact' : 'Save Contact'}</button>
                 </div>
               </div>
             </div>

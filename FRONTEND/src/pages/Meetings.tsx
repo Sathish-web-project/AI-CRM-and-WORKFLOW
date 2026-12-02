@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
-import ModalPortal from '../components/ModalPortal'
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal'
+import DatePickerField from '../components/DatePickerField'
 import api from '../utils/api'
 import type { Page } from '../App'
 import { useUser } from '../UserContext'
@@ -199,18 +200,18 @@ function normalizeMeeting(raw: any): MeetingRecord {
 }
 
 const statusBadgeStyle: Record<MeetingStatus, { bg: string; color: string; border: string }> = {
-  Scheduled: { bg: 'rgba(79, 70, 229, 0.14)', color: '#818CF8', border: 'rgba(99, 102, 241, 0.3)' },
-  Rescheduled: { bg: 'rgba(245, 158, 11, 0.14)', color: '#FBBF24', border: 'rgba(245, 158, 11, 0.3)' },
-  Completed: { bg: 'rgba(34, 197, 94, 0.14)', color: '#4ADE80', border: 'rgba(34, 197, 94, 0.3)' },
-  Cancelled: { bg: 'rgba(239, 68, 68, 0.14)', color: '#F87171', border: 'rgba(239, 68, 68, 0.3)' },
+  Scheduled: { bg: 'rgba(38, 155, 118, 0.14)', color: 'var(--color-secondary)', border: 'rgba(38, 155, 118, 0.34)' },
+  Rescheduled: { bg: 'rgba(214, 154, 53, 0.14)', color: 'var(--color-warning)', border: 'rgba(214, 154, 53, 0.34)' },
+  Completed: { bg: 'rgba(37, 134, 93, 0.14)', color: 'var(--color-success)', border: 'rgba(37, 134, 93, 0.34)' },
+  Cancelled: { bg: 'rgba(217, 87, 87, 0.14)', color: 'var(--color-danger)', border: 'rgba(217, 87, 87, 0.34)' },
 }
 
 const typeBadgeColors: Record<MeetingType, string> = {
-  'Client Meeting': '#8B5CF6',
-  'Internal Meeting': '#06B6D4',
-  Demo: '#4F46E5',
-  'Follow-up': '#F59E0B',
-  Review: '#10B981',
+  'Client Meeting': 'var(--color-primary)',
+  'Internal Meeting': 'var(--color-info)',
+  Demo: 'var(--color-secondary)',
+  'Follow-up': 'var(--color-highlight)',
+  Review: 'var(--color-success)',
 }
 
 export default function Meetings({ onNavigate }: MeetingsProps) {
@@ -912,7 +913,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
         <div
           className="animate-slide-up"
           style={{
-            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(99, 102, 241, 0.14))',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--color-primary-soft))',
             border: '1px solid rgba(16, 185, 129, 0.35)',
             borderRadius: 14,
             padding: '14px 18px',
@@ -966,7 +967,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                   padding: '8px 12px',
                   borderRadius: 9,
                   border: '1px solid var(--border-color)',
-                  background: 'rgba(17, 22, 31, 0.7)',
+                  background: 'var(--bg-elevated)',
                   color: 'var(--text-primary)',
                   fontSize: 12,
                   fontWeight: 600,
@@ -999,7 +1000,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
         <div
           className="animate-slide-up"
           style={{
-            background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(6, 182, 212, 0.12))',
+            background: 'linear-gradient(135deg, var(--color-primary-soft), rgba(6, 182, 212, 0.12))',
             border: '1px solid rgba(139, 92, 246, 0.35)',
             borderRadius: 14,
             padding: '14px 18px',
@@ -1008,7 +1009,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: '#C4B5FD' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--color-primary)' }}>
             <Bell size={16} />
             Automatic Meeting Reminder{activeReminders.length > 1 ? 's' : ''} ({activeReminders.length})
           </div>
@@ -1023,7 +1024,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 flexWrap: 'wrap',
                 padding: '10px 14px',
                 borderRadius: 10,
-                background: 'rgba(17, 22, 31, 0.7)',
+                background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-color)',
               }}
             >
@@ -1044,7 +1045,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 8,
-                      background: '#4F46E5',
+                      background: 'var(--color-primary)',
                       color: '#fff',
                       fontSize: 12,
                       fontWeight: 600,
@@ -1144,7 +1145,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               padding: '10px 18px',
               borderRadius: 10,
               border: 'none',
-              background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
               color: '#fff',
               fontSize: 13.5,
               fontWeight: 600,
@@ -1152,7 +1153,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              boxShadow: '0 4px 16px rgba(99, 102, 241, 0.35)',
+              boxShadow: '0 4px 16px var(--color-primary)',
             }}
           >
             <Plus size={16} />
@@ -1177,15 +1178,15 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 textAlign: 'left',
                 padding: '14px 16px',
                 borderRadius: 14,
-                border: `1px solid ${isActive ? 'rgba(139, 92, 246, 0.6)' : 'var(--border-color)'}`,
-                background: isActive ? 'rgba(139, 92, 246, 0.12)' : 'var(--bg-card)',
+                border: `1px solid ${isActive ? 'var(--color-primary)' : 'var(--border-color)'}`,
+                background: isActive ? 'var(--color-primary-soft)' : 'var(--bg-card)',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 6,
               }}
             >
-              <div style={{ fontSize: 12, fontWeight: 600, color: isActive ? '#C4B5FD' : 'var(--text-secondary)' }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: isActive ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
                 {tab.label}
               </div>
               <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Manrope, sans-serif' }}>
@@ -1248,14 +1249,14 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
       ) : viewMode === 'list' ? (
         filteredMeetings.length === 0 ? (
           <div style={{ padding: 56, textAlign: 'center', background: 'var(--bg-card)', borderRadius: 16, border: '1px solid var(--border-color)' }}>
-            <CalendarIcon size={36} style={{ color: '#8B5CF6', margin: '0 auto 12px' }} />
+            <CalendarIcon size={36} style={{ color: 'var(--color-secondary)', margin: '0 auto 12px' }} />
             <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>No meetings found</div>
             <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginBottom: 20 }}>
               Schedule a meeting with clients, leads, or internal team members.
             </div>
             <button
               onClick={() => openAddModal()}
-              style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: '#4F46E5', color: '#fff', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}
+              style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: 'var(--color-primary)', color: '#fff', fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}
             >
               + Add Meeting
             </button>
@@ -1264,7 +1265,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
             {filteredMeetings.map((m) => {
               const st = statusBadgeStyle[m.status] || statusBadgeStyle.Scheduled
-              const typeColor = typeBadgeColors[m.meetingType] || '#4F46E5'
+              const typeColor = typeBadgeColors[m.meetingType] || 'var(--color-primary)'
               return (
                 <div
                   key={m.id}
@@ -1323,7 +1324,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                   {/* Date, Time, Mode */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-main)', border: '1px solid var(--border-color)', fontSize: 12.5, color: 'var(--text-secondary)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <CalendarIcon size={14} style={{ color: '#8B5CF6', flexShrink: 0 }} />
+                      <CalendarIcon size={14} style={{ color: 'var(--color-secondary)', flexShrink: 0 }} />
                       <span>{formatDateReadable(m.meetingDate)}</span>
                       <span>·</span>
                       <Clock size={14} style={{ color: '#06B6D4', flexShrink: 0 }} />
@@ -1376,7 +1377,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                     </button>
                     <button
                       onClick={() => handleSendInvitations(m)}
-                      style={{ flex: 1, padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(99,102,241,0.35)', background: 'rgba(99,102,241,0.12)', color: '#A5B4FC', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}
+                      style={{ flex: 1, padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(99,102,241,0.35)', background: 'rgba(99,102,241,0.12)', color: 'var(--color-primary)', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}
                     >
                       <Send size={12} /> Invite
                     </button>
@@ -1422,7 +1423,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                     padding: '6px 14px',
                     borderRadius: 7,
                     border: 'none',
-                    background: calendarMode === cm ? '#4F46E5' : 'transparent',
+                    background: calendarMode === cm ? 'var(--color-primary)' : 'transparent',
                     color: calendarMode === cm ? '#fff' : 'var(--text-secondary)',
                     fontSize: 12.5,
                     fontWeight: 600,
@@ -1457,8 +1458,8 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                         minHeight: 96,
                         padding: 8,
                         borderRadius: 10,
-                        background: isToday ? 'rgba(99, 102, 241, 0.1)' : 'var(--bg-main)',
-                        border: `1px solid ${isToday ? '#6366F1' : 'var(--border-color)'}`,
+                        background: isToday ? 'var(--color-primary-soft)' : 'var(--bg-main)',
+                        border: `1px solid ${isToday ? 'var(--color-primary)' : 'var(--border-color)'}`,
                         opacity: cell.inMonth ? 1 : 0.45,
                         cursor: 'pointer',
                         display: 'flex',
@@ -1466,7 +1467,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                         gap: 4,
                       }}
                     >
-                      <div style={{ fontSize: 12, fontWeight: 700, color: isToday ? '#818CF8' : 'var(--text-secondary)' }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: isToday ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
                         {cell.day}
                       </div>
                       {dayMeetings.slice(0, 3).map((m) => (
@@ -1515,14 +1516,14 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                       padding: 10,
                       borderRadius: 12,
                       background: 'var(--bg-main)',
-                      border: `1px solid ${isToday ? '#6366F1' : 'var(--border-color)'}`,
+                      border: `1px solid ${isToday ? 'var(--color-primary)' : 'var(--border-color)'}`,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 8,
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: 6 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: isToday ? '#818CF8' : 'var(--text-primary)' }}>{wd.label}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: isToday ? 'var(--color-primary)' : 'var(--text-primary)' }}>{wd.label}</span>
                       <button
                         onClick={() => openAddModal(wd.iso)}
                         style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 16 }}
@@ -1565,7 +1566,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               {filteredMeetings.filter((m) => m.meetingDate === cursorISO).length === 0 ? (
                 <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-secondary)', background: 'var(--bg-main)', borderRadius: 12 }}>
                   No meetings scheduled for {formatDateReadable(cursorISO)}.{' '}
-                  <button onClick={() => openAddModal(cursorISO)} style={{ background: 'none', border: 'none', color: '#818CF8', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}>
+                  <button onClick={() => openAddModal(cursorISO)} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}>
                     Schedule one
                   </button>
                 </div>
@@ -1589,7 +1590,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                        <div style={{ minWidth: 130, fontSize: 13, fontWeight: 700, color: '#818CF8', fontFamily: 'Manrope, sans-serif' }}>
+                        <div style={{ minWidth: 130, fontSize: 13, fontWeight: 700, color: 'var(--color-primary)', fontFamily: 'Manrope, sans-serif' }}>
                           {formatTime12h(m.startTime)} – {formatTime12h(m.endTime)}
                         </div>
                         <div>
@@ -1612,7 +1613,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
         /* Global Meeting History View */
         <div style={{ background: 'var(--bg-card)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 24 }}>
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <History size={18} style={{ color: '#8B5CF6' }} />
+            <History size={18} style={{ color: 'var(--color-secondary)' }} />
             Meeting History & Audit Trail
           </div>
           {globalHistory.length === 0 ? (
@@ -1642,7 +1643,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 >
                   <div>
                     <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {item.action} — <span style={{ color: '#A5B4FC' }}>{item.meetingTitle}</span>
+                      {item.action} — <span style={{ color: 'var(--color-primary)' }}>{item.meetingTitle}</span>
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>{item.details}</div>
                   </div>
@@ -1659,16 +1660,16 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
       {/* ADD / EDIT MEETING MODAL */}
       {showFormModal && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-              <h2 className="text-lg font-bold text-white m-0">
+          <div {...backdropCloseProps(() => setShowFormModal(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+              <h2 className="text-lg font-bold text-[var(--text-primary)] m-0">
                 {editingId ? 'Edit Meeting' : 'Add Meetings'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowFormModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)] bg-transparent border-none cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1742,7 +1743,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
                 <div>
                   <label style={labelStyle}>Meeting Date *</label>
-                  <input type="date" value={form.meetingDate} onChange={(e) => setForm({ ...form, meetingDate: e.target.value })} style={inputStyle} />
+                  <DatePickerField value={form.meetingDate} onChange={(val) => setForm({ ...form, meetingDate: val })} style={inputStyle} />
                 </div>
                 <div>
                   <label style={labelStyle}>Start Time *</label>
@@ -1823,7 +1824,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                   <button
                     type="button"
                     onClick={addParticipant}
-                    style={{ padding: '0 16px', borderRadius: 10, border: 'none', background: '#4F46E5', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                    style={{ padding: '0 16px', borderRadius: 10, border: 'none', background: 'var(--color-primary)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}
                   >
                     + Add
                   </button>
@@ -1842,8 +1843,8 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                           gap: 6,
                           padding: '4px 10px',
                           borderRadius: 999,
-                          background: 'rgba(99, 102, 241, 0.15)',
-                          color: '#C7D2FE',
+                          background: 'var(--color-primary-soft)',
+                          color: 'var(--color-primary)',
                           fontSize: 12,
                           fontWeight: 500,
                         }}
@@ -1852,7 +1853,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                         <button
                           type="button"
                           onClick={() => setForm({ ...form, participants: form.participants.filter((x) => x !== p) })}
-                          style={{ background: 'none', border: 'none', color: '#C7D2FE', cursor: 'pointer', padding: 0, display: 'flex' }}
+                          style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', padding: 0, display: 'flex' }}
                         >
                           <X size={12} />
                         </button>
@@ -1885,7 +1886,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 <button
                   type="submit"
                   disabled={saving}
-                  style={{ padding: '10px 22px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '10px 22px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
                 >
                   {saving ? 'Saving...' : editingId ? 'Update Meeting' : 'Save Meeting'}
                 </button>
@@ -1898,7 +1899,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
       {/* MEETING DETAIL MODAL */}
       {selectedMeeting && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div {...backdropCloseProps(() => setSelectedMeeting(null))} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="animate-slide-up" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 20, width: '100%', maxWidth: 880, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 60px rgba(0,0,0,0.45)' }}>
             {/* Header */}
             <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, position: 'sticky', top: 0, background: 'var(--bg-card)', zIndex: 5 }}>
@@ -1942,7 +1943,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                   <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginBottom: 4 }}>MODE & ACCESS</div>
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>{selectedMeeting.meetingMode}</div>
                   {selectedMeeting.meetingMode === 'Online' && selectedMeeting.meetingLink ? (
-                    <a href={selectedMeeting.meetingLink} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#818CF8', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <a href={selectedMeeting.meetingLink} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       Join Link <ExternalLink size={11} />
                     </a>
                   ) : (
@@ -1965,7 +1966,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button
                   onClick={() => handleSendInvitations(selectedMeeting)}
-                  style={{ padding: '9px 14px', borderRadius: 10, border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.14)', color: '#C7D2FE', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{ padding: '9px 14px', borderRadius: 10, border: '1px solid rgba(99,102,241,0.4)', background: 'rgba(99,102,241,0.14)', color: 'var(--color-primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <Send size={14} /> {selectedMeeting.invitationSent ? 'Resend Invitations' : 'Send Meeting Invitations'}
                 </button>
@@ -2029,7 +2030,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               {/* Notes & Outcomes */}
               <div style={{ padding: 18, borderRadius: 14, background: 'var(--bg-main)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <FileText size={15} style={{ color: '#8B5CF6' }} /> Meeting Notes & Outcomes
+                  <FileText size={15} style={{ color: 'var(--color-secondary)' }} /> Meeting Notes & Outcomes
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div>
@@ -2099,7 +2100,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
       {/* RESCHEDULE MODAL */}
       {rescheduleTarget && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div {...backdropCloseProps(() => setRescheduleTarget(null))} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="animate-slide-up" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: 440, padding: 24 }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
               Reschedule: {rescheduleTarget.title}
@@ -2107,7 +2108,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
             <form onSubmit={handleRescheduleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <label style={labelStyle}>New Date</label>
-                <input type="date" required value={rescheduleForm.date} onChange={(e) => setRescheduleForm({ ...rescheduleForm, date: e.target.value })} style={inputStyle} />
+                <DatePickerField required value={rescheduleForm.date} onChange={(val) => setRescheduleForm({ ...rescheduleForm, date: val })} style={inputStyle} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
@@ -2138,7 +2139,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
       {/* CONVERT TO FOLLOW-UP TASK MODAL */}
       {taskTarget && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div {...backdropCloseProps(() => setTaskTarget(null))} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', zIndex: 130, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div className="animate-slide-up" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: 460, padding: 24 }}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
               Convert Outcome to Follow-Up Task
@@ -2159,7 +2160,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
                 </div>
                 <div>
                   <label style={labelStyle}>Due Date</label>
-                  <input type="date" required value={taskForm.dueDate} onChange={(e) => setTaskForm({ ...taskForm, dueDate: e.target.value })} style={inputStyle} />
+                  <DatePickerField required value={taskForm.dueDate} onChange={(val) => setTaskForm({ ...taskForm, dueDate: val })} style={inputStyle} />
                 </div>
               </div>
               <div>
@@ -2172,7 +2173,7 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
                 {onNavigate ? (
-                  <button type="button" onClick={() => { setTaskTarget(null); onNavigate('tasks') }} style={{ background: 'none', border: 'none', color: '#818CF8', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => { setTaskTarget(null); onNavigate('tasks') }} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
                     Go to Tasks →
                   </button>
                 ) : <span />}

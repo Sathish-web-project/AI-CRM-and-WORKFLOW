@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import ModalPortal from '../components/ModalPortal';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import DatePickerField from '../components/DatePickerField';
 import {
     Users,
     Plus,
@@ -399,30 +400,30 @@ export default function TeamManagement() {
             <div className="space-y-6 animate-slide-up pb-12">
                 <button
                     onClick={() => setSelectedEmpId(null)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary)]"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" /> Back to Team Management
                 </button>
 
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                         {emp.photo ? (
-                            <img src={resolveMediaUrl(emp.photo)} alt={emp.fullName} className="w-16 h-16 rounded-2xl object-cover border border-white/10" />
+                            <img src={resolveMediaUrl(emp.photo)} alt={emp.fullName} className="w-16 h-16 rounded-2xl object-cover border border-[var(--border-color)]" />
                         ) : (
-                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold">
+                            <div className="w-16 h-16 rounded-2xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center text-xl font-bold">
                                 {emp.fullName.slice(0, 2).toUpperCase()}
                             </div>
                         )}
                         <div>
                             <div className="flex items-center gap-2.5">
-                                <span className="font-mono text-xs text-indigo-300">{emp.employeeCode}</span>
-                                <h1 className="text-xl font-bold text-white">{emp.fullName}</h1>
+                                <span className="font-mono text-xs text-[var(--color-primary)]">{emp.employeeCode}</span>
+                                <h1 className="text-xl font-bold text-[var(--text-primary)]">{emp.fullName}</h1>
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${statusStyle(emp.status)}`}>{emp.status}</span>
                             </div>
-                            <p className="text-sm text-slate-300 mt-1">
+                            <p className="text-sm text-[var(--text-secondary)] mt-1">
                                 {emp.designation} • {emp.department} ({emp.employmentType})
                             </p>
-                            <div className="flex flex-wrap gap-4 text-xs text-slate-400 mt-2">
+                            <div className="flex flex-wrap gap-4 text-xs text-[var(--text-secondary)] mt-2">
                                 <span className="flex items-center gap-1"><Mail className="w-3.5 h-3.5" /> {emp.email || '—'}</span>
                                 <span className="flex items-center gap-1"><Phone className="w-3.5 h-3.5" /> {emp.phone || '—'}</span>
                                 <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {emp.workLocation}</span>
@@ -431,23 +432,19 @@ export default function TeamManagement() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <button onClick={() => openEditModal(emp)} className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-white">
+                        <button onClick={() => openEditModal(emp)} className="px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]">
                             Edit Employee
                         </button>
                     </div>
                 </div>
 
                 {/* 9 Profile Tabs */}
-                <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+                <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
                     {profileTabs.map((t) => (
                         <button
                             key={t.id}
                             onClick={() => setProfileTab(t.id)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                                profileTab === t.id
-                                    ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
-                                    : 'bg-[#0D1117] text-slate-400 border-white/5 hover:text-white'
-                            }`}
+                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${ profileTab === t.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                         >
                             {t.label}
                         </button>
@@ -456,17 +453,17 @@ export default function TeamManagement() {
 
                 {profileTab === 'overview' && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="rounded-xl border border-white/10 bg-[#11161F] p-5 space-y-2 text-xs">
-                            <div className="text-slate-400">Reporting Manager</div>
-                            <div className="text-base font-bold text-white">{emp.reportingManager || 'Admin'}</div>
+                        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-2 text-xs">
+                            <div className="text-[var(--text-secondary)]">Reporting Manager</div>
+                            <div className="text-base font-bold text-[var(--text-primary)]">{emp.reportingManager || 'Admin'}</div>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-[#11161F] p-5 space-y-2 text-xs">
-                            <div className="text-slate-400">Performance Score</div>
+                        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-2 text-xs">
+                            <div className="text-[var(--text-secondary)]">Performance Score</div>
                             <div className="text-base font-bold text-emerald-400">{emp.performanceScore ?? 92}%</div>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-[#11161F] p-5 space-y-2 text-xs">
-                            <div className="text-slate-400">Compensation (RBAC Protected)</div>
-                            <div className="text-base font-bold text-white flex items-center gap-1.5">
+                        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-2 text-xs">
+                            <div className="text-[var(--text-secondary)]">Compensation (RBAC Protected)</div>
+                            <div className="text-base font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                                 {emp.salaryRestricted || !salaryVisible ? (
                                     <><Lock className="w-4 h-4 text-amber-400" /> Restricted</>
                                 ) : (
@@ -478,37 +475,37 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'personal' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div><span className="text-slate-400 block">Full Name</span><span className="text-white font-semibold">{emp.fullName}</span></div>
-                        <div><span className="text-slate-400 block">Email</span><span className="text-white">{emp.email || '—'}</span></div>
-                        <div><span className="text-slate-400 block">Phone Number</span><span className="text-white">{emp.phone || '—'}</span></div>
-                        <div><span className="text-slate-400 block">Gender</span><span className="text-white">{emp.gender || '—'}</span></div>
-                        <div><span className="text-slate-400 block">Date of Birth</span><span className="text-white">{emp.dob || '—'}</span></div>
-                        <div><span className="text-slate-400 block">Emergency Contact</span><span className="text-white">{emp.emergencyContact || '—'}</span></div>
-                        <div className="md:col-span-2"><span className="text-slate-400 block">Address</span><span className="text-white">{emp.address || '—'}</span></div>
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div><span className="text-[var(--text-secondary)] block">Full Name</span><span className="text-[var(--text-primary)] font-semibold">{emp.fullName}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Email</span><span className="text-[var(--text-primary)]">{emp.email || '—'}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Phone Number</span><span className="text-[var(--text-primary)]">{emp.phone || '—'}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Gender</span><span className="text-[var(--text-primary)]">{emp.gender || '—'}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Date of Birth</span><span className="text-[var(--text-primary)]">{emp.dob || '—'}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Emergency Contact</span><span className="text-[var(--text-primary)]">{emp.emergencyContact || '—'}</span></div>
+                        <div className="md:col-span-2"><span className="text-[var(--text-secondary)] block">Address</span><span className="text-[var(--text-primary)]">{emp.address || '—'}</span></div>
                     </div>
                 )}
 
                 {profileTab === 'work' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                        <div><span className="text-slate-400 block">Employee ID</span><span className="text-indigo-300 font-mono">{emp.employeeCode}</span></div>
-                        <div><span className="text-slate-400 block">Department</span><span className="text-white font-semibold">{emp.department}</span></div>
-                        <div><span className="text-slate-400 block">Designation</span><span className="text-white font-semibold">{emp.designation}</span></div>
-                        <div><span className="text-slate-400 block">Joining Date</span><span className="text-white">{emp.joiningDate || '—'}</span></div>
-                        <div><span className="text-slate-400 block">Employment Type</span><span className="text-white">{emp.employmentType}</span></div>
-                        <div><span className="text-slate-400 block">Work Location</span><span className="text-white">{emp.workLocation}</span></div>
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div><span className="text-[var(--text-secondary)] block">Employee ID</span><span className="text-[var(--color-primary)] font-mono">{emp.employeeCode}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Department</span><span className="text-[var(--text-primary)] font-semibold">{emp.department}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Designation</span><span className="text-[var(--text-primary)] font-semibold">{emp.designation}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Joining Date</span><span className="text-[var(--text-primary)]">{emp.joiningDate || '—'}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Employment Type</span><span className="text-[var(--text-primary)]">{emp.employmentType}</span></div>
+                        <div><span className="text-[var(--text-secondary)] block">Work Location</span><span className="text-[var(--text-primary)]">{emp.workLocation}</span></div>
                     </div>
                 )}
 
                 {profileTab === 'tasks' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-2.5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-2.5">
                         {empTasks.length === 0 ? (
-                            <p className="text-xs text-slate-400">No tasks assigned to {emp.fullName}.</p>
+                            <p className="text-xs text-[var(--text-secondary)]">No tasks assigned to {emp.fullName}.</p>
                         ) : (
                             empTasks.map((t) => (
-                                <div key={t.id} className="flex justify-between p-3 rounded-xl bg-[#0D1117] border border-white/10 text-xs">
-                                    <span className="text-white font-medium">{t.title}</span>
-                                    <span className="text-indigo-300">{t.status}</span>
+                                <div key={t.id} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs">
+                                    <span className="text-[var(--text-primary)] font-medium">{t.title}</span>
+                                    <span className="text-[var(--color-primary)]">{t.status}</span>
                                 </div>
                             ))
                         )}
@@ -516,13 +513,13 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'projects' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-2.5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-2.5">
                         {empProjects.length === 0 ? (
-                            <p className="text-xs text-slate-400">No projects assigned to {emp.fullName}.</p>
+                            <p className="text-xs text-[var(--text-secondary)]">No projects assigned to {emp.fullName}.</p>
                         ) : (
                             empProjects.map((p) => (
-                                <div key={p.id} className="flex justify-between p-3 rounded-xl bg-[#0D1117] border border-white/10 text-xs">
-                                    <span className="text-white font-medium">{p.name}</span>
+                                <div key={p.id} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs">
+                                    <span className="text-[var(--text-primary)] font-medium">{p.name}</span>
                                     <span className="text-emerald-400">{p.progress || 0}%</span>
                                 </div>
                             ))
@@ -531,22 +528,22 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'attendance' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
                         <div className="flex items-center gap-2">
-                            <select value={attStatus} onChange={(e) => setAttStatus(e.target.value as any)} className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white">
+                            <select value={attStatus} onChange={(e) => setAttStatus(e.target.value as any)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
                                 <option value="Present">Present</option>
                                 <option value="Remote">Remote</option>
                                 <option value="Half Day">Half Day</option>
                                 <option value="Absent">Absent</option>
                             </select>
-                            <button onClick={() => handleMarkAttendance(emp)} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">
+                            <button onClick={() => handleMarkAttendance(emp)} className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">
                                 Log Today's Attendance
                             </button>
                         </div>
                         <div className="space-y-2 text-xs">
                             {(emp.attendance || []).map((a) => (
-                                <div key={a.id} className="flex justify-between p-3 rounded-xl bg-[#0D1117] border border-white/10">
-                                    <span className="text-white">{a.date} ({a.checkIn} - {a.checkOut})</span>
+                                <div key={a.id} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                    <span className="text-[var(--text-primary)]">{a.date} ({a.checkIn} - {a.checkOut})</span>
                                     <span className="text-emerald-400 font-semibold">{a.status}</span>
                                 </div>
                             ))}
@@ -555,27 +552,27 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'leaves' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                            <select value={leaveType} onChange={(e) => setLeaveType(e.target.value)} className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white">
+                            <select value={leaveType} onChange={(e) => setLeaveType(e.target.value)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
                                 <option>Casual Leave</option>
                                 <option>Sick Leave</option>
                                 <option>Earned Leave</option>
                             </select>
-                            <input type="date" value={leaveFrom} onChange={(e) => setLeaveFrom(e.target.value)} className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
-                            <input type="date" value={leaveTo} onChange={(e) => setLeaveTo(e.target.value)} className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
+                            <DatePickerField value={leaveFrom} onChange={(val) => setLeaveFrom(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
+                            <DatePickerField value={leaveTo} onChange={(val) => setLeaveTo(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
                             <button onClick={() => handleAddLeave(emp)} className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">
                                 Record Leave
                             </button>
                         </div>
-                        <input value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Leave reason..." className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white" />
+                        <input value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Leave reason..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                         <div className="space-y-2 text-xs">
                             {(emp.leaves || []).map((l) => (
-                                <div key={l.id} className="flex justify-between p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                                <div key={l.id} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                                     <div>
-                                        <span className="text-white font-semibold">{l.type}</span>
-                                        <span className="text-slate-400 ml-2">{l.fromDate} → {l.toDate}</span>
-                                        <div className="text-slate-400 mt-0.5">{l.reason}</div>
+                                        <span className="text-[var(--text-primary)] font-semibold">{l.type}</span>
+                                        <span className="text-[var(--text-secondary)] ml-2">{l.fromDate} → {l.toDate}</span>
+                                        <div className="text-[var(--text-secondary)] mt-0.5">{l.reason}</div>
                                     </div>
                                     <span className="text-amber-300 font-semibold">{l.status}</span>
                                 </div>
@@ -585,18 +582,18 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'documents' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
                         <div className="flex justify-between items-center">
-                            <h3 className="text-sm font-semibold text-white">Employee Documents (IDs, Contracts, Certifications)</h3>
-                            <button onClick={() => docRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Employee Documents (IDs, Contracts, Certifications)</h3>
+                            <button onClick={() => docRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">
                                 <Upload className="w-3.5 h-3.5" /> Upload Documents
                             </button>
                             <input ref={docRef} type="file" multiple className="hidden" onChange={(e) => handleDocUpload(emp, e.target.files)} />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                             {(emp.documents || []).map((doc) => (
-                                <a key={doc.id} href={resolveMediaUrl(doc.url)} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 p-3 rounded-xl bg-[#0D1117] border border-white/10 hover:border-indigo-500/40 text-white">
-                                    <FileText className="w-4 h-4 text-indigo-400" />
+                                <a key={doc.id} href={resolveMediaUrl(doc.url)} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-[var(--color-primary)]/35 text-[var(--text-primary)]">
+                                    <FileText className="w-4 h-4 text-[var(--color-primary)]" />
                                     <span className="truncate">{doc.name}</span>
                                 </a>
                             ))}
@@ -605,14 +602,14 @@ export default function TeamManagement() {
                 )}
 
                 {profileTab === 'history' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-2.5 text-xs">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-2.5 text-xs">
                         {(emp.history || []).map((h, i) => (
-                            <div key={i} className="flex justify-between p-3 rounded-xl bg-[#0D1117] border border-white/10">
+                            <div key={i} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                                 <div>
-                                    <div className="font-semibold text-indigo-300">{h.action}</div>
-                                    <div className="text-slate-300">{h.details}</div>
+                                    <div className="font-semibold text-[var(--color-primary)]">{h.action}</div>
+                                    <div className="text-[var(--text-secondary)]">{h.details}</div>
                                 </div>
-                                <div className="text-slate-500">{new Date(h.timestamp).toLocaleString()}</div>
+                                <div className="text-[var(--text-tertiary)]">{new Date(h.timestamp).toLocaleString()}</div>
                             </div>
                         ))}
                     </div>
@@ -635,7 +632,7 @@ export default function TeamManagement() {
         return (
             <>
                 {toast && (
-                    <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-indigo-950/95 border border-indigo-500/40 text-indigo-100 text-xs font-semibold shadow-2xl">
+                    <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold shadow-2xl">
                         {toast}
                     </div>
                 )}
@@ -647,77 +644,73 @@ export default function TeamManagement() {
     return (
         <div className="space-y-6 animate-slide-up pb-12">
             {toast && (
-                <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-indigo-950/95 border border-indigo-500/40 text-indigo-100 text-xs font-semibold shadow-2xl">
+                <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold shadow-2xl">
                     {toast}
                 </div>
             )}
 
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                        <Users className="w-5 h-5 text-white" />
+                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
+                        <Users className="w-5 h-5 text-[var(--text-primary)]" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Team Management</h1>
-                        <p className="text-sm text-slate-400">
+                        <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Team Management</h1>
+                        <p className="text-sm text-[var(--text-secondary)]">
                             Employee directory, departments, attendance, leave tracking & RBAC salary protection
                         </p>
                     </div>
                 </div>
                 <button
                     onClick={openCreateModal}
-                    className="self-start lg:self-auto flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25"
+                    className="self-start lg:self-auto flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15"
                 >
                     <Plus className="w-4 h-4" /> Add Employee
                 </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                            activeTab === tab.id
-                                ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
-                                : 'bg-[#0D1117] text-slate-400 border-white/5 hover:text-white'
-                        }`}
+                        className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${ activeTab === tab.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                     >
                         <span>{tab.label}</span>
-                        {tab.count !== undefined && <span className="px-1.5 py-0.5 rounded bg-white/5 text-[11px]">{tab.count}</span>}
+                        {tab.count !== undefined && <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[11px]">{tab.count}</span>}
                     </button>
                 ))}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search by employee ID, name, designation..."
-                        className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white"
+                        className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
                 </div>
-                <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200">
+                <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
                     <option value="All">Department: All</option>
                     {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
             </div>
 
             {loading ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">Loading team directory...</div>
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">Loading team directory...</div>
             ) : activeTab === 'departments' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {DEPARTMENTS.map((dept) => {
                         const members = employees.filter((e) => e.department === dept);
                         return (
-                            <div key={dept} className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-2">
+                            <div key={dept} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-2">
                                 <div className="flex justify-between items-center">
-                                    <h3 className="text-sm font-bold text-white">{dept}</h3>
-                                    <span className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-xs font-semibold">{members.length}</span>
+                                    <h3 className="text-sm font-bold text-[var(--text-primary)]">{dept}</h3>
+                                    <span className="px-2 py-0.5 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs font-semibold">{members.length}</span>
                                 </div>
-                                <div className="text-xs text-slate-400 space-y-1 pt-2">
+                                <div className="text-xs text-[var(--text-secondary)] space-y-1 pt-2">
                                     {members.length === 0 ? 'No employees assigned' : members.slice(0, 4).map((m) => <div key={m.id}>{m.fullName} — {m.designation}</div>)}
                                 </div>
                             </div>
@@ -725,19 +718,19 @@ export default function TeamManagement() {
                     })}
                 </div>
             ) : activeTab === 'attendance' ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3">
-                    <h3 className="text-sm font-semibold text-white">Daily Attendance Overview</h3>
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-3">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Daily Attendance Overview</h3>
                     {employees.length === 0 ? (
-                        <p className="text-xs text-slate-400">Add employees first to track attendance.</p>
+                        <p className="text-xs text-[var(--text-secondary)]">Add employees first to track attendance.</p>
                     ) : (
                         employees.map((emp) => (
-                            <div key={emp.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs">
+                            <div key={emp.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs">
                                 <div>
-                                    <span className="font-semibold text-white">{emp.fullName}</span>
-                                    <span className="text-slate-400 ml-2">({emp.department} • {emp.workLocation})</span>
+                                    <span className="font-semibold text-[var(--text-primary)]">{emp.fullName}</span>
+                                    <span className="text-[var(--text-secondary)] ml-2">({emp.department} • {emp.workLocation})</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-slate-400">Records: {(emp.attendance || []).length}</span>
+                                    <span className="text-[var(--text-secondary)]">Records: {(emp.attendance || []).length}</span>
                                     <button onClick={() => handleMarkAttendance(emp)} className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 font-semibold">
                                         Check In Present
                                     </button>
@@ -749,22 +742,22 @@ export default function TeamManagement() {
             ) : activeTab === 'performance' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {employees.map((emp) => (
-                        <div key={emp.id} onClick={() => setSelectedEmpId(emp.id)} className="cursor-pointer rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-3 hover:border-indigo-500/40">
+                        <div key={emp.id} onClick={() => setSelectedEmpId(emp.id)} className="cursor-pointer rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-3 hover:border-[var(--color-primary)]/35">
                             <div className="flex justify-between items-center">
                                 <div>
-                                    <div className="text-sm font-bold text-white">{emp.fullName}</div>
-                                    <div className="text-xs text-slate-400">{emp.designation}</div>
+                                    <div className="text-sm font-bold text-[var(--text-primary)]">{emp.fullName}</div>
+                                    <div className="text-xs text-[var(--text-secondary)]">{emp.designation}</div>
                                 </div>
                                 <span className="text-lg font-bold text-emerald-400">{emp.performanceScore ?? 92}%</span>
                             </div>
-                            <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                            <div className="h-2 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                                 <div className="h-full bg-emerald-500" style={{ width: `${emp.performanceScore ?? 92}%` }} />
                             </div>
                         </div>
                     ))}
                 </div>
             ) : filteredEmployees.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-white/15 bg-[#11161F]/60 p-12 text-center text-slate-400 text-sm">
+                <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]/60 p-12 text-center text-[var(--text-secondary)] text-sm">
                     No employees found. Click "Add Employee" to build your organization directory.
                 </div>
             ) : (
@@ -776,44 +769,44 @@ export default function TeamManagement() {
                                 setSelectedEmpId(emp.id);
                                 setProfileTab('overview');
                             }}
-                            className="cursor-pointer rounded-2xl border border-white/10 bg-[#11161F] p-5 hover:border-indigo-500/40 transition-all space-y-4"
+                            className="cursor-pointer rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 hover:border-[var(--color-primary)]/35 transition-all space-y-4"
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-3">
                                     {emp.photo ? (
                                         <img src={resolveMediaUrl(emp.photo)} alt={emp.fullName} className="w-11 h-11 rounded-xl object-cover" />
                                     ) : (
-                                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                                        <div className="w-11 h-11 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center font-bold text-sm">
                                             {emp.fullName.slice(0, 2).toUpperCase()}
                                         </div>
                                     )}
                                     <div>
-                                        <div className="text-[11px] font-mono text-indigo-300">{emp.employeeCode}</div>
-                                        <h3 className="text-sm font-bold text-white">{emp.fullName}</h3>
-                                        <p className="text-xs text-slate-400">{emp.designation}</p>
+                                        <div className="text-[11px] font-mono text-[var(--color-primary)]">{emp.employeeCode}</div>
+                                        <h3 className="text-sm font-bold text-[var(--text-primary)]">{emp.fullName}</h3>
+                                        <p className="text-xs text-[var(--text-secondary)]">{emp.designation}</p>
                                     </div>
                                 </div>
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${statusStyle(emp.status)}`}>{emp.status}</span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 pt-2 border-t border-white/5">
-                                <div><span className="text-slate-500 block">Department</span>{emp.department}</div>
-                                <div><span className="text-slate-500 block">Location</span>{emp.workLocation} ({emp.employmentType})</div>
-                                <div><span className="text-slate-500 block">Manager</span>{emp.reportingManager || 'Admin'}</div>
+                            <div className="grid grid-cols-2 gap-2 text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-color)]">
+                                <div><span className="text-[var(--text-tertiary)] block">Department</span>{emp.department}</div>
+                                <div><span className="text-[var(--text-tertiary)] block">Location</span>{emp.workLocation} ({emp.employmentType})</div>
+                                <div><span className="text-[var(--text-tertiary)] block">Manager</span>{emp.reportingManager || 'Admin'}</div>
                                 <div>
-                                    <span className="text-slate-500 block">Salary</span>
+                                    <span className="text-[var(--text-tertiary)] block">Salary</span>
                                     {emp.salaryRestricted || !salaryVisible ? 'Restricted' : formatINR(emp.salary || 0)}
                                 </div>
                             </div>
 
-                            <div className="flex justify-end gap-2 pt-2 border-t border-white/5" onClick={(e) => e.stopPropagation()}>
-                                <button onClick={() => openEditModal(emp)} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300"><Edit3 className="w-4 h-4" /></button>
+                            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-color)]" onClick={(e) => e.stopPropagation()}>
+                                <button onClick={() => openEditModal(emp)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)]"><Edit3 className="w-4 h-4" /></button>
                                 <button
                                     onClick={async () => {
                                         await api.delete(`/admin/employees/${emp.id}`);
                                         loadAll();
                                     }}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400"
+                                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-400"
                                 >
                                     <Trash2 className="w-4 h-4" />
                                 </button>
@@ -826,13 +819,13 @@ export default function TeamManagement() {
             {/* ADD / EDIT EMPLOYEE MODAL */}
             {isFormOpen && (
                 <ModalPortal>
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">{editingEmp ? 'Edit Employee' : 'Add Employee'}</h2>
+                    <div {...backdropCloseProps(() => setIsFormOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]">{editingEmp ? 'Edit Employee' : 'Add Employee'}</h2>
                             <button
                                 onClick={() => setIsFormOpen(false)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -841,27 +834,27 @@ export default function TeamManagement() {
                         <form onSubmit={handleSubmit} className="p-6 space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Employee ID</label>
-                                    <input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-sm font-mono text-indigo-300" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Employee ID</label>
+                                    <input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm font-mono text-[var(--color-primary)]" />
                                 </div>
                                 <div className="md:col-span-2">
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
-                                    <input required value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Full Name *</label>
+                                    <input required value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Official Email</label>
-                                    <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Official Email</label>
+                                    <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
-                                    <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Phone Number</label>
+                                    <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Profile Photo</label>
-                                    <button type="button" onClick={() => photoRef.current?.click()} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-300 text-left truncate">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Profile Photo</label>
+                                    <button type="button" onClick={() => photoRef.current?.click()} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)] text-left truncate">
                                         {pendingPhoto ? pendingPhoto.name : 'Upload image...'}
                                     </button>
                                     <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => setPendingPhoto(e.target.files?.[0] || null)} />
@@ -870,8 +863,8 @@ export default function TeamManagement() {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Gender (Optional)</label>
-                                    <select value={formGender} onChange={(e) => setFormGender(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Gender (Optional)</label>
+                                    <select value={formGender} onChange={(e) => setFormGender(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         <option>Prefer not to say</option>
                                         <option>Male</option>
                                         <option>Female</option>
@@ -879,78 +872,78 @@ export default function TeamManagement() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Date of Birth</label>
-                                    <input type="date" value={formDob} onChange={(e) => setFormDob(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Date of Birth</label>
+                                    <DatePickerField value={formDob} onChange={(val) => setFormDob(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Joining Date</label>
-                                    <input type="date" value={formJoiningDate} onChange={(e) => setFormJoiningDate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Joining Date</label>
+                                    <DatePickerField value={formJoiningDate} onChange={(val) => setFormJoiningDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Department</label>
-                                    <select value={formDept} onChange={(e) => setFormDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
+                                    <select value={formDept} onChange={(e) => setFormDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Designation</label>
-                                    <select value={formDesignation} onChange={(e) => setFormDesignation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Designation</label>
+                                    <select value={formDesignation} onChange={(e) => setFormDesignation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         {designations.map((d) => <option key={d.id || d.name} value={d.name}>{d.name}</option>)}
                                         {formDesignation && !designations.some((d) => d.name === formDesignation) && <option value={formDesignation}>{formDesignation}</option>}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Reporting Manager</label>
-                                    <input value={formManager} onChange={(e) => setFormManager(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Reporting Manager</label>
+                                    <input value={formManager} onChange={(e) => setFormManager(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Employment Type</label>
-                                    <select value={formType} onChange={(e) => setFormType(e.target.value as EmploymentType)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Employment Type</label>
+                                    <select value={formType} onChange={(e) => setFormType(e.target.value as EmploymentType)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         {EMPLOYMENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Work Location</label>
-                                    <select value={formLocation} onChange={(e) => setFormLocation(e.target.value as WorkLocation)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Work Location</label>
+                                    <select value={formLocation} onChange={(e) => setFormLocation(e.target.value as WorkLocation)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         {WORK_LOCATIONS.map((w) => <option key={w} value={w}>{w}</option>)}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Status</label>
-                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as EmployeeStatus)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
+                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as EmployeeStatus)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
                                         {EMP_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Salary (Restricted)</label>
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Salary (Restricted)</label>
                                     {salaryVisible ? (
-                                        <input type="number" min="0" value={formSalary} onChange={(e) => setFormSalary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                        <input type="number" min="0" value={formSalary} onChange={(e) => setFormSalary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                     ) : (
-                                        <div className="px-3 py-2 rounded-xl bg-[#07090D] border border-white/10 text-xs text-amber-400">Restricted by RBAC</div>
+                                        <div className="px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-amber-400">Restricted by RBAC</div>
                                     )}
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Address</label>
-                                    <input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Address</label>
+                                    <input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1">Emergency Contact</label>
-                                    <input value={formEmergency} onChange={(e) => setFormEmergency(e.target.value)} placeholder="Name & phone number" className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Emergency Contact</label>
+                                    <input value={formEmergency} onChange={(e) => setFormEmergency(e.target.value)} placeholder="Name & phone number" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-2 border-t border-white/10">
-                                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300">Cancel</button>
-                                <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white">
+                            <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border-color)]">
+                                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)]">Cancel</button>
+                                <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold">
                                     {saving ? 'Saving...' : editingEmp ? 'Update Employee' : 'Save Employee'}
                                 </button>
                             </div>

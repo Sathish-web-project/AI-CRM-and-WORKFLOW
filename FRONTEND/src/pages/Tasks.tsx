@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import ModalPortal from '../components/ModalPortal';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import DatePickerField from '../components/DatePickerField';
 import {
     CheckSquare,
     Plus,
@@ -181,9 +182,9 @@ const priorityBadgeStyle = (priority: string) => {
         case 'High':
             return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
         case 'Medium':
-            return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
+            return 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35';
         default:
-            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+            return 'bg-slate-500/15 text-[var(--text-secondary)] border-slate-500/30';
     }
 };
 
@@ -194,9 +195,9 @@ const statusBadgeStyle = (status: string) => {
         case 'In Progress':
             return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
         case 'Review':
-            return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+            return 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35';
         default:
-            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+            return 'bg-slate-500/15 text-[var(--text-secondary)] border-slate-500/30';
     }
 };
 
@@ -848,13 +849,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                     {toasts.map((toast) => (
                         <div
                             key={toast.id}
-                            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl transition-all ${
-                                toast.type === 'success'
-                                    ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100'
-                                    : toast.type === 'warning'
-                                    ? 'bg-amber-950/90 border-amber-500/40 text-amber-100'
-                                    : 'bg-indigo-950/90 border-indigo-500/40 text-indigo-100'
-                            }`}
+                            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl transition-all ${ toast.type === 'success' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100' : toast.type === 'warning' ? 'bg-amber-950/90 border-amber-500/40 text-amber-100' : 'bg-[var(--bg-card)] border-[var(--color-primary)]/35 text-[var(--color-primary)]' }`}
                         >
                             <div className="mt-0.5">
                                 {toast.type === 'success' ? (
@@ -862,7 +857,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 ) : toast.type === 'warning' ? (
                                     <AlertTriangle className="w-5 h-5 text-amber-400" />
                                 ) : (
-                                    <Bell className="w-5 h-5 text-indigo-400" />
+                                    <Bell className="w-5 h-5 text-[var(--color-primary)]" />
                                 )}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -884,12 +879,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                            <CheckSquare className="w-5 h-5 text-white" />
+                        <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
+                            <CheckSquare className="w-5 h-5 text-[var(--text-primary)]" />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-white tracking-tight">Tasks Workspace</h1>
-                            <p className="text-sm text-slate-400">
+                            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Tasks Workspace</h1>
+                            <p className="text-sm text-[var(--text-secondary)]">
                                 Kanban board, calendar schedule, checklist subtasks & automatic overdue tracking
                             </p>
                         </div>
@@ -897,44 +892,28 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="flex items-center bg-[#0D1117] border border-white/10 rounded-xl p-1">
+                    <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1">
                         <button
                             onClick={() => setViewMode('kanban')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                viewMode === 'kanban'
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${ viewMode === 'kanban' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             <LayoutGrid className="w-3.5 h-3.5" /> Kanban
                         </button>
                         <button
                             onClick={() => setViewMode('list')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                viewMode === 'list'
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${ viewMode === 'list' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             <ListIcon className="w-3.5 h-3.5" /> List
                         </button>
                         <button
                             onClick={() => setViewMode('calendar')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                viewMode === 'calendar'
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${ viewMode === 'calendar' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             <CalendarIcon className="w-3.5 h-3.5" /> Calendar
                         </button>
                         <button
                             onClick={() => setViewMode('history')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                viewMode === 'history'
-                                    ? 'bg-indigo-600 text-white shadow-sm'
-                                    : 'text-slate-400 hover:text-white'
-                            }`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${ viewMode === 'history' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                         >
                             <History className="w-3.5 h-3.5" /> Activity
                         </button>
@@ -943,16 +922,16 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                     {onNavigate && (
                         <button
                             onClick={() => onNavigate('notifications')}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-medium text-slate-300 hover:text-white hover:border-white/20 transition-all"
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-color)] transition-all"
                         >
-                            <Bell className="w-3.5 h-3.5 text-indigo-400" />
+                            <Bell className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                             Notifications
                         </button>
                     )}
 
                     <button
                         onClick={() => openCreateModal('To Do')}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all"
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15 transition-all"
                     >
                         <Plus className="w-4 h-4" />
                         Add Task
@@ -962,7 +941,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
             {/* Automatic Task Reminders & Overdue Detection Banner */}
             {showReminders && reminderAlerts.length > 0 && (
-                <div className="rounded-2xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-indigo-500/10 p-4">
+                <div className="rounded-2xl border border-amber-500/25 bg-[var(--color-highlight-soft)] p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-start gap-3">
                             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-300 mt-0.5">
@@ -970,7 +949,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             </div>
                             <div>
                                 <div className="flex items-center gap-2">
-                                    <h3 className="text-sm font-semibold text-white">
+                                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                                         Task Reminders & Automatic Overdue Alerts
                                     </h3>
                                     <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -982,11 +961,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         <button
                                             key={t.id}
                                             onClick={() => setSelectedTaskId(t.id)}
-                                            className={`flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs transition-all hover:scale-[1.01] ${
-                                                t.isOverdue
-                                                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-200'
-                                                    : 'bg-amber-500/15 border-amber-500/30 text-amber-200'
-                                            }`}
+                                            className={`flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs transition-all hover:scale-[1.01] ${ t.isOverdue ? 'bg-rose-500/15 border-rose-500/30 text-rose-200' : 'bg-amber-500/15 border-amber-500/30 text-amber-200' }`}
                                         >
                                             <span className="font-medium truncate max-w-[180px]">{t.title}</span>
                                             <span className="opacity-75 text-[11px]">
@@ -999,7 +974,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                         </div>
                         <button
                             onClick={() => setShowReminders(false)}
-                            className="self-start sm:self-center text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg hover:bg-white/5"
+                            className="self-start sm:self-center text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] px-2.5 py-1 rounded-lg hover:bg-[var(--hover-bg)]"
                         >
                             Dismiss
                         </button>
@@ -1008,30 +983,18 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
             )}
 
             {/* Top 6 Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] pb-3">
                 {topTabsList.map((tab) => {
                     const active = topTab === tab.id;
                     return (
                         <button
                             key={tab.id}
                             onClick={() => setTopTab(tab.id)}
-                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
-                                active
-                                    ? tab.accent === 'rose'
-                                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-sm'
-                                        : 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40 shadow-sm'
-                                    : 'bg-[#0D1117] text-slate-400 border-white/5 hover:border-white/15 hover:text-slate-200'
-                            }`}
+                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${ active ? tab.accent === 'rose' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-sm' : 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35 shadow-sm' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                         >
                             <span>{tab.label}</span>
                             <span
-                                className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
-                                    active
-                                        ? tab.accent === 'rose'
-                                            ? 'bg-rose-500/30 text-rose-200'
-                                            : 'bg-indigo-500/30 text-indigo-200'
-                                        : 'bg-white/5 text-slate-400'
-                                }`}
+                                className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${ active ? tab.accent === 'rose' ? 'bg-rose-500/30 text-rose-200' : 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]' }`}
                             >
                                 {tab.count}
                             </span>
@@ -1043,13 +1006,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
             {/* Search + Secondary Filters */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search tasks, clients, leads, projects, or assignees..."
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-[var(--color-primary)]"
                     />
                 </div>
 
@@ -1057,7 +1020,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                     <select
                         value={priorityFilter}
                         onChange={(e) => setPriorityFilter(e.target.value)}
-                        className="px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                        className="px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                     >
                         <option value="All">Priority: All</option>
                         {PRIORITY_OPTIONS.map((p) => (
@@ -1070,7 +1033,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                     <select
                         value={assigneeFilter}
                         onChange={(e) => setAssigneeFilter(e.target.value)}
-                        className="px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                        className="px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                     >
                         <option value="All">Employee: All</option>
                         {employeeOptions.map((emp) => (
@@ -1084,8 +1047,8 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
             {/* Main View Content */}
             {loading ? (
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">
-                    <Sparkles className="w-7 h-7 text-indigo-400 mx-auto mb-3 animate-pulse" />
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">
+                    <Sparkles className="w-7 h-7 text-[var(--color-primary)] mx-auto mb-3 animate-pulse" />
                     Loading tasks workspace...
                 </div>
             ) : viewMode === 'kanban' ? (
@@ -1112,31 +1075,21 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     }
                                     setDraggedTaskId(null);
                                 }}
-                                className={`flex flex-col rounded-2xl border bg-[#0D1117]/90 min-h-[420px] transition-all ${
-                                    isDropTarget ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-white/10'
-                                }`}
+                                className={`flex flex-col rounded-2xl border bg-[var(--bg-elevated)]/90 min-h-[420px] transition-all ${ isDropTarget ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/25' : 'border-[var(--border-color)]' }`}
                             >
-                                <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                                <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-color)]">
                                     <div className="flex items-center gap-2">
                                         <span
-                                            className={`w-2.5 h-2.5 rounded-full ${
-                                                colStatus === 'Completed'
-                                                    ? 'bg-emerald-400'
-                                                    : colStatus === 'In Progress'
-                                                    ? 'bg-sky-400'
-                                                    : colStatus === 'Review'
-                                                    ? 'bg-purple-400'
-                                                    : 'bg-slate-400'
-                                            }`}
+                                            className={`w-2.5 h-2.5 rounded-full ${ colStatus === 'Completed' ? 'bg-emerald-500' : colStatus === 'In Progress' ? 'bg-sky-500' : colStatus === 'Review' ? 'bg-[var(--color-highlight)]' : 'bg-[var(--text-tertiary)]' }`}
                                         />
-                                        <h3 className="text-sm font-semibold text-white">{colStatus}</h3>
-                                        <span className="px-1.5 py-0.5 rounded-md bg-white/5 text-xs text-slate-400 font-medium">
+                                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">{colStatus}</h3>
+                                        <span className="px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)] font-medium">
                                             {colTasks.length}
                                         </span>
                                     </div>
                                     <button
                                         onClick={() => openCreateModal(colStatus)}
-                                        className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                        className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                                         title={`Add task in ${colStatus}`}
                                     >
                                         <Plus className="w-4 h-4" />
@@ -1145,7 +1098,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
                                 <div className="p-3 space-y-3 flex-1 overflow-y-auto max-h-[640px]">
                                     {colTasks.length === 0 ? (
-                                        <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-500">
+                                        <div className="rounded-xl border border-dashed border-[var(--border-color)] p-6 text-center text-xs text-[var(--text-tertiary)]">
                                             Drop tasks here or click +
                                         </div>
                                     ) : (
@@ -1162,17 +1115,11 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                         setDragOverColumn(null);
                                                     }}
                                                     onClick={() => setSelectedTaskId(task.id)}
-                                                    className={`group cursor-pointer rounded-xl border p-3.5 bg-[#11161F] hover:border-indigo-500/40 transition-all shadow-sm ${
-                                                        task.isOverdue
-                                                            ? 'border-rose-500/40 bg-rose-950/10'
-                                                            : 'border-white/10'
-                                                    }`}
+                                                    className={`group cursor-pointer rounded-xl border p-3.5 bg-[var(--bg-card)] hover:border-[var(--color-primary)]/35 transition-all shadow-sm ${ task.isOverdue ? 'border-rose-500/40 bg-rose-950/10' : 'border-[var(--border-color)]' }`}
                                                 >
                                                     <div className="flex items-start justify-between gap-2">
                                                         <span
-                                                            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${priorityBadgeStyle(
-                                                                task.priority
-                                                            )}`}
+                                                            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${priorityBadgeStyle( task.priority )}`}
                                                         >
                                                             {task.priority}
                                                         </span>
@@ -1184,12 +1131,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                         )}
                                                     </div>
 
-                                                    <h4 className="text-sm font-semibold text-white mt-2 group-hover:text-indigo-300 transition-colors">
+                                                    <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-2 group-hover:text-[var(--color-primary)] transition-colors">
                                                         {task.title}
                                                     </h4>
 
                                                     {task.description && (
-                                                        <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                                                        <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-2">
                                                             {task.description}
                                                         </p>
                                                     )}
@@ -1197,14 +1144,14 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     {(task.relatedClient || task.relatedProject || task.relatedLead) && (
                                                         <div className="flex flex-wrap gap-1.5 mt-2.5">
                                                             {task.relatedClient && (
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 text-[10px] text-slate-300">
-                                                                    <Building2 className="w-2.5 h-2.5 text-indigo-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)]">
+                                                                    <Building2 className="w-2.5 h-2.5 text-[var(--color-primary)]" />
                                                                     {task.relatedClient}
                                                                 </span>
                                                             )}
                                                             {task.relatedProject && (
-                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/5 text-[10px] text-slate-300">
-                                                                    <Briefcase className="w-2.5 h-2.5 text-purple-400" />
+                                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)]">
+                                                                    <Briefcase className="w-2.5 h-2.5 text-[var(--color-primary)]" />
                                                                     {task.relatedProject}
                                                                 </span>
                                                             )}
@@ -1213,15 +1160,15 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
                                                     {totalCount > 0 && (
                                                         <div className="mt-3">
-                                                            <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                                                            <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] mb-1">
                                                                 <span>Subtasks</span>
                                                                 <span>
                                                                     {doneCount}/{totalCount}
                                                                 </span>
                                                             </div>
-                                                            <div className="h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+                                                            <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                                                                 <div
-                                                                    className="h-full bg-indigo-500 transition-all"
+                                                                    className="h-full bg-[var(--color-primary)] transition-all"
                                                                     style={{
                                                                         width: `${Math.round(
                                                                             (doneCount / totalCount) * 100
@@ -1232,9 +1179,9 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                         </div>
                                                     )}
 
-                                                    <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-white/5 text-[11px] text-slate-400">
+                                                    <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--border-color)] text-[11px] text-[var(--text-secondary)]">
                                                         <div className="flex items-center gap-1.5 truncate max-w-[140px]">
-                                                            <User className="w-3 h-3 text-slate-400 shrink-0" />
+                                                            <User className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
                                                             <span className="truncate">{task.assignedTo || 'Unassigned'}</span>
                                                         </div>
 
@@ -1252,9 +1199,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                                 </span>
                                                             )}
                                                             <span
-                                                                className={`flex items-center gap-1 ${
-                                                                    task.isOverdue ? 'text-rose-400 font-medium' : ''
-                                                                }`}
+                                                                className={`flex items-center gap-1 ${ task.isOverdue ? 'text-rose-400 font-medium' : '' }`}
                                                             >
                                                                 <Clock className="w-3 h-3" />
                                                                 {formatDateShort(task.dueDate)}
@@ -1272,11 +1217,11 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                 </div>
             ) : viewMode === 'list' ? (
                 /* LIST VIEW */
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] overflow-hidden">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400 bg-[#0D1117]">
+                                <tr className="border-b border-[var(--border-color)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)] bg-[var(--bg-elevated)]">
                                     <th className="py-3.5 px-4">Task</th>
                                     <th className="py-3.5 px-4">Client / Lead / Project</th>
                                     <th className="py-3.5 px-4">Assigned To</th>
@@ -1287,10 +1232,10 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     <th className="py-3.5 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/5 text-sm">
+                            <tbody className="divide-y divide-[var(--border-color)] text-sm">
                                 {filteredTasks.length === 0 ? (
                                     <tr>
-                                        <td colSpan={8} className="py-12 text-center text-slate-400">
+                                        <td colSpan={8} className="py-12 text-center text-[var(--text-secondary)]">
                                             No tasks match the current filter. Click "Add Task" to create one.
                                         </td>
                                     </tr>
@@ -1302,11 +1247,11 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                             <tr
                                                 key={task.id}
                                                 onClick={() => setSelectedTaskId(task.id)}
-                                                className="hover:bg-white/[0.03] cursor-pointer transition-colors"
+                                                className="hover:bg-[var(--bg-elevated)]/50 cursor-pointer transition-colors"
                                             >
                                                 <td className="py-3.5 px-4">
-                                                    <div className="font-semibold text-white">{task.title}</div>
-                                                    <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
+                                                    <div className="font-semibold text-[var(--text-primary)]">{task.title}</div>
+                                                    <div className="text-xs text-[var(--text-secondary)] mt-0.5 flex items-center gap-2">
                                                         <span>By {task.createdBy || 'Admin'}</span>
                                                         {(task.attachments?.length || 0) > 0 && (
                                                             <span className="inline-flex items-center gap-1">
@@ -1322,26 +1267,24 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="py-3.5 px-4 text-xs text-slate-300 space-y-1">
+                                                <td className="py-3.5 px-4 text-xs text-[var(--text-secondary)] space-y-1">
                                                     {task.relatedClient && <div>Client: {task.relatedClient}</div>}
                                                     {task.relatedLead && (
-                                                        <div className="text-slate-400">Lead: {task.relatedLead}</div>
+                                                        <div className="text-[var(--text-secondary)]">Lead: {task.relatedLead}</div>
                                                     )}
                                                     {task.relatedProject && (
-                                                        <div className="text-indigo-300">Project: {task.relatedProject}</div>
+                                                        <div className="text-[var(--color-primary)]">Project: {task.relatedProject}</div>
                                                     )}
                                                     {!task.relatedClient && !task.relatedLead && !task.relatedProject && (
-                                                        <span className="text-slate-500">—</span>
+                                                        <span className="text-[var(--text-tertiary)]">—</span>
                                                     )}
                                                 </td>
-                                                <td className="py-3.5 px-4 text-xs text-slate-200">
+                                                <td className="py-3.5 px-4 text-xs text-[var(--text-primary)]">
                                                     {task.assignedTo || 'Unassigned'}
                                                 </td>
                                                 <td className="py-3.5 px-4">
                                                     <span
-                                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${priorityBadgeStyle(
-                                                            task.priority
-                                                        )}`}
+                                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${priorityBadgeStyle( task.priority )}`}
                                                     >
                                                         {task.priority}
                                                     </span>
@@ -1357,9 +1300,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                                     'Status Updated'
                                                                 )
                                                             }
-                                                            className={`px-2 py-1 rounded-lg text-xs font-semibold border bg-[#0D1117] focus:outline-none ${statusBadgeStyle(
-                                                                task.status
-                                                            )}`}
+                                                            className={`px-2 py-1 rounded-lg text-xs font-semibold border bg-[var(--bg-elevated)] focus:outline-none ${statusBadgeStyle( task.status )}`}
                                                         >
                                                             {STATUS_OPTIONS.map((s) => (
                                                                 <option key={s} value={s}>
@@ -1375,14 +1316,14 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     </div>
                                                 </td>
                                                 <td className="py-3.5 px-4 text-xs">
-                                                    <div className={task.isOverdue ? 'text-rose-400 font-semibold' : 'text-slate-200'}>
+                                                    <div className={task.isOverdue ? 'text-rose-400 font-semibold' : 'text-[var(--text-primary)]'}>
                                                         Due: {formatDateShort(task.dueDate)}
                                                     </div>
-                                                    <div className="text-slate-500 mt-0.5">
+                                                    <div className="text-[var(--text-tertiary)] mt-0.5">
                                                         Est: {task.estimatedHours || 0}h
                                                     </div>
                                                 </td>
-                                                <td className="py-3.5 px-4 text-xs text-slate-300">
+                                                <td className="py-3.5 px-4 text-xs text-[var(--text-secondary)]">
                                                     {totalCount > 0 ? `${doneCount}/${totalCount} done` : '—'}
                                                 </td>
                                                 <td
@@ -1392,21 +1333,21 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     <div className="inline-flex items-center gap-1">
                                                         <button
                                                             onClick={() => setSelectedTaskId(task.id)}
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                                                             title="View details"
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
                                                         <button
                                                             onClick={() => openEditModal(task)}
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/10"
+                                                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
                                                             title="Edit task"
                                                         >
                                                             <Edit3 className="w-4 h-4" />
                                                         </button>
                                                         <button
                                                             onClick={() => handleDeleteTask(task)}
-                                                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
+                                                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-400 hover:bg-rose-500/10"
                                                             title="Delete task"
                                                         >
                                                             <Trash2 className="w-4 h-4" />
@@ -1423,28 +1364,28 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                 </div>
             ) : viewMode === 'calendar' ? (
                 /* CALENDAR VIEW (Day / Week / Month) */
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => shiftCalendar(-1)}
-                                className="p-2 rounded-xl bg-[#0D1117] border border-white/10 text-slate-300 hover:text-white"
+                                className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
                             <button
                                 onClick={() => setCalendarCursor(new Date())}
-                                className="px-3 py-1.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs font-medium text-slate-300 hover:text-white"
+                                className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 Today
                             </button>
                             <button
                                 onClick={() => shiftCalendar(1)}
-                                className="p-2 rounded-xl bg-[#0D1117] border border-white/10 text-slate-300 hover:text-white"
+                                className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 <ChevronRight className="w-4 h-4" />
                             </button>
-                            <h2 className="text-base font-semibold text-white ml-2">
+                            <h2 className="text-base font-semibold text-[var(--text-primary)] ml-2">
                                 {calendarCursor.toLocaleDateString('en-US', {
                                     month: 'long',
                                     year: 'numeric',
@@ -1453,16 +1394,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             </h2>
                         </div>
 
-                        <div className="flex items-center bg-[#0D1117] border border-white/10 rounded-xl p-1">
+                        <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1">
                             {(['day', 'week', 'month'] as CalendarMode[]).map((mode) => (
                                 <button
                                     key={mode}
                                     onClick={() => setCalendarMode(mode)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
-                                        calendarMode === mode
-                                            ? 'bg-indigo-600 text-white'
-                                            : 'text-slate-400 hover:text-white'
-                                    }`}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${ calendarMode === mode ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                                 >
                                     {mode}
                                 </button>
@@ -1471,11 +1408,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                     </div>
 
                     <div
-                        className={`grid gap-2 ${
-                            calendarMode === 'day'
-                                ? 'grid-cols-1'
-                                : 'grid-cols-1 sm:grid-cols-7'
-                        }`}
+                        className={`grid gap-2 ${ calendarMode === 'day' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-7' }`}
                     >
                         {calendarDays.map((dayDate) => {
                             const key = toDateInput(dayDate);
@@ -1487,25 +1420,17 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 <div
                                     key={key}
                                     onClick={() => openCreateModal('To Do', key)}
-                                    className={`rounded-xl border p-2.5 cursor-pointer transition-all hover:border-indigo-500/40 ${
-                                        calendarMode === 'day' ? 'min-h-[260px]' : 'min-h-[120px]'
-                                    } ${
-                                        isToday
-                                            ? 'border-indigo-500/60 bg-indigo-950/20'
-                                            : isCurrentMonth || calendarMode !== 'month'
-                                            ? 'border-white/10 bg-[#0D1117]'
-                                            : 'border-white/5 bg-[#07090D]/70 opacity-60'
-                                    }`}
+                                    className={`rounded-xl border p-2.5 cursor-pointer transition-all hover:border-[var(--color-primary)]/35 ${ calendarMode === 'day' ? 'min-h-[260px]' : 'min-h-[120px]' } ${ isToday ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : isCurrentMonth || calendarMode !== 'month' ? 'border-[var(--border-color)] bg-[var(--bg-elevated)]' : 'border-[var(--border-color)] bg-[var(--bg-main)]/70 opacity-60' }`}
                                 >
                                     <div className="flex items-center justify-between text-xs mb-2">
-                                        <span className={`font-semibold ${isToday ? 'text-indigo-300' : 'text-slate-300'}`}>
+                                        <span className={`font-semibold ${isToday ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)]'}`}>
                                             {dayDate.toLocaleDateString('en-US', {
                                                 weekday: calendarMode !== 'month' ? 'short' : undefined,
                                                 day: 'numeric'
                                             })}
                                         </span>
                                         {dayTasks.length > 0 && (
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-400">
+                                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
                                                 {dayTasks.length}
                                             </span>
                                         )}
@@ -1516,13 +1441,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                             <button
                                                 key={t.id}
                                                 onClick={() => setSelectedTaskId(t.id)}
-                                                className={`w-full text-left px-2 py-1 rounded-lg border text-[11px] truncate transition-colors ${
-                                                    t.isOverdue
-                                                        ? 'bg-rose-500/15 border-rose-500/30 text-rose-200'
-                                                        : t.status === 'Completed'
-                                                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200'
-                                                        : 'bg-indigo-500/15 border-indigo-500/30 text-indigo-200'
-                                                }`}
+                                                className={`w-full text-left px-2 py-1 rounded-lg border text-[11px] truncate transition-colors ${ t.isOverdue ? 'bg-rose-500/15 border-rose-500/30 text-rose-200' : t.status === 'Completed' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200' : 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 text-[var(--color-primary)]' }`}
                                             >
                                                 {t.title}
                                             </button>
@@ -1535,17 +1454,17 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                 </div>
             ) : (
                 /* TASK ACTIVITY HISTORY VIEW */
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5 space-y-4">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                            <History className="w-4 h-4 text-indigo-400" />
+                        <h3 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                            <History className="w-4 h-4 text-[var(--color-primary)]" />
                             Task Activity History
                         </h3>
-                        <span className="text-xs text-slate-400">{globalActivityFeed.length} events recorded</span>
+                        <span className="text-xs text-[var(--text-secondary)]">{globalActivityFeed.length} events recorded</span>
                     </div>
 
                     {globalActivityFeed.length === 0 ? (
-                        <p className="text-sm text-slate-400 py-8 text-center">
+                        <p className="text-sm text-[var(--text-secondary)] py-8 text-center">
                             No task activity recorded yet. Create or update a task to track history.
                         </p>
                     ) : (
@@ -1554,17 +1473,17 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 <div
                                     key={`${item.taskId}-${item.id}`}
                                     onClick={() => setSelectedTaskId(item.taskId)}
-                                    className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-[#0D1117] border border-white/10 hover:border-indigo-500/40 cursor-pointer"
+                                    className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-[var(--color-primary)]/35 cursor-pointer"
                                 >
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-xs font-semibold text-indigo-300">{item.action}</span>
-                                            <span className="text-xs text-slate-500">•</span>
-                                            <span className="text-sm font-medium text-white">{item.taskTitle}</span>
+                                            <span className="text-xs font-semibold text-[var(--color-primary)]">{item.action}</span>
+                                            <span className="text-xs text-[var(--text-tertiary)]">•</span>
+                                            <span className="text-sm font-medium text-[var(--text-primary)]">{item.taskTitle}</span>
                                         </div>
-                                        <p className="text-xs text-slate-400 mt-1">{item.details}</p>
+                                        <p className="text-xs text-[var(--text-secondary)] mt-1">{item.details}</p>
                                     </div>
-                                    <div className="text-right text-[11px] text-slate-500 shrink-0">
+                                    <div className="text-right text-[11px] text-[var(--text-tertiary)] shrink-0">
                                         <div>{item.actor || 'System'}</div>
                                         <div>{new Date(item.timestamp).toLocaleString()}</div>
                                     </div>
@@ -1578,15 +1497,15 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
             {/* ADD / EDIT TASK MODAL */}
             {isFormOpen && (
                 <ModalPortal>
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">
+                    <div {...backdropCloseProps(() => setIsFormOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]">
                                 {editingTask ? 'Edit Task' : 'Add New Task'}
                             </h2>
                             <button
                                 onClick={() => setIsFormOpen(false)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -1595,7 +1514,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                         <form onSubmit={handleFormSubmit} className="p-6 space-y-5">
                             {/* Task Title */}
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                     Task Title *
                                 </label>
                                 <input
@@ -1604,13 +1523,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     value={formTitle}
                                     onChange={(e) => setFormTitle(e.target.value)}
                                     placeholder="e.g. Prepare Enterprise Onboarding Proposal"
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
 
                             {/* Task Description */}
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                     Task Description
                                 </label>
                                 <textarea
@@ -1618,20 +1537,20 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     value={formDescription}
                                     onChange={(e) => setFormDescription(e.target.value)}
                                     placeholder="Detailed deliverables, context, and acceptance criteria..."
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
 
                             {/* Related Client, Lead, Project */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Related Client
                                     </label>
                                     <select
                                         value={formRelatedClient}
                                         onChange={(e) => setFormRelatedClient(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         <option value="">Select client...</option>
                                         {clients.map((c) => (
@@ -1646,13 +1565,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Related Lead
                                     </label>
                                     <select
                                         value={formRelatedLead}
                                         onChange={(e) => setFormRelatedLead(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         <option value="">Select lead...</option>
                                         {leads.map((l) => (
@@ -1667,13 +1586,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Related Project
                                     </label>
                                     <select
                                         value={formRelatedProject}
                                         onChange={(e) => setFormRelatedProject(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         <option value="">Select project...</option>
                                         {projects.map((p) => (
@@ -1691,13 +1610,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             {/* Assigned To & Created By */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Assigned To
                                     </label>
                                     <select
                                         value={formAssignedTo}
                                         onChange={(e) => setFormAssignedTo(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         {employeeOptions.map((emp) => (
                                             <option key={emp} value={emp}>
@@ -1708,13 +1627,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Created By
                                     </label>
                                     <select
                                         value={formCreatedBy}
                                         onChange={(e) => setFormCreatedBy(e.target.value as 'Admin' | 'Employee')}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         <option value="Admin">Admin</option>
                                         <option value="Employee">Employee</option>
@@ -1725,29 +1644,27 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             {/* Start Date, Due Date, Estimated Hours, Reminder */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Start Date
                                     </label>
-                                    <input
-                                        type="date"
+                                    <DatePickerField
                                         value={formStartDate}
-                                        onChange={(e) => setFormStartDate(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        onChange={(val) => setFormStartDate(val)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Due Date
                                     </label>
-                                    <input
-                                        type="date"
+                                    <DatePickerField
                                         value={formDueDate}
-                                        onChange={(e) => setFormDueDate(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        onChange={(val) => setFormDueDate(val)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Estimated Hours
                                     </label>
                                     <input
@@ -1756,17 +1673,17 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         step="0.5"
                                         value={formEstimatedHours}
                                         onChange={(e) => setFormEstimatedHours(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Task Reminder
                                     </label>
                                     <select
                                         value={formReminder}
                                         onChange={(e) => setFormReminder(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         {REMINDER_OPTIONS.map((r) => (
                                             <option key={r} value={r}>
@@ -1780,13 +1697,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             {/* Priority & Status */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Priority
                                     </label>
                                     <select
                                         value={formPriority}
                                         onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         {PRIORITY_OPTIONS.map((p) => (
                                             <option key={p} value={p}>
@@ -1796,13 +1713,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Status
                                     </label>
                                     <select
                                         value={formStatus}
                                         onChange={(e) => setFormStatus(e.target.value as TaskStatus)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         {STATUS_OPTIONS.map((s) => (
                                             <option key={s} value={s}>
@@ -1814,8 +1731,8 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             </div>
 
                             {/* Checklist Subtasks */}
-                            <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
-                                <label className="block text-xs font-semibold text-slate-300">
+                            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)]">
                                     Checklist (Add Subtasks)
                                 </label>
                                 <div className="flex gap-2">
@@ -1830,12 +1747,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                             }
                                         }}
                                         placeholder="Enter subtask title and press Add..."
-                                        className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                        className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                     <button
                                         type="button"
                                         onClick={addChecklistItemToForm}
-                                        className="px-3 py-2 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold hover:bg-indigo-600/30"
+                                        className="px-3 py-2 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/35 text-xs font-semibold hover:bg-[var(--color-primary-soft)]"
                                     >
                                         Add
                                     </button>
@@ -1846,9 +1763,9 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         {formChecklist.map((sub) => (
                                             <div
                                                 key={sub.id}
-                                                className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#11161F] border border-white/5 text-xs"
+                                                className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
                                             >
-                                                <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                                                <label className="flex items-center gap-2 cursor-pointer text-[var(--text-primary)]">
                                                     <input
                                                         type="checkbox"
                                                         checked={sub.done}
@@ -1860,7 +1777,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                             )
                                                         }
                                                     />
-                                                    <span className={sub.done ? 'line-through text-slate-500' : ''}>
+                                                    <span className={sub.done ? 'line-through text-[var(--text-tertiary)]' : ''}>
                                                         {sub.title}
                                                     </span>
                                                 </label>
@@ -1869,7 +1786,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     onClick={() =>
                                                         setFormChecklist((prev) => prev.filter((c) => c.id !== sub.id))
                                                     }
-                                                    className="text-slate-500 hover:text-rose-400"
+                                                    className="text-[var(--text-tertiary)] hover:text-rose-400"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -1880,15 +1797,15 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                             </div>
 
                             {/* Attachments (Upload Files) */}
-                            <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
+                            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <label className="text-xs font-semibold text-slate-300">
+                                    <label className="text-xs font-semibold text-[var(--text-secondary)]">
                                         Attachments (Upload Files)
                                     </label>
                                     <button
                                         type="button"
                                         onClick={() => formFileRef.current?.click()}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] text-xs text-[var(--text-primary)] border border-[var(--border-color)]"
                                     >
                                         <Upload className="w-3.5 h-3.5" />
                                         Choose Files
@@ -1911,10 +1828,10 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         {formAttachments.map((att, idx) => (
                                             <div
                                                 key={`${att.url}-${idx}`}
-                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#11161F] text-xs text-slate-300"
+                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]"
                                             >
                                                 <span className="flex items-center gap-1.5 truncate">
-                                                    <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                                                    <FileText className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                                                     {att.name}
                                                 </span>
                                                 <button
@@ -1922,7 +1839,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     onClick={() =>
                                                         setFormAttachments((prev) => prev.filter((_, i) => i !== idx))
                                                     }
-                                                    className="text-slate-500 hover:text-rose-400"
+                                                    className="text-[var(--text-tertiary)] hover:text-rose-400"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -1931,7 +1848,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         {pendingFiles.map((file, idx) => (
                                             <div
                                                 key={`${file.name}-${idx}`}
-                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200"
+                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 text-xs text-[var(--color-primary)]"
                                             >
                                                 <span className="truncate">
                                                     Queued: {file.name} ({Math.round(file.size / 1024)} KB)
@@ -1941,7 +1858,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     onClick={() =>
                                                         setPendingFiles((prev) => prev.filter((_, i) => i !== idx))
                                                     }
-                                                    className="text-indigo-300 hover:text-rose-400"
+                                                    className="text-[var(--color-primary)] hover:text-rose-400"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -1951,18 +1868,18 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 )}
                             </div>
 
-                            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
+                            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-color)]">
                                 <button
                                     type="button"
                                     onClick={() => setIsFormOpen(false)}
-                                    className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300 hover:bg-white/10"
+                                    className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)] hover:bg-[var(--hover-bg)]"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50"
+                                    className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold disabled:opacity-50"
                                 >
                                     {saving ? 'Saving...' : editingTask ? 'Update Task' : 'Create Task'}
                                 </button>
@@ -1975,15 +1892,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
             {/* TASK DETAIL MODAL (Comments, History, Checklist, Attachments, Assignment) */}
             {selectedTask && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
+                <div {...backdropCloseProps(() => setSelectedTaskId(null))} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                    <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
                             <div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span
-                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${statusBadgeStyle(
-                                            selectedTask.status
-                                        )}`}
+                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${statusBadgeStyle( selectedTask.status )}`}
                                     >
                                         {selectedTask.status}
                                     </span>
@@ -1994,14 +1909,12 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         </span>
                                     )}
                                     <span
-                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${priorityBadgeStyle(
-                                            selectedTask.priority
-                                        )}`}
+                                        className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${priorityBadgeStyle( selectedTask.priority )}`}
                                     >
                                         {selectedTask.priority} Priority
                                     </span>
                                 </div>
-                                <h2 className="text-xl font-bold text-white mt-2">{selectedTask.title}</h2>
+                                <h2 className="text-xl font-bold text-[var(--text-primary)] mt-2">{selectedTask.title}</h2>
                             </div>
 
                             <div className="flex items-center gap-2">
@@ -2025,7 +1938,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         setSelectedTaskId(null);
                                         openEditModal(selectedTask);
                                     }}
-                                    className="p-2 rounded-xl bg-white/5 text-slate-300 hover:text-white"
+                                    className="p-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                     title="Edit task"
                                 >
                                     <Edit3 className="w-4 h-4" />
@@ -2039,7 +1952,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </button>
                                 <button
                                     onClick={() => setSelectedTaskId(null)}
-                                    className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5"
+                                    className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -2049,19 +1962,19 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                         <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
                             {/* Left 2 columns: Description, Checklist, Attachments, Comments */}
                             <div className="lg:col-span-2 space-y-6">
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4">
-                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                                         Description
                                     </h4>
-                                    <p className="text-sm text-slate-200 whitespace-pre-wrap">
+                                    <p className="text-sm text-[var(--text-primary)] whitespace-pre-wrap">
                                         {selectedTask.description || 'No description provided.'}
                                     </p>
                                 </div>
 
                                 {/* Checklist Subtasks */}
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                                             Checklist Subtasks (
                                             {(selectedTask.checklist || []).filter((c) => c.done).length}/
                                             {(selectedTask.checklist || []).length})
@@ -2079,11 +1992,11 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                 }
                                             }}
                                             placeholder="Add a subtask..."
-                                            className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                         />
                                         <button
                                             onClick={() => handleAddChecklistInDetail(selectedTask)}
-                                            className="px-3 py-2 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-xs font-semibold"
+                                            className="px-3 py-2 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/35 text-xs font-semibold"
                                         >
                                             Add
                                         </button>
@@ -2092,7 +2005,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                         {(selectedTask.checklist || []).map((item) => (
                                             <label
                                                 key={item.id}
-                                                className="flex items-center gap-2.5 p-2 rounded-lg bg-[#11161F] border border-white/5 text-xs text-slate-200 cursor-pointer hover:border-white/15"
+                                                className="flex items-center gap-2.5 p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] cursor-pointer hover:border-[var(--border-color)]"
                                             >
                                                 <input
                                                     type="checkbox"
@@ -2101,7 +2014,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                         handleToggleChecklistInDetail(selectedTask, item.id)
                                                     }
                                                 />
-                                                <span className={item.done ? 'line-through text-slate-500' : ''}>
+                                                <span className={item.done ? 'line-through text-[var(--text-tertiary)]' : ''}>
                                                     {item.title}
                                                 </span>
                                             </label>
@@ -2110,15 +2023,15 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </div>
 
                                 {/* Attachments */}
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                                             Attachments ({selectedTask.attachments?.length || 0})
                                         </h4>
                                         <button
                                             onClick={() => detailFileRef.current?.click()}
                                             disabled={uploadingDetailFiles}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10"
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] text-xs text-[var(--text-primary)] border border-[var(--border-color)]"
                                         >
                                             <Upload className="w-3.5 h-3.5" />
                                             {uploadingDetailFiles ? 'Uploading...' : 'Upload Files'}
@@ -2133,7 +2046,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     </div>
 
                                     {(selectedTask.attachments?.length || 0) === 0 ? (
-                                        <p className="text-xs text-slate-500">No files attached yet.</p>
+                                        <p className="text-xs text-[var(--text-tertiary)]">No files attached yet.</p>
                                     ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             {(selectedTask.attachments || []).map((att, idx) => (
@@ -2142,9 +2055,9 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     href={resolveFileUrl(att.url)}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="flex items-center gap-2 p-2.5 rounded-lg bg-[#11161F] border border-white/10 hover:border-indigo-500/40 text-xs text-slate-200"
+                                                    className="flex items-center gap-2 p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--color-primary)]/35 text-xs text-[var(--text-primary)]"
                                                 >
-                                                    <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
+                                                    <FileText className="w-4 h-4 text-[var(--color-primary)] shrink-0" />
                                                     <span className="truncate">{att.name}</span>
                                                 </a>
                                             ))}
@@ -2153,8 +2066,8 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                 </div>
 
                                 {/* Task Comments */}
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
-                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                                         Task Comments ({selectedTask.comments?.length || 0})
                                     </h4>
                                     <div className="flex gap-2">
@@ -2169,11 +2082,11 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                 }
                                             }}
                                             placeholder="Write a comment or progress update..."
-                                            className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                            className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                         />
                                         <button
                                             onClick={() => handleAddComment(selectedTask)}
-                                            className="px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                            className="px-3.5 py-2 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                                         >
                                             Comment
                                         </button>
@@ -2181,18 +2094,18 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
                                     <div className="space-y-2 max-h-56 overflow-y-auto">
                                         {(selectedTask.comments || []).length === 0 ? (
-                                            <p className="text-xs text-slate-500">No comments yet.</p>
+                                            <p className="text-xs text-[var(--text-tertiary)]">No comments yet.</p>
                                         ) : (
                                             (selectedTask.comments || []).map((c) => (
                                                 <div
                                                     key={c.id}
-                                                    className="p-3 rounded-lg bg-[#11161F] border border-white/5 text-xs"
+                                                    className="p-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
                                                 >
-                                                    <div className="flex items-center justify-between text-slate-400 mb-1">
-                                                        <span className="font-semibold text-slate-200">{c.author}</span>
+                                                    <div className="flex items-center justify-between text-[var(--text-secondary)] mb-1">
+                                                        <span className="font-semibold text-[var(--text-primary)]">{c.author}</span>
                                                         <span>{new Date(c.createdAt).toLocaleString()}</span>
                                                     </div>
-                                                    <p className="text-slate-300">{c.text}</p>
+                                                    <p className="text-[var(--text-secondary)]">{c.text}</p>
                                                 </div>
                                             ))
                                         )}
@@ -2202,13 +2115,13 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
                             {/* Right column: Metadata, Assignment, Activity History */}
                             <div className="space-y-4">
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3 text-xs">
-                                    <h4 className="font-semibold uppercase tracking-wider text-slate-400">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3 text-xs">
+                                    <h4 className="font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                                         Task Details
                                     </h4>
 
                                     <div>
-                                        <span className="text-slate-500 block mb-1">Status</span>
+                                        <span className="text-[var(--text-tertiary)] block mb-1">Status</span>
                                         <select
                                             value={selectedTask.status}
                                             onChange={(e) =>
@@ -2218,7 +2131,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     'Status Updated'
                                                 )
                                             }
-                                            className="w-full px-2.5 py-2 rounded-lg bg-[#11161F] border border-white/10 text-white"
+                                            className="w-full px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)]"
                                         >
                                             {STATUS_OPTIONS.map((s) => (
                                                 <option key={s} value={s}>
@@ -2229,7 +2142,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                     </div>
 
                                     <div>
-                                        <span className="text-slate-500 block mb-1">Assigned Employee</span>
+                                        <span className="text-[var(--text-tertiary)] block mb-1">Assigned Employee</span>
                                         <select
                                             value={selectedTask.assignedTo || ''}
                                             onChange={(e) =>
@@ -2239,7 +2152,7 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
                                                     'Employee Assigned'
                                                 )
                                             }
-                                            className="w-full px-2.5 py-2 rounded-lg bg-[#11161F] border border-white/10 text-white"
+                                            className="w-full px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)]"
                                         >
                                             {employeeOptions.map((emp) => (
                                                 <option key={emp} value={emp}>
@@ -2251,80 +2164,78 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
                                     <div className="grid grid-cols-2 gap-2 pt-1">
                                         <div>
-                                            <span className="text-slate-500 block">Start Date</span>
-                                            <span className="text-slate-200 font-medium">
+                                            <span className="text-[var(--text-tertiary)] block">Start Date</span>
+                                            <span className="text-[var(--text-primary)] font-medium">
                                                 {formatDateShort(selectedTask.startDate)}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Due Date</span>
+                                            <span className="text-[var(--text-tertiary)] block">Due Date</span>
                                             <span
-                                                className={`font-medium ${
-                                                    selectedTask.isOverdue ? 'text-rose-400' : 'text-slate-200'
-                                                }`}
+                                                className={`font-medium ${ selectedTask.isOverdue ? 'text-rose-400' : 'text-[var(--text-primary)]' }`}
                                             >
                                                 {formatDateShort(selectedTask.dueDate)}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Created By</span>
-                                            <span className="text-slate-200 font-medium">
+                                            <span className="text-[var(--text-tertiary)] block">Created By</span>
+                                            <span className="text-[var(--text-primary)] font-medium">
                                                 {selectedTask.createdBy || 'Admin'}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Est. Hours</span>
-                                            <span className="text-slate-200 font-medium">
+                                            <span className="text-[var(--text-tertiary)] block">Est. Hours</span>
+                                            <span className="text-[var(--text-primary)] font-medium">
                                                 {selectedTask.estimatedHours || 0} hrs
                                             </span>
                                         </div>
                                     </div>
 
-                                    <div className="pt-2 border-t border-white/5 space-y-1.5">
+                                    <div className="pt-2 border-t border-[var(--border-color)] space-y-1.5">
                                         <div className="flex items-center justify-between">
-                                            <span className="text-slate-500 flex items-center gap-1">
+                                            <span className="text-[var(--text-tertiary)] flex items-center gap-1">
                                                 <Building2 className="w-3 h-3" /> Client
                                             </span>
-                                            <span className="text-slate-200">{selectedTask.relatedClient || '—'}</span>
+                                            <span className="text-[var(--text-primary)]">{selectedTask.relatedClient || '—'}</span>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-slate-500 flex items-center gap-1">
+                                            <span className="text-[var(--text-tertiary)] flex items-center gap-1">
                                                 <Target className="w-3 h-3" /> Lead
                                             </span>
-                                            <span className="text-slate-200">{selectedTask.relatedLead || '—'}</span>
+                                            <span className="text-[var(--text-primary)]">{selectedTask.relatedLead || '—'}</span>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-slate-500 flex items-center gap-1">
+                                            <span className="text-[var(--text-tertiary)] flex items-center gap-1">
                                                 <Briefcase className="w-3 h-3" /> Project
                                             </span>
-                                            <span className="text-slate-200">{selectedTask.relatedProject || '—'}</span>
+                                            <span className="text-[var(--text-primary)]">{selectedTask.relatedProject || '—'}</span>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-slate-500 flex items-center gap-1">
+                                            <span className="text-[var(--text-tertiary)] flex items-center gap-1">
                                                 <Bell className="w-3 h-3" /> Reminder
                                             </span>
-                                            <span className="text-slate-200">{selectedTask.reminder || 'None'}</span>
+                                            <span className="text-[var(--text-primary)]">{selectedTask.reminder || 'None'}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Task Activity History */}
-                                <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-2.5">
-                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                                <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-2.5">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                                         Activity History
                                     </h4>
                                     <div className="space-y-2 max-h-60 overflow-y-auto">
                                         {(selectedTask.history || []).length === 0 ? (
-                                            <p className="text-xs text-slate-500">No history entries yet.</p>
+                                            <p className="text-xs text-[var(--text-tertiary)]">No history entries yet.</p>
                                         ) : (
                                             [...(selectedTask.history || [])].reverse().map((h) => (
                                                 <div
                                                     key={h.id}
-                                                    className="p-2.5 rounded-lg bg-[#11161F] border border-white/5 text-[11px]"
+                                                    className="p-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[11px]"
                                                 >
-                                                    <div className="font-semibold text-indigo-300">{h.action}</div>
-                                                    <div className="text-slate-300 mt-0.5">{h.details}</div>
-                                                    <div className="text-slate-500 mt-1">
+                                                    <div className="font-semibold text-[var(--color-primary)]">{h.action}</div>
+                                                    <div className="text-[var(--text-secondary)] mt-0.5">{h.details}</div>
+                                                    <div className="text-[var(--text-tertiary)] mt-1">
                                                         {h.actor || 'System'} • {new Date(h.timestamp).toLocaleString()}
                                                     </div>
                                                 </div>

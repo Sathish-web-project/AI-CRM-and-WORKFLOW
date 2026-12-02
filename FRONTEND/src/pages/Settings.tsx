@@ -1,8 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import { LogOut, ShieldCheck, FileText } from 'lucide-react'
 import { useUser } from '../UserContext'
 import Cropper from 'react-easy-crop'
 import { getCroppedImg } from '../utils/cropImage'
-import ModalPortal from '../components/ModalPortal'
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal'
+import LegalDocumentModal, { LegalDocType } from '../components/LegalDocumentModal'
 import CompanySettingsTab from '../components/settings/CompanySettingsTab'
 import UsersRolesSettingsTab from '../components/settings/UsersRolesSettingsTab'
 import IntegrationsSettingsTab from '../components/settings/IntegrationsSettingsTab'
@@ -105,7 +107,7 @@ function ProfileForm() {
             width: 72,
             height: 72,
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
+            background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -132,9 +134,9 @@ function ProfileForm() {
             style={{
               padding: '7px 14px',
               borderRadius: 8,
-              border: '1px solid #4F46E5',
+              border: '1px solid var(--color-primary)',
               background: 'transparent',
-              color: '#4F46E5',
+              color: 'var(--color-primary)',
               fontSize: 13,
               fontWeight: 500,
               cursor: 'pointer',
@@ -183,7 +185,7 @@ function ProfileForm() {
                 background: 'var(--bg-main)',
                 transition: 'border-color 0.2s'
               }}
-              onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = '#4F46E5' }}
+              onFocus={(e) => { (e.target as HTMLInputElement).style.borderColor = 'var(--color-primary)' }}
               onBlur={(e) => { (e.target as HTMLInputElement).style.borderColor = 'var(--border-color)' }}
             />
           </div>
@@ -205,7 +207,7 @@ function ProfileForm() {
             padding: '10px 24px',
             borderRadius: 10,
             border: 'none',
-            background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
+            background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
             color: '#fff',
             fontSize: 14,
             fontWeight: 600,
@@ -224,8 +226,8 @@ function ProfileForm() {
 
       {imageToCrop && (
         <ModalPortal>
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-            <div style={{ position: 'relative', width: 380, maxWidth: '90vw', height: 380, background: '#11161F', borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
+          <div {...backdropCloseProps(() => setImageToCrop(null))} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <div style={{ position: 'relative', width: 380, maxWidth: '90vw', height: 380, background: 'var(--bg-card)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
               <Cropper
                 image={imageToCrop}
                 crop={crop}
@@ -253,7 +255,7 @@ function ProfileForm() {
               />
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
                 <button type="button" onClick={() => setImageToCrop(null)} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#475569', color: '#fff', cursor: 'pointer', fontWeight: 500 }}>Cancel</button>
-                <button type="button" onClick={handleSaveCrop} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#4F46E5', color: '#fff', cursor: 'pointer', fontWeight: 500 }}>Apply Crop</button>
+                <button type="button" onClick={handleSaveCrop} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: 'var(--color-primary)', color: '#fff', cursor: 'pointer', fontWeight: 500 }}>Apply Crop</button>
               </div>
             </div>
           </div>
@@ -263,11 +265,23 @@ function ProfileForm() {
   )
 }
 
-export default function Settings() {
+export default function Settings({ onLogout }: { onLogout?: () => void }) {
   const [activeTab, setActiveTab] = useState('Profile')
+  const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null)
+
+  const handleLogoutClick = () => {
+    if (onLogout) {
+      onLogout()
+    } else {
+      localStorage.removeItem('accessToken')
+      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('user')
+      window.location.reload()
+    }
+  }
 
   return (
-    <div style={{ display: 'flex', gap: 24, maxWidth: 1180, width: '100%' }}>
+    <div className="flex flex-col md:flex-row gap-6 max-w-[1180px] w-full">
       {/* Tab sidebar */}
       <div
         style={{
@@ -287,7 +301,7 @@ export default function Settings() {
               borderRadius: 8,
               border: 'none',
               background: activeTab === tab ? 'var(--hover-bg)' : 'transparent',
-              color: activeTab === tab ? '#4F46E5' : 'var(--text-secondary)',
+              color: activeTab === tab ? 'var(--color-primary)' : 'var(--text-secondary)',
               fontSize: 13,
               fontWeight: activeTab === tab ? 600 : 400,
               cursor: 'pointer',
@@ -346,8 +360,59 @@ export default function Settings() {
                 </div>
               ))}
             </div>
+            <div
+              className="crm-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div>
+                <div className="text-[15px] font-semibold text-[var(--text-primary)]">Account Session</div>
+                <div className="text-xs text-[var(--text-secondary)] mt-1">
+                  Sign out of your current BMS session and return to the Sign In form.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogoutClick}
+                className="crm-btn-danger inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm shrink-0"
+              >
+                <LogOut size={15} />
+                Logout
+              </button>
+            </div>
+
+            <div className="crm-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="text-[15px] font-semibold text-[var(--text-primary)]">Legal &amp; Compliance</div>
+                <div className="text-xs text-[var(--text-secondary)] mt-1">
+                  Review the SR WEBWORKS BMS Privacy Policy and Terms &amp; Conditions.
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('privacy')}
+                  className="crm-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+                >
+                  <ShieldCheck size={14} />
+                  Privacy Policy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalDoc('terms')}
+                  className="crm-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
+                >
+                  <FileText size={14} />
+                  Terms &amp; Conditions
+                </button>
+              </div>
+            </div>
           </>
         )}
+
+        <LegalDocumentModal
+          docType={legalDoc}
+          onClose={() => setLegalDoc(null)}
+          onSwitchDoc={setLegalDoc}
+        />
 
         {activeTab === 'Company' && <CompanySettingsTab />}
         {activeTab === 'Users & Roles' && <UsersRolesSettingsTab />}
@@ -373,7 +438,7 @@ function Toggle({ defaultOn, onChange }: { defaultOn: boolean; onChange?: (on: b
         width: 40,
         height: 22,
         borderRadius: 11,
-        background: on ? 'linear-gradient(135deg, #4F46E5, #7C3AED)' : 'var(--border-color)',
+        background: on ? 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))' : 'var(--border-color)',
         position: 'relative',
         cursor: 'pointer',
         transition: 'background 0.2s',

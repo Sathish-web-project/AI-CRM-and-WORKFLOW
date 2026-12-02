@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 
 const projects = [
   {
-    title: 'AI CRM',
+    title: 'AI BMS',
     desc: 'AI-powered customer relationship platform.',
     tags: ['AI', 'MERN', 'Automation'],
     img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop',

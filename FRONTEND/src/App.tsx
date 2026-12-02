@@ -28,6 +28,8 @@ import api from './utils/api'
 import { hasModulePermission, isAdminRole, RolePermissionMatrix } from './utils/rbac'
 import { UserProvider } from './UserContext'
 
+export type ThemeMode = 'light' | 'dark' | 'system'
+
 export type Page =
   | 'dashboard'
   | 'leads'
@@ -67,12 +69,58 @@ export type Page =
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('accessToken')))
   const [activePage, setActivePage] = useState<Page>('dashboard')
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [darkMode, setDarkMode] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true))
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('nexora_theme_preference')
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
+    } catch { /* ignore */ }
+    return 'light'
+  })
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+  )
+  const darkMode = themeMode === 'system' ? systemPrefersDark : themeMode === 'dark'
   const [rbacPermissions, setRbacPermissions] = useState<RolePermissionMatrix | null>(null)
   const [userRole, setUserRole] = useState<string>('ADMIN')
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0)
   const isAdmin = isAdminRole(userRole)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nexora_theme_preference', themeMode)
+    } catch { /* ignore */ }
+    const resolved = darkMode ? 'dark' : 'light'
+    document.documentElement.dataset.theme = resolved
+    if (darkMode) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+  }, [themeMode, darkMode])
+
+  const handleToggleDark = () => {
+    setThemeMode((prev) => {
+      const currentlyDark = prev === 'system' ? systemPrefersDark : prev === 'dark'
+      return currentlyDark ? 'light' : 'dark'
+    })
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('refreshToken')
+    localStorage.removeItem('user')
+    setIsAuthenticated(false)
+    setActivePage('dashboard')
+  }
 
   const refreshUnreadNotifications = () => {
     if (!isAuthenticated) return;
@@ -153,7 +201,7 @@ export default function App() {
     ai: <AIAssistant />,
     notifications: <Notifications onNavigate={setActivePage} />,
     reports: <Reports />,
-    settings: <Settings />,
+    settings: <Settings onLogout={handleLogout} />,
     'agent-requirements': <AIAssistant />,
     'agent-scoring': <AIAssistant />,
     'agent-meetings': <AIAssistant />,
@@ -182,42 +230,58 @@ export default function App() {
 
   if (!isAuthenticated) {
     return (
-      <Login 
-        onLogin={() => setIsAuthenticated(true)} 
-        darkMode={darkMode} 
-        onToggleDark={() => setDarkMode((p) => !p)} 
+      <Login
+        onLogin={() => setIsAuthenticated(true)}
+        darkMode={darkMode}
+        onToggleDark={handleToggleDark}
       />
     )
   }
 
   return (
     <UserProvider>
-      <div className={`min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)] font-sans flex ${darkMode ? 'dark' : ''}`}>
+      <div className={`min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)] font-sans flex overflow-x-hidden ${darkMode ? 'dark' : ''}`}>
+        {sidebarOpen && (
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-40 md:hidden"
+            aria-hidden="true"
+          />
+        )}
         <Sidebar
           activePage={activePage}
-          onNavigate={setActivePage}
+          onNavigate={(p) => {
+            setActivePage(p)
+            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+              setSidebarOpen(false)
+            }
+          }}
           open={sidebarOpen}
           onToggle={() => setSidebarOpen((p) => !p)}
           darkMode={darkMode}
           unreadNotifications={unreadNotifications}
           isAdmin={isAdmin}
+          onLogout={handleLogout}
         />
         <div
-          className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-out ${sidebarOpen ? 'md:ml-[260px] ml-0' : 'md:ml-[72px] ml-0'}`}
+          className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ease-out ${sidebarOpen ? 'md:ml-[260px] ml-0' : 'md:ml-[74px] ml-0'}`}
         >
           <TopNav
             activePage={activePage}
             darkMode={darkMode}
-            onToggleDark={() => setDarkMode((p) => !p)}
+            themeMode={themeMode}
+            onSetThemeMode={setThemeMode}
+            onToggleDark={handleToggleDark}
             onMenuToggle={() => setSidebarOpen((p) => !p)}
             onNavigate={setActivePage}
+            onLogout={handleLogout}
           />
-          <main className="flex-1 p-6 overflow-y-auto min-h-0">
-            <div className="page-enter" key={activePage}>
+          <main className="flex-1 p-4 sm:p-6 overflow-y-auto min-h-0">
+            <div className="page-enter max-w-[1600px] mx-auto" key={activePage}>
               {pageModuleMap[activePage] && !hasModulePermission(rbacPermissions, userRole, pageModuleMap[activePage]!, 'view') ? (
-                <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-10 text-center max-w-xl mx-auto mt-12">
-                  <h2 className="text-lg font-bold text-rose-300">Access Restricted by Role Policy</h2>
-                  <p className="text-xs text-slate-300 mt-2">
+                <div className="rounded-2xl border border-[var(--color-danger)]/30 bg-[var(--bg-card)] p-10 text-center max-w-xl mx-auto mt-12 shadow-[var(--shadow-md)]">
+                  <h2 className="text-lg font-bold text-[var(--color-danger)]">Access Restricted by Role Policy</h2>
+                  <p className="text-xs text-[var(--text-secondary)] mt-2">
                     Your assigned role ({userRole}) does not have permission to view <strong>{pageModuleMap[activePage]}</strong>. Contact an Admin to update Roles &amp; Permissions.
                   </p>
                 </div>

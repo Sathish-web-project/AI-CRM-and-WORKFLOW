@@ -47,14 +47,14 @@ const QUICK_PROMPTS = [
 ];
 
 const CAPABILITIES = [
-    { icon: <BarChart3 className="w-3.5 h-3.5 text-indigo-400" />, label: 'Business Performance Report', prompt: 'Give me a complete business performance report' },
-    { icon: <Target className="w-3.5 h-3.5 text-purple-400" />, label: 'Lead Prioritization', prompt: 'How many leads did we receive this month and which should I prioritize?' },
+    { icon: <BarChart3 className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Business Performance Report', prompt: 'Give me a complete business performance report' },
+    { icon: <Target className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Lead Prioritization', prompt: 'How many leads did we receive this month and which should I prioritize?' },
     { icon: <FolderKanban className="w-3.5 h-3.5 text-sky-400" />, label: 'Project & Delay Alerts', prompt: 'Which projects are delayed and how many active projects do we have?' },
     { icon: <CheckSquare className="w-3.5 h-3.5 text-amber-400" />, label: 'Task Priorities', prompt: 'Show my pending tasks and overdue items' },
     { icon: <Calendar className="w-3.5 h-3.5 text-cyan-400" />, label: "Today's Meetings", prompt: 'What meetings are scheduled today?' },
     { icon: <FileText className="w-3.5 h-3.5 text-rose-400" />, label: 'Invoice & Overdue Audit', prompt: 'How many invoices are overdue and what is our pending payment balance?' },
-    { icon: <Briefcase className="w-3.5 h-3.5 text-indigo-300" />, label: 'Service Recommendations', prompt: 'Show available services and recommend offerings for a web application client' },
-    { icon: <Users className="w-3.5 h-3.5 text-purple-300" />, label: 'Employee Workload', prompt: 'Which employees have the highest task workload?' }
+    { icon: <Briefcase className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Service Recommendations', prompt: 'Show available services and recommend offerings for a web application client' },
+    { icon: <Users className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Employee Workload', prompt: 'Which employees have the highest task workload?' }
 ];
 
 function formatMarkdownToHtml(raw: string): string {
@@ -125,8 +125,8 @@ export default function AIAssistant() {
             id: 'welcome',
             role: 'assistant',
             content:
-                `Hello **${userFirstName}**! I am **NEXORA AI**, your official intelligent CRM business assistant for **SR WEBWORKS**.\n\n` +
-                `I am connected to your authorized NEXORA CRM data (respecting your **${profile.role || 'ADMIN'}** permissions). Ask me about leads, clients, projects, tasks, meetings, invoices, payments, expenses, team workloads, or request a CRM operation with confirmation.`,
+                `Hello **${userFirstName}**! I am **NEXORA AI**, your official intelligent BMS business assistant for **SR WEBWORKS**.\n\n` +
+                `I am connected to your authorized NEXORA BMS data (respecting your **${profile.role || 'ADMIN'}** permissions). Ask me about leads, clients, projects, tasks, meetings, invoices, payments, expenses, team workloads, or request a BMS operation with confirmation.`,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }),
         [userFirstName, profile.role]
@@ -136,7 +136,7 @@ export default function AIAssistant() {
     const [input, setInput] = useState('');
     const [typing, setTyping] = useState(false);
     const [executingId, setExecutingId] = useState<string | null>(null);
-    const [activeEngineLabel, setActiveEngineLabel] = useState('CRM Live Intelligence');
+    const [activeEngineLabel, setActiveEngineLabel] = useState('BMS Live Intelligence');
     const endRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -193,15 +193,15 @@ export default function AIAssistant() {
                 actionStatus: payload?.proposedAction ? 'pending' : undefined,
                 mode: payload?.mode || 'crm-engine'
             };
-            if (payload?.mode === 'openai') setActiveEngineLabel('OpenAI + Live CRM');
-            else setActiveEngineLabel('CRM Live Intelligence');
+            if (payload?.mode === 'openai') setActiveEngineLabel('OpenAI + Live BMS');
+            else setActiveEngineLabel('BMS Live Intelligence');
             setMessages((prev) => [...prev, aiMsg]);
             saveMsg(aiMsg);
         } catch (err: any) {
             const errMsg: Message = {
                 id: `err-${Date.now()}`,
                 role: 'assistant',
-                content: err?.response?.data?.message || 'Could not retrieve CRM information at the moment. Please try again.',
+                content: err?.response?.data?.message || 'Could not retrieve BMS information at the moment. Please try again.',
                 time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             };
             setMessages((prev) => [...prev, errMsg]);
@@ -244,21 +244,21 @@ export default function AIAssistant() {
             <div className="w-full lg:w-64 shrink-0 flex flex-col gap-3">
                 <button
                     onClick={() => setMessages([welcomeMessage])}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600/15 border border-indigo-500/40 text-indigo-300 text-xs font-semibold hover:bg-indigo-600/25 transition-all"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold hover:bg-[var(--color-primary-soft)] transition-all"
                 >
                     <Plus className="w-4 h-4" /> New Conversation
                 </button>
 
-                <div className="rounded-2xl border border-white/10 bg-[#11161F] overflow-hidden flex-1 overflow-y-auto">
-                    <div className="px-4 py-2.5 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden flex-1 overflow-y-auto">
+                    <div className="px-4 py-2.5 border-b border-[var(--border-color)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                         NEXORA AI Capabilities
                     </div>
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-[var(--border-color)]">
                         {CAPABILITIES.map((cap) => (
                             <button
                                 key={cap.label}
                                 onClick={() => send(cap.prompt)}
-                                className="w-full text-left px-3.5 py-2.5 text-xs text-slate-200 hover:bg-white/5 flex items-center gap-2.5 transition-colors"
+                                className="w-full text-left px-3.5 py-2.5 text-xs text-[var(--text-primary)] hover:bg-[var(--hover-bg)] flex items-center gap-2.5 transition-colors"
                             >
                                 {cap.icon}
                                 <span>{cap.label}</span>
@@ -269,24 +269,24 @@ export default function AIAssistant() {
             </div>
 
             {/* Main Chat Container */}
-            <div className="flex-1 rounded-2xl border border-white/10 bg-[#11161F] flex flex-col overflow-hidden">
+            <div className="flex-1 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] flex flex-col overflow-hidden">
                 {/* Chat Header */}
-                <div className="px-5 py-3.5 border-b border-white/10 bg-[#0D1117] flex items-center justify-between">
+                <div className="px-5 py-3.5 border-b border-[var(--border-color)] bg-[var(--bg-elevated)] flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
-                            <Sparkles className="w-4 h-4 text-white" />
+                        <div className="w-9 h-9 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg">
+                            <Sparkles className="w-4 h-4 text-[var(--text-primary)]" />
                         </div>
                         <div>
-                            <div className="text-sm font-bold text-white">NEXORA AI</div>
-                            <div className="text-[11px] text-indigo-300 flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                            <div className="text-sm font-bold text-[var(--text-primary)]">NEXORA AI</div>
+                            <div className="text-[11px] text-[var(--color-primary)] flex items-center gap-1.5">
+                                <span className="w-2 h-2 rounded-full bg-[var(--color-primary)] animate-pulse" />
                                 Online • {activeEngineLabel}
                             </div>
                         </div>
                     </div>
 
-                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300">
-                        <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] text-[var(--text-secondary)]">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                         RBAC Active ({profile.role || 'ADMIN'})
                     </div>
                 </div>
@@ -299,47 +299,43 @@ export default function AIAssistant() {
                         return (
                             <div key={msgKey} className={`flex ${isUser ? 'justify-end' : 'justify-start'} gap-2.5`}>
                                 {!isUser && (
-                                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shrink-0 mt-1">
-                                        <Sparkles className="w-4 h-4 text-white" />
+                                    <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shrink-0 mt-1">
+                                        <Sparkles className="w-4 h-4 text-[var(--text-primary)]" />
                                     </div>
                                 )}
 
                                 <div className={`max-w-[78%] space-y-2`}>
                                     <div
-                                        className={`px-4 py-3 text-xs leading-relaxed ${
-                                            isUser
-                                                ? 'rounded-2xl rounded-tr-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white'
-                                                : 'rounded-2xl rounded-tl-sm bg-[#0D1117] border border-white/10 text-slate-200'
-                                        }`}
+                                        className={`px-4 py-3 text-xs leading-relaxed ${ isUser ? 'rounded-2xl rounded-tr-sm bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)]' : 'rounded-2xl rounded-tl-sm bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]' }`}
                                     >
                                         {isUser ? (
                                             <div className="whitespace-pre-wrap">{msg.content}</div>
                                         ) : (
                                             <div dangerouslySetInnerHTML={{ __html: formatMarkdownToHtml(msg.content) }} />
                                         )}
-                                        <div className={`text-[10px] mt-1.5 text-right ${isUser ? 'text-indigo-200/70' : 'text-slate-500'}`}>
+                                        <div className={`text-[10px] mt-1.5 text-right ${isUser ? 'text-[var(--color-primary)]/70' : 'text-[var(--text-tertiary)]'}`}>
                                             {msg.time}
                                         </div>
                                     </div>
 
                                     {/* 8-Step Write Confirmation Card */}
                                     {msg.proposedAction && msg.actionStatus === 'pending' && (
-                                        <div className="rounded-xl border border-indigo-500/40 bg-indigo-500/10 p-3.5 space-y-2.5 text-xs">
+                                        <div className="rounded-xl border border-[var(--color-primary)]/35 bg-[var(--color-primary-soft)] p-3.5 space-y-2.5 text-xs">
                                             <div className="flex items-center justify-between">
-                                                <span className="font-bold text-white flex items-center gap-1.5">
-                                                    <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+                                                <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                                                    <CheckCircle2 className="w-4 h-4 text-[var(--color-primary)]" />
                                                     Authorization Required: {msg.proposedAction.title}
                                                 </span>
-                                                <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] text-indigo-200">
+                                                <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--color-primary)]">
                                                     {msg.proposedAction.moduleName}
                                                 </span>
                                             </div>
-                                            <div className="text-slate-300">{msg.proposedAction.summary}</div>
+                                            <div className="text-[var(--text-secondary)]">{msg.proposedAction.summary}</div>
                                             <div className="flex gap-2">
                                                 <button
                                                     disabled={executingId === msgKey}
                                                     onClick={() => handleConfirmAction(msgKey, msg.proposedAction!)}
-                                                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 disabled:opacity-50"
+                                                    className="px-3.5 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold hover:bg-[var(--color-primary)] disabled:opacity-50"
                                                 >
                                                     {executingId === msgKey ? 'Executing...' : 'Confirm & Execute'}
                                                 </button>
@@ -349,7 +345,7 @@ export default function AIAssistant() {
                                                             prev.map((m) => (m.id === msgKey ? { ...m, actionStatus: 'cancelled' } : m))
                                                         )
                                                     }
-                                                    className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 flex items-center gap-1"
+                                                    className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--hover-bg)] flex items-center gap-1"
                                                 >
                                                     <X className="w-3.5 h-3.5" /> Cancel
                                                 </button>
@@ -359,7 +355,7 @@ export default function AIAssistant() {
                                 </div>
 
                                 {isUser && (
-                                    <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shrink-0 mt-1">
+                                    <div className="w-8 h-8 rounded-full bg-[var(--color-primary)] flex items-center justify-center text-[var(--text-on-primary)] text-[11px] font-bold shrink-0 mt-1">
                                         {userInitials}
                                     </div>
                                 )}
@@ -369,11 +365,11 @@ export default function AIAssistant() {
 
                     {typing && (
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                                <Sparkles className="w-4 h-4 text-white animate-pulse" />
+                            <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center">
+                                <Sparkles className="w-4 h-4 text-[var(--text-primary)] animate-pulse" />
                             </div>
-                            <div className="px-4 py-2.5 rounded-2xl bg-[#0D1117] border border-white/10 text-xs text-slate-400">
-                                Analyzing live CRM data...
+                            <div className="px-4 py-2.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
+                                Analyzing live BMS data...
                             </div>
                         </div>
                     )}
@@ -381,13 +377,13 @@ export default function AIAssistant() {
                 </div>
 
                 {/* Quick Prompts + Input */}
-                <div className="p-4 border-t border-white/10 bg-[#0D1117] space-y-3">
+                <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-elevated)] space-y-3">
                     <div className="flex flex-wrap gap-1.5">
                         {QUICK_PROMPTS.map((q) => (
                             <button
                                 key={q}
                                 onClick={() => send(q)}
-                                className="px-2.5 py-1 rounded-lg bg-[#11161F] border border-white/10 text-[11px] text-slate-300 hover:border-indigo-500/40 hover:text-white transition-all"
+                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[11px] text-[var(--text-secondary)] hover:border-[var(--color-primary)]/35 hover:text-[var(--text-primary)] transition-all"
                             >
                                 {q}
                             </button>
@@ -405,12 +401,12 @@ export default function AIAssistant() {
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             placeholder="Ask NEXORA AI about leads, projects, invoices, revenue, workload, or request an action..."
-                            className="flex-1 px-4 py-2.5 rounded-xl bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                            className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                         />
                         <button
                             type="submit"
                             disabled={!input.trim() || typing}
-                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                            className="px-4 py-2.5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                         >
                             <Send className="w-3.5 h-3.5" /> Send
                         </button>

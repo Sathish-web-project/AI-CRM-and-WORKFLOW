@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import ModalPortal from '../components/ModalPortal';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import DatePickerField from '../components/DatePickerField';
 import {
     FolderKanban,
     Plus,
@@ -231,9 +232,9 @@ const priorityBadge = (priority: string) => {
         case 'High':
             return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
         case 'Medium':
-            return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
+            return 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35';
         default:
-            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+            return 'bg-slate-500/15 text-[var(--text-secondary)] border-slate-500/30';
     }
 };
 
@@ -248,7 +249,7 @@ const statusBadge = (status: string) => {
         case 'Cancelled':
             return 'bg-rose-500/15 text-rose-400 border-rose-500/30';
         default:
-            return 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+            return 'bg-slate-500/15 text-[var(--text-secondary)] border-slate-500/30';
     }
 };
 
@@ -933,7 +934,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
     const categoryMeta: Record<ProjectCategory, { title: string; subtitle: string }> = {
         all: {
             title: 'All Projects',
-            subtitle: 'Displays every project created in the CRM, including active, completed, on-hold and cancelled projects.'
+            subtitle: 'Displays every project created in the BMS, including active, completed, on-hold and cancelled projects.'
         },
         active: {
             title: 'Active Projects',
@@ -972,16 +973,16 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     <div className="space-y-2">
                         <button
                             onClick={() => setSelectedProjectId(null)}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary)]"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" />
                             Back to {categoryMeta[activeCategory].title}
                         </button>
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-mono font-bold">
+                            <span className="px-2.5 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/35 text-xs font-mono font-bold">
                                 {project.projectCode}
                             </span>
-                            <h1 className="text-2xl font-bold text-white tracking-tight">{project.name}</h1>
+                            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">{project.name}</h1>
                             <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${statusBadge(project.status)}`}>
                                 {project.status}
                             </span>
@@ -995,10 +996,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 {project.priority} Priority
                             </span>
                         </div>
-                        <p className="text-xs text-slate-400">
-                            Client: <span className="text-slate-200 font-medium">{project.client}</span> • Manager:{' '}
-                            <span className="text-slate-200 font-medium">{project.projectManager}</span> • Deadline:{' '}
-                            <span className={project.isDelayed ? 'text-rose-400 font-semibold' : 'text-slate-200 font-medium'}>
+                        <p className="text-xs text-[var(--text-secondary)]">
+                            Client: <span className="text-[var(--text-primary)] font-medium">{project.client}</span> • Manager:{' '}
+                            <span className="text-[var(--text-primary)] font-medium">{project.projectManager}</span> • Deadline:{' '}
+                            <span className={project.isDelayed ? 'text-rose-400 font-semibold' : 'text-[var(--text-primary)] font-medium'}>
                                 {formatDateShort(project.dueDate)}
                             </span>
                         </p>
@@ -1016,7 +1017,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     'Project Status Updated'
                                 )
                             }
-                            className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs font-semibold text-white focus:outline-none focus:border-indigo-500"
+                            className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                         >
                             {PROJECT_STATUSES.map((s) => (
                                 <option key={s} value={s}>
@@ -1027,9 +1028,9 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                         <button
                             onClick={() => openEditModal(project)}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#11161F] border border-white/10 text-xs font-semibold text-slate-200 hover:border-indigo-500/40"
+                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)]/35"
                         >
-                            <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
+                            <Edit3 className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                             Edit Project
                         </button>
                         <button
@@ -1044,69 +1045,65 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                 {/* Project Overview 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
-                        <div className="flex items-center justify-between text-xs text-slate-400">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span>Progress</span>
-                            <Layers className="w-4 h-4 text-indigo-400" />
+                            <Layers className="w-4 h-4 text-[var(--color-primary)]" />
                         </div>
-                        <div className="text-3xl font-bold text-white mt-2">{project.progress}%</div>
-                        <div className="h-2 w-full rounded-full bg-white/5 mt-3 overflow-hidden">
+                        <div className="text-3xl font-bold text-[var(--text-primary)] mt-2">{project.progress}%</div>
+                        <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] mt-3 overflow-hidden">
                             <div
-                                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all"
+                                className="h-full bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] transition-all"
                                 style={{ width: `${project.progress}%` }}
                             />
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
-                        <div className="flex items-center justify-between text-xs text-slate-400">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span>Total Tasks</span>
                             <ListTodo className="w-4 h-4 text-sky-400" />
                         </div>
-                        <div className="text-3xl font-bold text-white mt-2">{totalTasksCount}</div>
-                        <div className="text-xs text-slate-400 mt-2">
+                        <div className="text-3xl font-bold text-[var(--text-primary)] mt-2">{totalTasksCount}</div>
+                        <div className="text-xs text-[var(--text-secondary)] mt-2">
                             Linked across Tasks workspace
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
-                        <div className="flex items-center justify-between text-xs text-slate-400">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span>Completed Tasks</span>
                             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                         </div>
                         <div className="text-3xl font-bold text-emerald-400 mt-2">{completedTasksCount}</div>
-                        <div className="text-xs text-slate-400 mt-2">
+                        <div className="text-xs text-[var(--text-secondary)] mt-2">
                             {totalTasksCount > 0
                                 ? `${Math.round((completedTasksCount / totalTasksCount) * 100)}% task completion`
                                 : 'Add tasks under Tasks tab'}
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-5">
-                        <div className="flex items-center justify-between text-xs text-slate-400">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span>Team Members</span>
-                            <Users className="w-4 h-4 text-purple-400" />
+                            <Users className="w-4 h-4 text-[var(--color-primary)]" />
                         </div>
-                        <div className="text-3xl font-bold text-white mt-2">{project.teamMembers.length}</div>
-                        <div className="text-xs text-slate-400 mt-2 truncate">
+                        <div className="text-3xl font-bold text-[var(--text-primary)] mt-2">{project.teamMembers.length}</div>
+                        <div className="text-xs text-[var(--text-secondary)] mt-2 truncate">
                             Lead: {project.projectManager}
                         </div>
                     </div>
                 </div>
 
                 {/* 8 Project Tabs Navigation */}
-                <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+                <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] pb-3">
                     {detailTabs.map((tab) => {
                         const active = detailTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
                                 onClick={() => setDetailTab(tab.id)}
-                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
-                                    active
-                                        ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
-                                        : 'bg-[#0D1117] text-slate-400 border-white/5 hover:border-white/15 hover:text-white'
-                                }`}
+                                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${ active ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                             >
                                 {tab.icon}
                                 {tab.label}
@@ -1120,18 +1117,18 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div className="lg:col-span-2 space-y-6">
                             {/* Description */}
-                            <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-3">
-                                <h3 className="text-sm font-semibold text-white">Project Description</h3>
-                                <p className="text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">
+                            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-3">
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Project Description</h3>
+                                <p className="text-sm text-[var(--text-secondary)] whitespace-pre-wrap leading-relaxed">
                                     {project.description || 'No project description provided yet. Click Edit Project to add scope & objectives.'}
                                 </p>
                             </div>
 
                             {/* Lifecycle Phases */}
-                            <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4">
+                            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-semibold text-white">Project Lifecycle Phase</h3>
-                                    <span className="text-xs text-slate-400">Click any stage to transition</span>
+                                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Project Lifecycle Phase</h3>
+                                    <span className="text-xs text-[var(--text-secondary)]">Click any stage to transition</span>
                                 </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                                     {PHASES.map((phaseName, idx) => {
@@ -1149,13 +1146,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                         'Phase Updated'
                                                     )
                                                 }
-                                                className={`p-3 rounded-xl border text-center transition-all ${
-                                                    isCurrent
-                                                        ? 'bg-indigo-600/20 border-indigo-500 text-indigo-200'
-                                                        : isDone
-                                                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                                                        : 'bg-[#0D1117] border-white/10 text-slate-400 hover:border-white/20'
-                                                }`}
+                                                className={`p-3 rounded-xl border text-center transition-all ${ isCurrent ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : isDone ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-[var(--bg-elevated)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-color)]' }`}
                                             >
                                                 <div className="text-[11px] font-bold">{idx + 1}</div>
                                                 <div className="text-xs font-semibold mt-1">{phaseName}</div>
@@ -1166,10 +1157,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             </div>
 
                             {/* Progress Adjuster */}
-                            <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-3">
+                            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <h3 className="text-sm font-semibold text-white">Update Completion Progress</h3>
-                                    <span className="text-sm font-bold text-indigo-400">{project.progress}%</span>
+                                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">Update Completion Progress</h3>
+                                    <span className="text-sm font-bold text-[var(--color-primary)]">{project.progress}%</span>
                                 </div>
                                 <input
                                     type="range"
@@ -1186,40 +1177,40 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             `Progress set to ${val}%`
                                         );
                                     }}
-                                    className="w-full accent-indigo-500 cursor-pointer"
+                                    className="w-full accent-[var(--color-primary)] cursor-pointer"
                                 />
                             </div>
                         </div>
 
                         {/* Metadata & Tech Stack */}
                         <div className="space-y-6">
-                            <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4 text-xs">
-                                <h3 className="text-sm font-semibold text-white">Key Project Metadata</h3>
+                            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4 text-xs">
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Key Project Metadata</h3>
                                 <div className="space-y-3">
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Project ID</span>
-                                        <span className="text-white font-mono">{project.projectCode}</span>
+                                        <span className="text-[var(--text-secondary)]">Project ID</span>
+                                        <span className="text-[var(--text-primary)] font-mono">{project.projectCode}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Client</span>
-                                        <span className="text-white font-medium">{project.client}</span>
+                                        <span className="text-[var(--text-secondary)]">Client</span>
+                                        <span className="text-[var(--text-primary)] font-medium">{project.client}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Project Manager</span>
-                                        <span className="text-white font-medium">{project.projectManager}</span>
+                                        <span className="text-[var(--text-secondary)]">Project Manager</span>
+                                        <span className="text-[var(--text-primary)] font-medium">{project.projectManager}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Start Date</span>
-                                        <span className="text-white">{formatDateShort(project.startDate)}</span>
+                                        <span className="text-[var(--text-secondary)]">Start Date</span>
+                                        <span className="text-[var(--text-primary)]">{formatDateShort(project.startDate)}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Deadline</span>
+                                        <span className="text-[var(--text-secondary)]">Deadline</span>
                                         <span className={project.isDelayed ? 'text-rose-400 font-semibold' : 'text-white'}>
                                             {formatDateShort(project.dueDate)}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-400">Budget</span>
+                                        <span className="text-[var(--text-secondary)]">Budget</span>
                                         <span className="text-emerald-400 font-semibold">
                                             {formatCurrency(project.budget)}
                                         </span>
@@ -1227,19 +1218,19 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-3">
-                                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                                    <Code2 className="w-4 h-4 text-indigo-400" />
+                            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-3">
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                                    <Code2 className="w-4 h-4 text-[var(--color-primary)]" />
                                     Technologies
                                 </h3>
                                 {project.technologies.length === 0 ? (
-                                    <p className="text-xs text-slate-500">No technologies specified.</p>
+                                    <p className="text-xs text-[var(--text-tertiary)]">No technologies specified.</p>
                                 ) : (
                                     <div className="flex flex-wrap gap-2">
                                         {project.technologies.map((tech) => (
                                             <span
                                                 key={tech}
-                                                className="px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-xs font-medium text-indigo-200"
+                                                className="px-2.5 py-1 rounded-lg bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 text-xs font-medium text-[var(--color-primary)]"
                                             >
                                                 {tech}
                                             </span>
@@ -1252,18 +1243,18 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'tasks' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div>
-                                <h3 className="text-base font-semibold text-white">Project Tasks</h3>
-                                <p className="text-xs text-slate-400">
+                                <h3 className="text-base font-semibold text-[var(--text-primary)]">Project Tasks</h3>
+                                <p className="text-xs text-[var(--text-secondary)]">
                                     Tasks linked to "{project.name}". Completing tasks syncs project progress.
                                 </p>
                             </div>
                         </div>
 
                         {/* Quick Add Task to Project */}
-                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[#0D1117] border border-white/10">
+                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                             <input
                                 type="text"
                                 value={newTaskTitle}
@@ -1275,12 +1266,12 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     }
                                 }}
                                 placeholder={`Add a task for ${project.name}...`}
-                                className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
                             <select
                                 value={newTaskAssignee}
                                 onChange={(e) => setNewTaskAssignee(e.target.value)}
-                                className="px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-slate-200"
+                                className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             >
                                 {employeeOptions.map((emp) => (
                                     <option key={emp} value={emp}>
@@ -1291,7 +1282,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             <select
                                 value={newTaskPriority}
                                 onChange={(e) => setNewTaskPriority(e.target.value)}
-                                className="px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-slate-200"
+                                className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             >
                                 {PRIORITIES.map((p) => (
                                     <option key={p} value={p}>
@@ -1301,14 +1292,14 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             </select>
                             <button
                                 onClick={() => handleAddProjectTask(project)}
-                                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="px-4 py-2 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 + Add Task
                             </button>
                         </div>
 
                         {linkedTasks.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-8 text-center">
+                            <p className="text-sm text-[var(--text-secondary)] py-8 text-center">
                                 No tasks linked to this project yet. Use the form above or select "{project.name}" under Related Project in the Tasks workspace.
                             </p>
                         ) : (
@@ -1316,26 +1307,22 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 {linkedTasks.map((t) => (
                                     <div
                                         key={t.id}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0D1117] border border-white/10"
+                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                                     >
                                         <label className="flex items-center gap-3 cursor-pointer">
                                             <input
                                                 type="checkbox"
                                                 checked={t.status === 'Completed'}
                                                 onChange={() => handleToggleProjectTask(t, project)}
-                                                className="w-4 h-4 accent-indigo-500"
+                                                className="w-4 h-4 accent-[var(--color-primary)]"
                                             />
                                             <div>
                                                 <div
-                                                    className={`text-sm font-medium ${
-                                                        t.status === 'Completed'
-                                                            ? 'line-through text-slate-500'
-                                                            : 'text-white'
-                                                    }`}
+                                                    className={`text-sm font-medium ${ t.status === 'Completed' ? 'line-through text-[var(--text-tertiary)]' : 'text-[var(--text-primary)]' }`}
                                                 >
                                                     {t.title}
                                                 </div>
-                                                <div className="text-xs text-slate-400">
+                                                <div className="text-xs text-[var(--text-secondary)]">
                                                     Assigned: {t.assignedTo || 'Unassigned'} • Due:{' '}
                                                     {formatDateShort(t.dueDate)}
                                                 </div>
@@ -1344,13 +1331,11 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                                         <div className="flex items-center gap-2">
                                             <span
-                                                className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${priorityBadge(
-                                                    t.priority
-                                                )}`}
+                                                className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${priorityBadge( t.priority )}`}
                                             >
                                                 {t.priority}
                                             </span>
-                                            <span className="px-2 py-0.5 rounded bg-white/5 text-xs text-slate-300">
+                                            <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)]">
                                                 {t.status}
                                             </span>
                                         </div>
@@ -1362,25 +1347,25 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'team' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
                         <div>
-                            <h3 className="text-base font-semibold text-white">Team Members & Manager</h3>
-                            <p className="text-xs text-slate-400">
+                            <h3 className="text-base font-semibold text-[var(--text-primary)]">Team Members & Manager</h3>
+                            <p className="text-xs text-[var(--text-secondary)]">
                                 Toggle team members assigned to {project.name}.
                             </p>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/25 flex items-center justify-between">
+                        <div className="p-4 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                                <div className="w-10 h-10 rounded-full bg-[var(--color-primary)] flex items-center justify-center text-[var(--text-on-primary)] font-bold text-sm">
                                     {project.projectManager.slice(0, 2).toUpperCase()}
                                 </div>
                                 <div>
-                                    <div className="text-sm font-semibold text-white">{project.projectManager}</div>
-                                    <div className="text-xs text-indigo-300">Project Manager</div>
+                                    <div className="text-sm font-semibold text-[var(--text-primary)]">{project.projectManager}</div>
+                                    <div className="text-xs text-[var(--color-primary)]">Project Manager</div>
                                 </div>
                             </div>
-                            <UserCheck className="w-5 h-5 text-indigo-400" />
+                            <UserCheck className="w-5 h-5 text-[var(--color-primary)]" />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1401,14 +1386,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 'Team Updated'
                                             );
                                         }}
-                                        className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all ${
-                                            assigned
-                                                ? 'bg-indigo-600/15 border-indigo-500/40 text-white'
-                                                : 'bg-[#0D1117] border-white/10 text-slate-400 hover:border-white/20'
-                                        }`}
+                                        className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all ${ assigned ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 text-[var(--text-primary)]' : 'bg-[var(--bg-elevated)] border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-color)]' }`}
                                     >
                                         <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold">
+                                            <div className="w-8 h-8 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center text-xs font-bold">
                                                 {emp.slice(0, 2).toUpperCase()}
                                             </div>
                                             <div>
@@ -1418,7 +1399,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 </div>
                                             </div>
                                         </div>
-                                        {assigned && <Check className="w-4 h-4 text-indigo-400" />}
+                                        {assigned && <Check className="w-4 h-4 text-[var(--color-primary)]" />}
                                     </button>
                                 );
                             })}
@@ -1427,10 +1408,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'milestones' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
-                        <h3 className="text-base font-semibold text-white">Milestones</h3>
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
+                        <h3 className="text-base font-semibold text-[var(--text-primary)]">Milestones</h3>
 
-                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[#0D1117] border border-white/10">
+                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                             <input
                                 type="text"
                                 value={newMilestoneTitle}
@@ -1442,30 +1423,29 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     }
                                 }}
                                 placeholder="e.g. Phase 1 UAT Sign-off"
-                                className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white focus:outline-none focus:border-indigo-500"
+                                className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
-                            <input
-                                type="date"
+                            <DatePickerField
                                 value={newMilestoneDate}
-                                onChange={(e) => setNewMilestoneDate(e.target.value)}
-                                className="px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white"
+                                onChange={(val) => setNewMilestoneDate(val)}
+                                className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             />
                             <button
                                 onClick={() => handleAddMilestone(project)}
-                                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="px-4 py-2 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 Add Milestone
                             </button>
                         </div>
 
                         {project.milestones.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-8 text-center">No milestones created yet.</p>
+                            <p className="text-sm text-[var(--text-secondary)] py-8 text-center">No milestones created yet.</p>
                         ) : (
                             <div className="space-y-2.5">
                                 {project.milestones.map((ms) => (
                                     <div
                                         key={ms.id}
-                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[#0D1117] border border-white/10"
+                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                                     >
                                         <label className="flex items-center gap-3 cursor-pointer">
                                             <input
@@ -1476,13 +1456,11 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             />
                                             <div>
                                                 <div
-                                                    className={`text-sm font-medium ${
-                                                        ms.completed ? 'line-through text-slate-500' : 'text-white'
-                                                    }`}
+                                                    className={`text-sm font-medium ${ ms.completed ? 'line-through text-[var(--text-tertiary)]' : 'text-[var(--text-primary)]' }`}
                                                 >
                                                     {ms.title}
                                                 </div>
-                                                <div className="text-xs text-slate-400">
+                                                <div className="text-xs text-[var(--text-secondary)]">
                                                     Target Date: {formatDateShort(ms.dueDate)}
                                                 </div>
                                             </div>
@@ -1497,7 +1475,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                     `Removed milestone "${ms.title}"`
                                                 )
                                             }
-                                            className="p-1.5 text-slate-400 hover:text-rose-400"
+                                            className="p-1.5 text-[var(--text-secondary)] hover:text-rose-400"
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
@@ -1509,18 +1487,18 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'files' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h3 className="text-base font-semibold text-white">Files & Documents</h3>
-                                <p className="text-xs text-slate-400">
+                                <h3 className="text-base font-semibold text-[var(--text-primary)]">Files & Documents</h3>
+                                <p className="text-xs text-[var(--text-secondary)]">
                                     Project proposals, specs, wireframes, and deliverables
                                 </p>
                             </div>
                             <button
                                 onClick={() => detailFileRef.current?.click()}
                                 disabled={uploadingDetailFiles}
-                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 <Upload className="w-4 h-4" />
                                 {uploadingDetailFiles ? 'Uploading...' : 'Upload Documents'}
@@ -1535,7 +1513,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                         </div>
 
                         {project.attachments.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-8 text-center">No documents uploaded yet.</p>
+                            <p className="text-sm text-[var(--text-secondary)] py-8 text-center">No documents uploaded yet.</p>
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                 {project.attachments.map((att, idx) => (
@@ -1544,13 +1522,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         href={resolveFileUrl(att.url)}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[#0D1117] border border-white/10 hover:border-indigo-500/40"
+                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-[var(--color-primary)]/35"
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <FileText className="w-5 h-5 text-indigo-400 shrink-0" />
+                                            <FileText className="w-5 h-5 text-[var(--color-primary)] shrink-0" />
                                             <div className="min-w-0">
-                                                <div className="text-xs font-semibold text-white truncate">{att.name}</div>
-                                                <div className="text-[11px] text-slate-400">
+                                                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">{att.name}</div>
+                                                <div className="text-[11px] text-[var(--text-secondary)]">
                                                     {att.size ? `${Math.round(att.size / 1024)} KB` : 'Document'}
                                                 </div>
                                             </div>
@@ -1563,8 +1541,8 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'discussions' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
-                        <h3 className="text-base font-semibold text-white">Discussions</h3>
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
+                        <h3 className="text-base font-semibold text-[var(--text-primary)]">Discussions</h3>
 
                         <div className="flex gap-2.5">
                             <input
@@ -1578,29 +1556,29 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     }
                                 }}
                                 placeholder="Post an update, blocker, or question for the project team..."
-                                className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                className="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
                             <button
                                 onClick={() => handleAddDiscussion(project)}
-                                className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="px-4 py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 Post
                             </button>
                         </div>
 
                         {project.discussions.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-8 text-center">No discussions started yet.</p>
+                            <p className="text-sm text-[var(--text-secondary)] py-8 text-center">No discussions started yet.</p>
                         ) : (
                             <div className="space-y-3">
                                 {[...project.discussions].reverse().map((post) => (
-                                    <div key={post.id} className="p-4 rounded-xl bg-[#0D1117] border border-white/10">
-                                        <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-                                            <span className="font-semibold text-indigo-300">
+                                    <div key={post.id} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1.5">
+                                            <span className="font-semibold text-[var(--color-primary)]">
                                                 {post.author} {post.role ? `(${post.role})` : ''}
                                             </span>
                                             <span>{new Date(post.createdAt).toLocaleString()}</span>
                                         </div>
-                                        <p className="text-sm text-slate-200">{post.text}</p>
+                                        <p className="text-sm text-[var(--text-primary)]">{post.text}</p>
                                     </div>
                                 ))}
                             </div>
@@ -1609,22 +1587,22 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'history' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-4">
-                        <h3 className="text-base font-semibold text-white">Activity History</h3>
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
+                        <h3 className="text-base font-semibold text-[var(--text-primary)]">Activity History</h3>
                         {project.history.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-8 text-center">No activity logged yet.</p>
+                            <p className="text-sm text-[var(--text-secondary)] py-8 text-center">No activity logged yet.</p>
                         ) : (
                             <div className="space-y-2.5">
                                 {[...project.history].reverse().map((h) => (
                                     <div
                                         key={h.id}
-                                        className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-[#0D1117] border border-white/10"
+                                        className="flex items-start justify-between gap-4 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                                     >
                                         <div>
-                                            <div className="text-xs font-semibold text-indigo-300">{h.action}</div>
-                                            <div className="text-sm text-slate-200 mt-0.5">{h.details}</div>
+                                            <div className="text-xs font-semibold text-[var(--color-primary)]">{h.action}</div>
+                                            <div className="text-sm text-[var(--text-primary)] mt-0.5">{h.details}</div>
                                         </div>
-                                        <div className="text-right text-[11px] text-slate-500 shrink-0">
+                                        <div className="text-right text-[11px] text-[var(--text-tertiary)] shrink-0">
                                             <div>{h.actor || 'System'}</div>
                                             <div>{new Date(h.timestamp).toLocaleString()}</div>
                                         </div>
@@ -1636,22 +1614,20 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 )}
 
                 {detailTab === 'budget' && (
-                    <div className="rounded-2xl border border-white/10 bg-[#11161F] p-6 space-y-5">
+                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-5">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div className="p-4 rounded-xl bg-[#0D1117] border border-white/10">
-                                <div className="text-xs text-slate-400">Allocated Budget</div>
-                                <div className="text-2xl font-bold text-white mt-1">{formatCurrency(project.budget)}</div>
+                            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                <div className="text-xs text-[var(--text-secondary)]">Allocated Budget</div>
+                                <div className="text-2xl font-bold text-[var(--text-primary)] mt-1">{formatCurrency(project.budget)}</div>
                             </div>
-                            <div className="p-4 rounded-xl bg-[#0D1117] border border-white/10">
-                                <div className="text-xs text-slate-400">Total Expenses Logged</div>
+                            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                <div className="text-xs text-[var(--text-secondary)]">Total Expenses Logged</div>
                                 <div className="text-2xl font-bold text-amber-400 mt-1">{formatCurrency(totalSpent)}</div>
                             </div>
-                            <div className="p-4 rounded-xl bg-[#0D1117] border border-white/10">
-                                <div className="text-xs text-slate-400">Remaining Budget</div>
+                            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                <div className="text-xs text-[var(--text-secondary)]">Remaining Budget</div>
                                 <div
-                                    className={`text-2xl font-bold mt-1 ${
-                                        remainingBudget < 0 ? 'text-rose-400' : 'text-emerald-400'
-                                    }`}
+                                    className={`text-2xl font-bold mt-1 ${ remainingBudget < 0 ? 'text-rose-400' : 'text-emerald-400' }`}
                                 >
                                     {formatCurrency(remainingBudget)}
                                 </div>
@@ -1659,33 +1635,31 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                         </div>
 
                         <div>
-                            <div className="flex justify-between text-xs text-slate-400 mb-1.5">
+                            <div className="flex justify-between text-xs text-[var(--text-secondary)] mb-1.5">
                                 <span>Budget Utilization</span>
                                 <span>{budgetPct}%</span>
                             </div>
-                            <div className="h-2.5 w-full rounded-full bg-white/5 overflow-hidden">
+                            <div className="h-2.5 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                                 <div
-                                    className={`h-full transition-all ${
-                                        remainingBudget < 0 ? 'bg-rose-500' : 'bg-emerald-500'
-                                    }`}
+                                    className={`h-full transition-all ${ remainingBudget < 0 ? 'bg-rose-500' : 'bg-emerald-500' }`}
                                     style={{ width: `${budgetPct}%` }}
                                 />
                             </div>
                         </div>
 
                         {/* Add Expense */}
-                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[#0D1117] border border-white/10">
+                        <div className="flex flex-col sm:flex-row gap-2.5 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                             <input
                                 type="text"
                                 value={newExpenseTitle}
                                 onChange={(e) => setNewExpenseTitle(e.target.value)}
                                 placeholder="Expense description (e.g. Cloud Hosting, License)"
-                                className="flex-1 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white"
+                                className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             />
                             <select
                                 value={newExpenseCategory}
                                 onChange={(e) => setNewExpenseCategory(e.target.value)}
-                                className="px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-slate-200"
+                                className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             >
                                 <option value="Infrastructure">Infrastructure</option>
                                 <option value="Software / Licenses">Software / Licenses</option>
@@ -1699,28 +1673,28 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 value={newExpenseAmount}
                                 onChange={(e) => setNewExpenseAmount(e.target.value)}
                                 placeholder="Amount (INR)"
-                                className="w-36 px-3 py-2 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white"
+                                className="w-36 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             />
                             <button
                                 onClick={() => handleAddExpense(project)}
-                                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="px-4 py-2 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 + Log Expense
                             </button>
                         </div>
 
                         {project.expenses.length === 0 ? (
-                            <p className="text-sm text-slate-400 py-4 text-center">No expenses logged for this project.</p>
+                            <p className="text-sm text-[var(--text-secondary)] py-4 text-center">No expenses logged for this project.</p>
                         ) : (
                             <div className="space-y-2">
                                 {project.expenses.map((exp) => (
                                     <div
                                         key={exp.id}
-                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[#0D1117] border border-white/10 text-xs"
+                                        className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs"
                                     >
                                         <div>
-                                            <div className="font-semibold text-white">{exp.title}</div>
-                                            <div className="text-slate-400 mt-0.5">
+                                            <div className="font-semibold text-[var(--text-primary)]">{exp.title}</div>
+                                            <div className="text-[var(--text-secondary)] mt-0.5">
                                                 {exp.category} • {formatDateShort(exp.date)}
                                             </div>
                                         </div>
@@ -1728,7 +1702,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             <span className="font-bold text-amber-300">{formatCurrency(exp.amount)}</span>
                                             <button
                                                 onClick={() => handleDeleteExpense(project, exp.id)}
-                                                className="text-slate-500 hover:text-rose-400"
+                                                className="text-[var(--text-tertiary)] hover:text-rose-400"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
@@ -1751,13 +1725,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     {toasts.map((toast) => (
                         <div
                             key={toast.id}
-                            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl ${
-                                toast.type === 'success'
-                                    ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100'
-                                    : toast.type === 'warning'
-                                    ? 'bg-amber-950/90 border-amber-500/40 text-amber-100'
-                                    : 'bg-indigo-950/90 border-indigo-500/40 text-indigo-100'
-                            }`}
+                            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl ${ toast.type === 'success' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100' : toast.type === 'warning' ? 'bg-amber-950/90 border-amber-500/40 text-amber-100' : 'bg-[var(--bg-card)] border-[var(--color-primary)]/35 text-[var(--color-primary)]' }`}
                         >
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-semibold">{toast.title}</p>
@@ -1781,14 +1749,14 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     {/* Header */}
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                                <FolderKanban className="w-5 h-5 text-white" />
+                            <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
+                                <FolderKanban className="w-5 h-5 text-[var(--text-primary)]" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-bold text-white tracking-tight">
+                                <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
                                     {categoryMeta[activeCategory].title}
                                 </h1>
-                                <p className="text-sm text-slate-400">
+                                <p className="text-sm text-[var(--text-secondary)]">
                                     {categoryMeta[activeCategory].subtitle}
                                 </p>
                             </div>
@@ -1796,7 +1764,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                         <button
                             onClick={openCreateModal}
-                            className="self-start lg:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all"
+                            className="self-start lg:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15 transition-all"
                         >
                             <Plus className="w-4 h-4" />
                             Add Project
@@ -1817,7 +1785,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 title: 'All Projects',
                                 badge: 'All records',
                                 count: categoryCounts.all,
-                                desc: 'Every CRM project: active, completed, on-hold and cancelled.'
+                                desc: 'Every BMS project: active, completed, on-hold and cancelled.'
                             },
                             {
                                 id: 'active' as ProjectCategory,
@@ -1844,19 +1812,15 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             setActiveCategory(cat.id);
                                             setStatusFilter('None');
                                         }}
-                                        className={`text-left p-4 rounded-2xl border transition-all ${
-                                            active
-                                                ? 'bg-indigo-600/15 border-indigo-500/50 shadow-lg shadow-indigo-500/10'
-                                                : 'bg-[#11161F] border-white/10 hover:border-white/20'
-                                        }`}
+                                        className={`text-left p-4 rounded-2xl border transition-all ${ active ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 shadow-lg shadow-black/15' : 'bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--border-color)]' }`}
                                     >
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm font-bold text-white">{cat.title}</span>
-                                            <span className="px-2 py-0.5 rounded-md bg-white/5 text-[11px] font-semibold text-indigo-300">
+                                            <span className="text-sm font-bold text-[var(--text-primary)]">{cat.title}</span>
+                                            <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--color-primary)]">
                                                 {cat.badge} • {cat.count}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-slate-400 mt-1.5">{cat.desc}</p>
+                                        <p className="text-xs text-[var(--text-secondary)] mt-1.5">{cat.desc}</p>
                                     </button>
                                 );
                             })}
@@ -1866,7 +1830,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         {defaultCategory === 'all' ? (
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-semibold text-slate-400 mr-1">Filters:</span>
+                                <span className="text-xs font-semibold text-[var(--text-secondary)] mr-1">Filters:</span>
                                 {(
                                     [
                                         { label: 'Not Started', count: categoryCounts.notStarted },
@@ -1880,13 +1844,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         <button
                                             key={f.label}
                                             onClick={() => setStatusFilter(selected ? 'None' : f.label)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                                                selected
-                                                    ? f.label === 'Delayed' || f.label === 'Cancelled'
-                                                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                                                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                                    : 'bg-[#0D1117] text-slate-400 border-white/10 hover:text-white'
-                                            }`}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${ selected ? f.label === 'Delayed' || f.label === 'Cancelled' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
                                         >
                                             {f.label} ({f.count})
                                         </button>
@@ -1899,20 +1857,20 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                         <div className="flex flex-wrap items-center gap-2.5">
                             <div className="relative flex-1 sm:w-64">
-                                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                                 <input
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Search project, ID, client, tech..."
-                                    className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                                    className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
 
                             <select
                                 value={priorityFilter}
                                 onChange={(e) => setPriorityFilter(e.target.value)}
-                                className="px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                                className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             >
                                 <option value="All">Priority: All</option>
                                 {PRIORITIES.map((p) => (
@@ -1926,19 +1884,19 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                     {/* Projects Grid */}
                     {loading ? (
-                        <div className="rounded-2xl border border-white/10 bg-[#11161F] p-12 text-center text-slate-400">
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">
                             Loading projects workspace...
                         </div>
                     ) : filteredProjects.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-white/15 bg-[#11161F]/60 p-12 text-center space-y-3">
-                            <FolderKanban className="w-9 h-9 text-indigo-400 mx-auto opacity-80" />
-                            <h3 className="text-base font-semibold text-white">No projects match this filter</h3>
-                            <p className="text-xs text-slate-400">
+                        <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]/60 p-12 text-center space-y-3">
+                            <FolderKanban className="w-9 h-9 text-[var(--color-primary)] mx-auto opacity-80" />
+                            <h3 className="text-base font-semibold text-[var(--text-primary)]">No projects match this filter</h3>
+                            <p className="text-xs text-[var(--text-secondary)]">
                                 Create a new project or switch category/status filters above.
                             </p>
                             <button
                                 onClick={openCreateModal}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
                             >
                                 <Plus className="w-4 h-4" />
                                 Add Project
@@ -1956,25 +1914,21 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             setSelectedProjectId(project.id);
                                             setDetailTab('overview');
                                         }}
-                                        className="group cursor-pointer rounded-2xl border border-white/10 bg-[#11161F] p-5 hover:border-indigo-500/45 transition-all flex flex-col justify-between gap-4 shadow-sm"
+                                        className="group cursor-pointer rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 hover:border-[var(--color-primary)]/45 transition-all flex flex-col justify-between gap-4 shadow-sm"
                                     >
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="px-2 py-0.5 rounded bg-white/5 text-[11px] font-mono text-indigo-300">
+                                                <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[11px] font-mono text-[var(--color-primary)]">
                                                     {project.projectCode}
                                                 </span>
                                                 <div className="flex items-center gap-1.5">
                                                     <span
-                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${priorityBadge(
-                                                            project.priority
-                                                        )}`}
+                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${priorityBadge( project.priority )}`}
                                                     >
                                                         {project.priority}
                                                     </span>
                                                     <span
-                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadge(
-                                                            project.status
-                                                        )}`}
+                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadge( project.status )}`}
                                                     >
                                                         {project.status}
                                                     </span>
@@ -1987,11 +1941,11 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             </div>
 
                                             <div>
-                                                <h3 className="text-base font-bold text-white group-hover:text-indigo-300 transition-colors">
+                                                <h3 className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
                                                     {project.name}
                                                 </h3>
-                                                <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-1">
-                                                    <Building2 className="w-3.5 h-3.5 text-slate-500" />
+                                                <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] mt-1">
+                                                    <Building2 className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
                                                     <span>{project.client}</span>
                                                     <span>•</span>
                                                     <span>PM: {project.projectManager}</span>
@@ -2003,13 +1957,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                     {project.technologies.slice(0, 4).map((tech) => (
                                                         <span
                                                             key={tech}
-                                                            className="px-2 py-0.5 rounded bg-[#0D1117] border border-white/5 text-[10px] text-slate-300"
+                                                            className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[10px] text-[var(--text-secondary)]"
                                                         >
                                                             {tech}
                                                         </span>
                                                     ))}
                                                     {project.technologies.length > 4 && (
-                                                        <span className="px-2 py-0.5 rounded bg-[#0D1117] text-[10px] text-slate-400">
+                                                        <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)]">
                                                             +{project.technologies.length - 4}
                                                         </span>
                                                     )}
@@ -2017,25 +1971,21 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             )}
                                         </div>
 
-                                        <div className="space-y-3 pt-2 border-t border-white/5">
+                                        <div className="space-y-3 pt-2 border-t border-[var(--border-color)]">
                                             <div>
                                                 <div className="flex items-center justify-between text-xs mb-1.5">
-                                                    <span className="text-slate-400">Progress</span>
-                                                    <span className="font-bold text-white">{project.progress}%</span>
+                                                    <span className="text-[var(--text-secondary)]">Progress</span>
+                                                    <span className="font-bold text-[var(--text-primary)]">{project.progress}%</span>
                                                 </div>
-                                                <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+                                                <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
                                                     <div
-                                                        className={`h-full transition-all ${
-                                                            project.status === 'Completed'
-                                                                ? 'bg-emerald-500'
-                                                                : 'bg-gradient-to-r from-indigo-500 to-purple-500'
-                                                        }`}
+                                                        className={`h-full transition-all ${ project.status === 'Completed' ? 'bg-emerald-500' : 'bg-[var(--color-primary)]' }`}
                                                         style={{ width: `${project.progress}%` }}
                                                     />
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[11px] text-slate-400">
+                                            <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                                                 <div className="flex items-center gap-3">
                                                     <span className="flex items-center gap-1">
                                                         <Users className="w-3.5 h-3.5" />
@@ -2050,9 +2000,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                     </span>
                                                 </div>
                                                 <span
-                                                    className={`flex items-center gap-1 ${
-                                                        project.isDelayed ? 'text-rose-400 font-semibold' : ''
-                                                    }`}
+                                                    className={`flex items-center gap-1 ${ project.isDelayed ? 'text-rose-400 font-semibold' : '' }`}
                                                 >
                                                     <Calendar className="w-3.5 h-3.5" />
                                                     {formatDateShort(project.dueDate)}
@@ -2070,15 +2018,15 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
             {/* ADD / EDIT PROJECT MODAL */}
             {isFormOpen && (
                 <ModalPortal>
-                    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                            <h2 className="text-lg font-bold text-white">
+                    <div {...backdropCloseProps(() => setIsFormOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                            <h2 className="text-lg font-bold text-[var(--text-primary)]">
                                 {editingProject ? 'Edit Project' : 'Add Project'}
                             </h2>
                             <button
                                 onClick={() => setIsFormOpen(false)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -2088,7 +2036,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             {/* Project Name & Auto-generated Project ID */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="md:col-span-2">
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Project Name *
                                     </label>
                                     <input
@@ -2097,19 +2045,19 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         value={formName}
                                         onChange={(e) => setFormName(e.target.value)}
                                         placeholder="e.g. Enterprise AI Portal Revamp"
-                                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Project ID (Auto-generated)
                                     </label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={formProjectCode}
-                                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090D] border border-white/10 text-sm font-mono text-indigo-300"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm font-mono text-[var(--color-primary)]"
                                     />
                                 </div>
                             </div>
@@ -2117,13 +2065,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             {/* Client & Project Manager */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Client
                                     </label>
                                     <select
                                         value={formClient}
                                         onChange={(e) => setFormClient(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         <option value="">Select client...</option>
                                         <option value="Internal">Internal</option>
@@ -2141,13 +2089,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Project Manager
                                     </label>
                                     <select
                                         value={formManager}
                                         onChange={(e) => setFormManager(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
                                         {employeeOptions.map((emp) => (
                                             <option key={emp} value={emp}>
@@ -2159,8 +2107,8 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             </div>
 
                             {/* Team Members (Multiple selection) */}
-                            <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-2.5">
-                                <label className="block text-xs font-semibold text-slate-300">
+                            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-2.5">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)]">
                                     Team Members (Multiple selection — {formTeamMembers.length} selected)
                                 </label>
                                 <div className="flex flex-wrap gap-2">
@@ -2171,11 +2119,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 type="button"
                                                 key={emp}
                                                 onClick={() => toggleTeamMemberInForm(emp)}
-                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                                                    selected
-                                                        ? 'bg-indigo-600/25 border-indigo-500 text-indigo-200'
-                                                        : 'bg-[#11161F] border-white/10 text-slate-400 hover:text-white'
-                                                }`}
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${ selected ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                                             >
                                                 {selected && <Check className="w-3 h-3" />}
                                                 {emp}
@@ -2187,7 +2131,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
                             {/* Project Description */}
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                     Project Description
                                 </label>
                                 <textarea
@@ -2195,42 +2139,40 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     value={formDescription}
                                     onChange={(e) => setFormDescription(e.target.value)}
                                     placeholder="Project goals, deliverables, architecture notes..."
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
 
                             {/* Start Date, Deadline, Priority, Budget */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Start Date
                                     </label>
-                                    <input
-                                        type="date"
+                                    <DatePickerField
                                         value={formStartDate}
-                                        onChange={(e) => setFormStartDate(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        onChange={(val) => setFormStartDate(val)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Deadline
                                     </label>
-                                    <input
-                                        type="date"
+                                    <DatePickerField
                                         value={formDueDate}
-                                        onChange={(e) => setFormDueDate(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        onChange={(val) => setFormDueDate(val)}
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Priority
                                     </label>
                                     <select
                                         value={formPriority}
                                         onChange={(e) => setFormPriority(e.target.value as ProjectPriority)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {PRIORITIES.map((p) => (
                                             <option key={p} value={p}>
@@ -2240,7 +2182,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Budget (INR)
                                     </label>
                                     <input
@@ -2248,7 +2190,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         min="0"
                                         value={formBudget}
                                         onChange={(e) => setFormBudget(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
                             </div>
@@ -2256,7 +2198,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             {/* Project Status & Progress Percentage */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Project Status
                                     </label>
                                     <select
@@ -2267,7 +2209,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             if (val === 'Completed') setFormProgress(100);
                                             else if (val === 'Not Started') setFormProgress(0);
                                         }}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {PROJECT_STATUSES.map((s) => (
                                             <option key={s} value={s}>
@@ -2278,13 +2220,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Lifecycle Phase
                                     </label>
                                     <select
                                         value={formPhase}
                                         onChange={(e) => setFormPhase(e.target.value)}
-                                        className="w-full px-3 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white"
+                                        className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
                                         {PHASES.map((ph) => (
                                             <option key={ph} value={ph}>
@@ -2295,7 +2237,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Progress ({formProgress}%)
                                     </label>
                                     <div className="flex items-center gap-3 pt-2">
@@ -2309,7 +2251,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 setFormProgress(v);
                                                 if (v === 100) setFormStatus('Completed');
                                             }}
-                                            className="flex-1 accent-indigo-500"
+                                            className="flex-1 accent-[var(--color-primary)]"
                                         />
                                         <input
                                             type="number"
@@ -2317,15 +2259,15 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             max={100}
                                             value={formProgress}
                                             onChange={(e) => setFormProgress(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
-                                            className="w-16 px-2 py-1.5 rounded-lg bg-[#0D1117] border border-white/10 text-xs text-white text-center"
+                                            className="w-16 px-2 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] text-center"
                                         />
                                     </div>
                                 </div>
                             </div>
 
                             {/* Technologies */}
-                            <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
-                                <label className="block text-xs font-semibold text-slate-300">
+                            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
+                                <label className="block text-xs font-semibold text-[var(--text-secondary)]">
                                     Technologies
                                 </label>
                                 <div className="flex flex-wrap gap-2">
@@ -2336,11 +2278,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 type="button"
                                                 key={tech}
                                                 onClick={() => toggleTechnologyInForm(tech)}
-                                                className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
-                                                    active
-                                                        ? 'bg-indigo-600/25 border-indigo-500 text-indigo-200'
-                                                        : 'bg-[#11161F] border-white/10 text-slate-400 hover:text-white'
-                                                }`}
+                                                className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${ active ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
                                             >
                                                 {tech}
                                             </button>
@@ -2353,7 +2291,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 type="button"
                                                 key={custom}
                                                 onClick={() => toggleTechnologyInForm(custom)}
-                                                className="px-2.5 py-1 rounded-lg text-xs font-medium border bg-indigo-600/25 border-indigo-500 text-indigo-200"
+                                                className="px-2.5 py-1 rounded-lg text-xs font-medium border bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]"
                                             >
                                                 {custom} ×
                                             </button>
@@ -2372,12 +2310,12 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             }
                                         }}
                                         placeholder="Add custom technology (e.g. GraphQL, Flutter)..."
-                                        className="flex-1 px-3 py-1.5 rounded-lg bg-[#11161F] border border-white/10 text-xs text-white"
+                                        className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                                     />
                                     <button
                                         type="button"
                                         onClick={addCustomTechnology}
-                                        className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 hover:bg-white/10"
+                                        className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
                                     >
                                         Add Tech
                                     </button>
@@ -2385,15 +2323,15 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                             </div>
 
                             {/* Attachments (Upload Documents) */}
-                            <div className="rounded-xl border border-white/10 bg-[#0D1117] p-4 space-y-3">
+                            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <label className="text-xs font-semibold text-slate-300">
+                                    <label className="text-xs font-semibold text-[var(--text-secondary)]">
                                         Attachments (Upload Documents)
                                     </label>
                                     <button
                                         type="button"
                                         onClick={() => formFileRef.current?.click()}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-200 border border-white/10"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] text-xs text-[var(--text-primary)] border border-[var(--border-color)]"
                                     >
                                         <Upload className="w-3.5 h-3.5" />
                                         Choose Files
@@ -2416,7 +2354,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         {formAttachments.map((att, idx) => (
                                             <div
                                                 key={`${att.url}-${idx}`}
-                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[#11161F] text-xs text-slate-300"
+                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]"
                                             >
                                                 <span className="truncate">{att.name}</span>
                                                 <button
@@ -2424,7 +2362,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                     onClick={() =>
                                                         setFormAttachments((prev) => prev.filter((_, i) => i !== idx))
                                                     }
-                                                    className="text-slate-500 hover:text-rose-400"
+                                                    className="text-[var(--text-tertiary)] hover:text-rose-400"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -2433,7 +2371,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         {pendingFiles.map((file, idx) => (
                                             <div
                                                 key={`${file.name}-${idx}`}
-                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200"
+                                                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 text-xs text-[var(--color-primary)]"
                                             >
                                                 <span className="truncate">
                                                     Queued: {file.name} ({Math.round(file.size / 1024)} KB)
@@ -2443,7 +2381,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                     onClick={() =>
                                                         setPendingFiles((prev) => prev.filter((_, i) => i !== idx))
                                                     }
-                                                    className="text-indigo-300 hover:text-rose-400"
+                                                    className="text-[var(--color-primary)] hover:text-rose-400"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -2453,18 +2391,18 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 )}
                             </div>
 
-                            <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
+                            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-color)]">
                                 <button
                                     type="button"
                                     onClick={() => setIsFormOpen(false)}
-                                    className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300 hover:bg-white/10"
+                                    className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)] hover:bg-[var(--hover-bg)]"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-sm font-semibold text-white hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50"
+                                    className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold disabled:opacity-50"
                                 >
                                     {saving ? 'Saving...' : editingProject ? 'Update Project' : 'Create Project'}
                                 </button>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Page } from '../App'
 import api from '../utils/api'
-import ModalPortal from '../components/ModalPortal'
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal'
 
 interface LeadsProps {
   type?: 'leads' | 'meetings' | 'tasks' | 'projects' | 'notifications'
@@ -12,7 +12,7 @@ interface LeadsProps {
 // kanbanData is now dynamically computed inside the component
 const statusColors: Record<string, { bg: string; color: string }> = {
   Requirements: { bg: '#F0F9FF', color: '#0284C7' },
-  Scoring: { bg: '#F5F3FF', color: '#7C3AED' },
+  Scoring: { bg: '#F5F3FF', color: 'var(--color-secondary)' },
   Meetings: { bg: '#FFF7ED', color: '#EA580C' },
   Negotiation: { bg: 'var(--hover-bg)', color: '#0891B2' },
   Proposal: { bg: '#FEF9C3', color: '#CA8A04' },
@@ -22,7 +22,7 @@ const statusColors: Record<string, { bg: string; color: string }> = {
   Deployment: { bg: '#FDF2F8', color: '#DB2777' },
   Maintenance: { bg: '#F8FAFC', color: '#475569' },
   New: { bg: '#F0F9FF', color: '#0284C7' },
-  Qualified: { bg: 'var(--hover-bg)', color: '#4F46E5' },
+  Qualified: { bg: 'var(--hover-bg)', color: 'var(--color-primary)' },
   Lost: { bg: '#FEF2F2', color: '#DC2626' },
 }
 
@@ -252,10 +252,10 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
   const [analysisStep, setAnalysisStep] = useState<string>('')
   const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState([
-    { id: 1, title: 'New lead assigned to you', desc: 'Sarah Chen from TechCorp Inc. was assigned to your pipeline.', time: '2 min ago', dot: '#4F46E5', read: false, page: 'leads' },
+    { id: 1, title: 'New lead assigned to you', desc: 'Sarah Chen from TechCorp Inc. was assigned to your pipeline.', time: '2 min ago', dot: 'var(--color-primary)', read: false, page: 'leads' },
     { id: 2, title: 'Deal status updated', desc: 'Nexus Systems deal moved to Negotiation stage by Robert Kim.', time: '14 min ago', dot: '#F59E0B', read: false, page: 'pipeline' },
     { id: 3, title: 'Meeting reminder', desc: 'Product demo with Acme Corp starts in 30 minutes.', time: '30 min ago', dot: '#06B6D4', read: false, page: 'meetings' },
-    { id: 4, title: 'AI Insight available', desc: '3 leads are showing high buying intent. Review recommendations.', time: '1 hr ago', dot: '#7C3AED', read: true, page: 'ai' },
+    { id: 4, title: 'AI Insight available', desc: '3 leads are showing high buying intent. Review recommendations.', time: '1 hr ago', dot: 'var(--color-secondary)', read: true, page: 'ai' },
     { id: 5, title: 'Invoice paid', desc: 'Quantum Dynamics paid ₹210,000. Deal marked as Won.', time: '3 hr ago', dot: '#22C55E', read: true, page: 'pipeline' },
     { id: 6, title: 'Task overdue', desc: '"Follow up with Nexus" was due yesterday.', time: '5 hr ago', dot: '#EF4444', read: true, page: 'tasks' },
   ])
@@ -426,7 +426,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 6 }}>{n.time}</div>
                 </div>
                 {!n.read && (
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#4F46E5', marginTop: 6, flexShrink: 0 }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-primary)', marginTop: 6, flexShrink: 0 }} />
                 )}
               </div>
             ))
@@ -447,7 +447,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
               await api.post('/work/meetings', { title, type: 'Call', status: 'Upcoming' });
               fetchMeetings();
             }
-          }} style={{ padding: '6px 12px', background: '#4F46E5', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Meeting</button>
+          }} style={{ padding: '6px 12px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Meeting</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
           {meetingsData.map((m, i) => (
@@ -470,7 +470,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                     padding: '2px 8px',
                     borderRadius: 6,
                     background: m.status === 'Upcoming' ? 'var(--hover-bg)' : 'var(--hover-bg)',
-                    color: m.status === 'Upcoming' ? '#4F46E5' : '#16A34A',
+                    color: m.status === 'Upcoming' ? 'var(--color-primary)' : '#16A34A',
                   }}
                 >
                   {m.status}
@@ -504,7 +504,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                       width: 28,
                       height: 28,
                       borderRadius: '50%',
-                      background: `linear-gradient(135deg, ${['#4F46E5', '#7C3AED', '#06B6D4', '#22C55E'][j % 4]}, ${['#7C3AED', '#06B6D4', '#22C55E', '#4F46E5'][j % 4]})`,
+                      background: `linear-gradient(135deg, ${['var(--color-primary)', 'var(--color-secondary)', '#06B6D4', '#22C55E'][j % 4]}, ${['var(--color-secondary)', '#06B6D4', '#22C55E', 'var(--color-primary)'][j % 4]})`,
                       color: 'var(--bg-card)',
                       fontSize: 10,
                       fontWeight: 700,
@@ -537,7 +537,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
               await api.post('/work/tasks', { title, priority: 'Medium', status: 'pending' });
               fetchTasks();
             }
-          }} style={{ padding: '6px 12px', background: '#4F46E5', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Task</button>
+          }} style={{ padding: '6px 12px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Task</button>
         </div>
         {tasksData.map((task, i) => (
           <div
@@ -559,7 +559,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 height: 20,
                 borderRadius: 6,
                 border: task.done ? 'none' : '1.5px solid var(--text-tertiary)',
-                background: task.done ? 'linear-gradient(135deg, #4F46E5, #7C3AED)' : 'transparent',
+                background: task.done ? 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))' : 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -598,7 +598,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 width: 28,
                 height: 28,
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
+                background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
                 color: 'var(--bg-card)',
                 fontSize: 10,
                 fontWeight: 700,
@@ -627,10 +627,10 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
               await api.post('/work/projects', { name, progress: 0, status: 'Planning', risk: 'Low' });
               fetchProjects();
             }
-          }} style={{ padding: '6px 12px', background: '#4F46E5', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Project</button>
+          }} style={{ padding: '6px 12px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>+ Add Project</button>
         </div>
         {projectsData.map((proj, i) => {
-          const colors = ['#4F46E5', '#7C3AED', '#06B6D4', '#22C55E']
+          const colors = ['var(--color-primary)', 'var(--color-secondary)', '#06B6D4', '#22C55E']
           const color = colors[i % colors.length]
           return (
             <div
@@ -727,7 +727,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                     padding: '3px 8px',
                     borderRadius: 6,
                     background: proj.status === 'On Track' ? 'var(--hover-bg)' : proj.status === 'At Risk' ? '#FEF2F2' : 'var(--hover-bg)',
-                    color: proj.status === 'On Track' ? '#16A34A' : proj.status === 'At Risk' ? '#DC2626' : '#4F46E5',
+                    color: proj.status === 'On Track' ? '#16A34A' : proj.status === 'At Risk' ? '#DC2626' : 'var(--color-primary)',
                   }}
                 >
                   {proj.status}
@@ -754,7 +754,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
     );
   })
 
-  const themeColor = '#4F46E5'
+  const themeColor = 'var(--color-primary)'
 
   return (
     <div className="w-full px-2 md:px-4 pt-2 pb-6 mx-auto flex flex-col gap-4 box-border">
@@ -773,13 +773,13 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
           <div className="flex items-center bg-[var(--bg-card)] rounded-xl border border-[var(--border-color)] overflow-hidden h-[42px]">
             <button 
               onClick={() => setSection("New Leads")}
-              className={`px-4 border-none font-semibold text-xs cursor-pointer flex items-center justify-center h-full transition-colors ${section === "New Leads" ? "bg-[#4F46E5]/15 text-[#818CF8]" : "bg-transparent text-[var(--text-secondary)] hover:text-white"}`}
+              className={`px-4 border-none font-semibold text-xs cursor-pointer flex items-center justify-center h-full transition-colors ${section === "New Leads" ? "bg-[var(--color-primary-soft)] text-[var(--color-primary)]" : "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
             >
               New Leads
             </button>
             <button 
               onClick={() => setSection("Follow-Ups")}
-              className={`px-4 border-none border-l border-[var(--border-color)] font-semibold text-xs cursor-pointer flex items-center justify-center h-full transition-colors ${section === "Follow-Ups" ? "bg-[#4F46E5]/15 text-[#818CF8]" : "bg-transparent text-[var(--text-secondary)] hover:text-white"}`}
+              className={`px-4 border-none border-l border-[var(--border-color)] font-semibold text-xs cursor-pointer flex items-center justify-center h-full transition-colors ${section === "Follow-Ups" ? "bg-[var(--color-primary-soft)] text-[var(--color-primary)]" : "bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
             >
               Follow-Ups
             </button>
@@ -792,7 +792,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 setNewLead({ name: "", company: "", email: "", phone: "", value: "", status: "New", projectType: "", message: "", document: null });
                 setShowModal(true);
               }}
-              className="bg-[#4F46E5] hover:bg-[#4338CA] text-white border-none rounded-xl px-4 h-[42px] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
+              className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] border-none rounded-xl px-4 h-[42px] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 5v14M5 12h14"/></svg>
               Add New Lead
@@ -812,10 +812,10 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
             placeholder="Search by name, email or project type..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-[44px] pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-xs text-[var(--text-primary)] outline-none focus:border-[#4F46E5] transition-colors"
+            className="w-full h-[44px] pl-10 pr-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)] transition-colors"
           />
         </div>
-        <button onClick={fetchLeads} className="h-[44px] w-full md:w-[130px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-[var(--hover-bg)] hover:text-white transition-all active:scale-95">
+        <button onClick={fetchLeads} className="h-[44px] w-full md:w-[130px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:bg-[var(--hover-bg)] hover:text-[var(--text-primary)] transition-all active:scale-95">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
           Refresh
         </button>
@@ -826,7 +826,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
         <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
           <table className="w-full text-left border-collapse" style={{ borderSpacing: 0 }}>
             <thead>
-              <tr className="bg-[#4F46E5] text-white text-[11px] font-bold tracking-[0.03em] uppercase border-b border-[var(--border-color)]">
+              <tr className="bg-[var(--color-primary)] text-[var(--text-on-primary)] text-[11px] font-bold tracking-[0.03em] uppercase border-b border-[var(--border-color)]">
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">NAME</th>
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">EMAIL</th>
                 <th className="h-[48px] px-3 py-0 align-middle text-left whitespace-nowrap">MOBILE</th>
@@ -871,7 +871,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                         {lead.documentAvailable ? (
                           <div 
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setViewDocument({ url: lead.documentUrl, name: lead.documentName }); }} 
-                            className="inline-flex items-center max-w-[120px] bg-[#4F46E5]/10 text-[#818CF8] px-2 py-1 rounded-md cursor-pointer hover:bg-[#4F46E5]/20 transition-colors"
+                            className="inline-flex items-center max-w-[120px] bg-[var(--color-primary-soft)] text-[var(--color-primary)] px-2 py-1 rounded-md cursor-pointer hover:bg-[var(--color-primary-soft)] transition-colors"
                             title={lead.documentName}
                           >
                             <span className="mr-1.5 shrink-0">📄</span>
@@ -888,7 +888,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                           {lead.message || "-"}
                         </div>
                       </td>
-                      <td className="px-3 py-3 align-middle text-center text-xs font-bold" style={{ color: (lead.score && lead.score > 75) ? '#6366F1' : 'var(--text-secondary)' }}>
+                      <td className="px-3 py-3 align-middle text-center text-xs font-bold" style={{ color: (lead.score && lead.score > 75) ? 'var(--color-primary)' : 'var(--text-secondary)' }}>
                         {lead.score || 0}
                       </td>
                       <td className="px-3 py-3 align-middle text-center">
@@ -905,7 +905,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                       <td className="px-3 py-3 align-middle text-center">
                         <button 
                           onClick={(e) => { e.stopPropagation(); setAnalysisError(null); setSelectedLead(lead); }} 
-                          className="border-none bg-[#4F46E5]/15 text-[#818CF8] font-semibold text-[11px] px-2.5 py-1 rounded-md cursor-pointer hover:bg-[#4F46E5]/25 transition-all"
+                          className="border-none bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold text-[11px] px-2.5 py-1 rounded-md cursor-pointer hover:bg-[var(--color-primary-soft)] transition-all"
                         >
                           Details
                         </button>
@@ -923,7 +923,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                               });
                               setShowModal(true);
                             }} 
-                            className="border-none bg-[#4F46E5]/10 text-[#818CF8] font-semibold text-[11px] px-2 py-1 rounded cursor-pointer hover:bg-[#4F46E5]/20 transition-all"
+                            className="border-none bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold text-[11px] px-2 py-1 rounded cursor-pointer hover:bg-[var(--color-primary-soft)] transition-all"
                           >
                             Edit
                           </button>
@@ -945,8 +945,8 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
 
         {filtered.length === 0 && (
           <div className="w-full py-12 px-6 flex flex-col items-center justify-center text-center">
-            <div className="w-12 h-12 rounded-xl bg-[#4F46E5]/10 flex items-center justify-center mb-3 shadow-[inset_0_0_0_2px_rgba(79,70,229,0.12)]">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-soft)] flex items-center justify-center mb-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>
               </svg>
             </div>
@@ -977,16 +977,16 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
 
       {showModal && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-              <h2 className="text-lg font-bold text-white">
+          <div {...backdropCloseProps(() => setShowModal(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
                 {editingLeadId ? "Edit Lead" : "Add Leads"}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
               </button>
@@ -994,24 +994,24 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
             <div className="p-6 space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">NAME *</label>
-                  <input placeholder="Enter your name" value={newLead.name} onChange={(e) => setNewLead({ ...newLead, name: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border ${formErrors.name ? 'border-red-500' : 'border-white/10'} text-sm text-white focus:outline-none focus:border-indigo-500`} />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">NAME *</label>
+                  <input placeholder="Enter your name" value={newLead.name} onChange={(e) => setNewLead({ ...newLead, name: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border ${formErrors.name ? 'border-red-500' : 'border-[var(--border-color)]'} text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]`} />
                   {formErrors.name && <div className="text-red-400 text-[11px] mt-1">{formErrors.name}</div>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">EMAIL *</label>
-                  <input placeholder="Enter your email" value={newLead.email} onChange={(e) => setNewLead({ ...newLead, email: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border ${formErrors.email ? 'border-red-500' : 'border-white/10'} text-sm text-white focus:outline-none focus:border-indigo-500`} />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">EMAIL *</label>
+                  <input placeholder="Enter your email" value={newLead.email} onChange={(e) => setNewLead({ ...newLead, email: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border ${formErrors.email ? 'border-red-500' : 'border-[var(--border-color)]'} text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]`} />
                   {formErrors.email && <div className="text-red-400 text-[11px] mt-1">{formErrors.email}</div>}
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">PHONE NUMBER *</label>
-                <input placeholder="Enter your phone number" value={newLead.phone} onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border ${formErrors.phone ? 'border-red-500' : 'border-white/10'} text-sm text-white focus:outline-none focus:border-indigo-500`} />
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">PHONE NUMBER *</label>
+                <input placeholder="Enter your phone number" value={newLead.phone} onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border ${formErrors.phone ? 'border-red-500' : 'border-[var(--border-color)]'} text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]`} />
                 {formErrors.phone && <div className="text-red-400 text-[11px] mt-1">{formErrors.phone}</div>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">PROJECT TYPE *</label>
-                <select value={newLead.projectType} onChange={(e) => setNewLead({ ...newLead, projectType: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border ${formErrors.projectType ? 'border-red-500' : 'border-white/10'} text-sm text-white focus:outline-none focus:border-indigo-500`}>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">PROJECT TYPE *</label>
+                <select value={newLead.projectType} onChange={(e) => setNewLead({ ...newLead, projectType: e.target.value })} className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border ${formErrors.projectType ? 'border-red-500' : 'border-[var(--border-color)]'} text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]`}>
                   <option value="">Select a service...</option>
                   <option value="Static Websites">Static Websites</option>
                   <option value="Dynamic Websites">Dynamic Websites</option>
@@ -1033,10 +1033,10 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">BUDGET (INR) *</label>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">BUDGET (INR) *</label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">₹</span>
-                    <select value={newLead.value} onChange={(e) => setNewLead({ ...newLead, value: e.target.value })} className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[#0D1117] border ${formErrors.value ? 'border-red-500' : 'border-white/10'} text-sm text-white focus:outline-none focus:border-indigo-500`}>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] text-sm">₹</span>
+                    <select value={newLead.value} onChange={(e) => setNewLead({ ...newLead, value: e.target.value })} className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border ${formErrors.value ? 'border-red-500' : 'border-[var(--border-color)]'} text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]`}>
                       <option value="">Select your budget...</option>
                       <option value="Under ₹10,000">Under ₹10,000</option>
                       <option value="₹10,000 – ₹25,000">₹10,000 – ₹25,000</option>
@@ -1051,9 +1051,9 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                   {formErrors.value && <div className="text-red-400 text-[11px] mt-1">{formErrors.value}</div>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">REQUIREMENT DOCUMENT</label>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">REQUIREMENT DOCUMENT</label>
                   <div className="relative">
-                    <div className={`w-full px-3.5 py-2.5 rounded-xl border border-dashed ${formErrors.document ? 'border-red-500' : 'border-white/15'} bg-[#0D1117] text-slate-300 text-sm flex items-center justify-between gap-2`}>
+                    <div className={`w-full px-3.5 py-2.5 rounded-xl border border-dashed ${formErrors.document ? 'border-red-500' : 'border-[var(--border-color)]'} bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-sm flex items-center justify-between gap-2`}>
                       <div className="flex items-center gap-2 relative flex-1 overflow-hidden">
                         <input key={newLead.document ? (newLead.document as File).name : 'empty'} type="file" accept=".pdf,.doc,.docx" onChange={(e) => setNewLead({ ...newLead, document: e.target.files?.[0] || null })} style={{ position: 'absolute', opacity: 0, width: '100%', height: '100%', cursor: 'pointer', left: 0, top: 0, zIndex: 1 }} />
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
@@ -1070,12 +1070,12 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">MESSAGE</label>
-                <textarea rows={4} placeholder="Tell me about your project, timeline, and budget..." value={newLead.message} onChange={(e) => setNewLead({ ...newLead, message: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500 resize-y" />
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">MESSAGE</label>
+                <textarea rows={4} placeholder="Tell me about your project, timeline, and budget..." value={newLead.message} onChange={(e) => setNewLead({ ...newLead, message: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)] resize-y" />
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-slate-300 cursor-pointer border-none">Cancel</button>
-                <button type="button" onClick={handleAddLead} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white cursor-pointer border-none">{editingLeadId ? "Update Lead" : "Save Lead"}</button>
+              <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border-color)]">
+                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] text-sm font-medium text-[var(--text-secondary)] cursor-pointer border-none">Cancel</button>
+                <button type="button" onClick={handleAddLead} className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary)] text-sm font-semibold text-[var(--text-on-primary)] cursor-pointer border-none">{editingLeadId ? "Update Lead" : "Save Lead"}</button>
               </div>
             </div>
             </div>
@@ -1084,7 +1084,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
       )}
 
       {selectedLead && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, backdropFilter: "blur(8px)" }}>
+        <div {...backdropCloseProps(() => setSelectedLead(null))} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 100, backdropFilter: "blur(8px)" }}>
           <div className="animate-slide-up" style={{ 
             background: "var(--bg-card)", 
             borderRadius: 20, 
@@ -1101,14 +1101,14 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
             {/* Header */}
             <div style={{ padding: "24px 28px", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg-main)", position: "sticky", top: 0, zIndex: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: "50%", background: "linear-gradient(135deg, #4F46E5, #7C3AED)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 18 }}>
+                <div style={{ width: 48, height: 48, borderRadius: "50%", background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: 18 }}>
                   {selectedLead.name ? selectedLead.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : 'L'}
                 </div>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
-                    <h2 style={{ margin: 0, fontSize: 22, color: "#fff", fontWeight: 700 }}>{selectedLead.name}</h2>
-                    <span style={{ height: 28, padding: "0 10px", borderRadius: 999, background: "var(--hover-bg)", color: "#4F46E5", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center" }}>
-                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#4F46E5", marginRight: 6 }}></span>
+                    <h2 style={{ margin: 0, fontSize: 22, color: "var(--text-primary)", fontWeight: 700 }}>{selectedLead.name}</h2>
+                    <span style={{ height: 28, padding: "0 10px", borderRadius: 999, background: "var(--color-primary-soft)", color: "var(--color-primary)", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center" }}>
+                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-primary)", marginRight: 6 }}></span>
                       {selectedLead.status || 'New'}
                     </span>
                   </div>
@@ -1128,7 +1128,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                   });
                   setSelectedLead(null);
                   setShowModal(true);
-                }} style={{ background: "#4F46E515", border: "none", color: "#4F46E5", height: 36, padding: "0 16px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }} className="hover-lift">
+                }} style={{ background: "var(--color-primary-soft)", border: "1px solid var(--color-primary)", color: "var(--color-primary)", height: 36, padding: "0 16px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }} className="hover-lift">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   Edit
                 </button>
@@ -1151,7 +1151,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 ].map((item, i) => (
                   <div key={i} style={{ padding: 16, background: "var(--bg-main)", borderRadius: 14, border: "1px solid var(--border-color)", minHeight: 78, display: "flex", flexDirection: "column", justifyContent: "center", transition: "transform 0.2s, box-shadow 0.2s" }} className="hover-lift-slight">
                     <div style={{ fontSize: 11, color: "var(--text-tertiary)", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.5px" }}>{item.label}</div>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.value}</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.value}</div>
                   </div>
                 ))}
               </div>
@@ -1164,28 +1164,28 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                     <div style={{ color: "var(--text-secondary)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></div>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Email Address</div>
-                      <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.email}</div>
+                      <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.email}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px", background: "var(--bg-main)", borderRadius: 12, border: "1px solid var(--border-color)" }}>
                     <div style={{ color: "var(--text-secondary)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Mobile Number</div>
-                      <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.phone || '-'}</div>
+                      <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.phone || '-'}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px", background: "var(--bg-main)", borderRadius: 12, border: "1px solid var(--border-color)" }}>
                     <div style={{ color: "var(--text-secondary)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Lead Date</div>
-                      <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.date}</div>
+                      <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.date}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px", background: "var(--bg-main)", borderRadius: 12, border: "1px solid var(--border-color)" }}>
                     <div style={{ color: "var(--text-secondary)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></div>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Priority</div>
-                      <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.priority || 'Medium'}</div>
+                      <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.priority || 'Medium'}</div>
                     </div>
                   </div>
                 </div>
@@ -1197,20 +1197,20 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
                   <div>
                     <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Project Type</div>
-                    <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.projectType || selectedLead.tags?.[0] || 'Unknown'}</div>
+                    <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.projectType || selectedLead.tags?.[0] || 'Unknown'}</div>
                   </div>
                   <div>
                     <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Budget</div>
-                    <div style={{ fontSize: 15, color: "#fff", fontWeight: 500 }}>{selectedLead.value ? (selectedLead.value.toString().startsWith('₹') ? selectedLead.value : `₹${selectedLead.value}`) : '-'}</div>
+                    <div style={{ fontSize: 15, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.value ? (selectedLead.value.toString().startsWith('₹') ? selectedLead.value : `₹${selectedLead.value}`) : '-'}</div>
                   </div>
                   <div style={{ gridColumn: "1 / -1" }}>
                     <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Description</div>
-                    <div style={{ fontSize: 15, color: "#fff", lineHeight: 1.5 }}>{selectedLead.message || '-'}</div>
+                    <div style={{ fontSize: 15, color: "var(--text-primary)", lineHeight: 1.5 }}>{selectedLead.message || '-'}</div>
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))", gap: 32 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
                 {/* Requirement Document */}
                 <div>
                   <h3 style={{ fontSize: 13, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 16, margin: "0 0 16px 0" }}>Requirement Document</h3>
@@ -1221,7 +1221,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
                         </div>
                         <div style={{ overflow: "hidden" }}>
-                          <div style={{ fontSize: 14, fontWeight: 600, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{selectedLead.documentName || 'Document.pdf'}</div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{selectedLead.documentName || 'Document.pdf'}</div>
                           <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>PDF • Uploaded document</div>
                         </div>
                       </div>
@@ -1239,7 +1239,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                       <div style={{ fontSize: 24, marginBottom: 8 }}>📄</div>
                       <div style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)", marginBottom: 4 }}>Upload Requirement Document</div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 16 }}>PDF, DOC, DOCX up to 10MB</div>
-                      <label style={{ padding: "8px 20px", background: "#4F46E5", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
+                      <label style={{ padding: "8px 20px", background: "var(--color-primary)", color: "var(--text-on-primary)", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
                         Upload Document
                         <input type="file" accept=".pdf,.doc,.docx" style={{ display: "none" }} onChange={(e) => { const file = e.target.files?.[0]; if (file && selectedLead?.id) handleUploadLeadDocument(selectedLead.id, file); }} />
                       </label>
@@ -1251,9 +1251,9 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                     <h3 style={{ fontSize: 13, margin: 0, color: "var(--text-tertiary)", textTransform: "uppercase", letterSpacing: "0.5px", display: "flex", alignItems: "center", gap: 6 }}>
-                      <span style={{ color: "#a855f7" }}>✨</span> AI Document Analysis
+                      <span style={{ color: "var(--color-highlight)" }}>✨</span> AI Document Analysis
                     </h3>
-                    <button onClick={handleRunAnalysis} disabled={isAnalyzing || !selectedLead.documentUrl} style={{ padding: "6px 14px", background: "var(--hover-bg)", border: "none", borderRadius: 6, color: "#a855f7", fontSize: 12, fontWeight: 600, cursor: (isAnalyzing || !selectedLead.documentUrl) ? "not-allowed" : "pointer", opacity: (isAnalyzing || !selectedLead.documentUrl) ? 0.5 : 1, display: "flex", alignItems: "center", gap: 6 }}>
+                    <button onClick={handleRunAnalysis} disabled={isAnalyzing || !selectedLead.documentUrl} style={{ padding: "6px 14px", background: "var(--color-primary-soft)", border: "none", borderRadius: 6, color: "var(--color-primary)", fontSize: 12, fontWeight: 600, cursor: (isAnalyzing || !selectedLead.documentUrl) ? "not-allowed" : "pointer", opacity: (isAnalyzing || !selectedLead.documentUrl) ? 0.5 : 1, display: "flex", alignItems: "center", gap: 6 }}>
                       {isAnalyzing ? "Analyzing..." : "Run Analysis"} <span style={{ fontSize: 10 }}>▶</span>
                     </button>
                   </div>
@@ -1267,9 +1267,9 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
 
                   {isAnalyzing && (
                     <div style={{ padding: 32, border: "1px solid var(--border-color)", borderRadius: 14, background: "var(--bg-main)", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, minHeight: 250 }}>
-                      <div className="animate-spin" style={{ width: 40, height: 40, border: "3px solid var(--border-color)", borderTopColor: "#a855f7", borderRadius: "50%" }}></div>
+                      <div className="animate-spin" style={{ width: 40, height: 40, border: "3px solid var(--border-color)", borderTopColor: "var(--color-primary)", borderRadius: "50%" }}></div>
                       <div>
-                        <div style={{ fontSize: 15, fontWeight: 600, color: "#fff", marginBottom: 8 }}>✨ Analyzing Project...</div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>✨ Analyzing Project...</div>
                         <div style={{ fontSize: 13, color: "var(--text-tertiary)", transition: "opacity 0.3s" }}>{analysisStep}</div>
                       </div>
                     </div>
@@ -1278,14 +1278,14 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                   {!isAnalyzing && (
                   <div className="animate-slide-up" style={{ border: "1px solid var(--border-color)", borderRadius: 14, overflow: "hidden", background: "var(--bg-main)" }}>
                     <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--border-color)" }}>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: "#fff", display: "flex", alignItems: "center", gap: 6 }}>
-                        <span style={{ color: "#a855f7" }}>✨</span> Extracted Insights
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ color: "var(--color-highlight)" }}>✨</span> Extracted Insights
                       </span>
                     </div>
                     <div style={{ padding: 20, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px 24px" }}>
                       <div>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Project Type</div>
-                        <div style={{ fontSize: 14, color: "#fff", fontWeight: 500 }}>
+                        <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>
                           {selectedLead.aiAnalysis?.projectType?.value || selectedLead.aiAnalysis?.projectType || "-"}
                         </div>
                         {selectedLead.aiAnalysis?.projectType?.confidence && (
@@ -1296,42 +1296,42 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                       </div>
                       <div>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Estimated Budget</div>
-                        <div style={{ fontSize: 14, color: "#fff", fontWeight: 500 }}>
+                        <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>
                           {selectedLead.aiAnalysis?.estimatedBudget?.value || "-"}
                         </div>
                         {selectedLead.aiAnalysis?.estimatedBudget?.source === 'ai-estimate' && (
-                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#60a5fa", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Estimate</span>
+                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#3985B9", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Estimate</span>
                         )}
                         {selectedLead.aiAnalysis?.estimatedBudget?.source === 'client-mentioned' && (
-                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#22c55e20", color: "#4ade80", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>Client Mentioned</span>
+                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#22c55e20", color: "#25865D", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>Client Mentioned</span>
                         )}
                       </div>
                       <div>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Technologies</div>
-                        <div style={{ fontSize: 14, color: "#fff", fontWeight: 500, lineHeight: 1.5 }}>
+                        <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500, lineHeight: 1.5 }}>
                           {(selectedLead.aiAnalysis?.technologies?.value || selectedLead.aiAnalysis?.technologies || []).length > 0 ? (
                             (selectedLead.aiAnalysis?.technologies?.value || selectedLead.aiAnalysis?.technologies || []).join(" · ")
                           ) : "-"}
                         </div>
                         {selectedLead.aiAnalysis?.technologies?.source === 'ai-recommended' && (
-                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#60a5fa", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Recommended</span>
+                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#3985B9", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Recommended</span>
                         )}
                         {selectedLead.aiAnalysis?.technologies?.source === 'client-requested' && (
-                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#22c55e20", color: "#4ade80", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>Client Requested</span>
+                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#22c55e20", color: "#25865D", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>Client Requested</span>
                         )}
                       </div>
                       <div>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Estimated Duration</div>
-                        <div style={{ fontSize: 14, color: "#fff", fontWeight: 500 }}>
+                        <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>
                           {selectedLead.aiAnalysis?.estimatedDuration?.value || "-"}
                         </div>
                         {selectedLead.aiAnalysis?.estimatedDuration?.source === 'ai-estimate' && (
-                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#60a5fa", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Estimate</span>
+                          <span style={{ display: "inline-block", padding: "2px 6px", background: "#3b82f620", color: "#3985B9", borderRadius: 4, fontSize: 10, fontWeight: 600, marginTop: 6 }}>AI Estimate</span>
                         )}
                       </div>
                       <div style={{ gridColumn: "1 / -1" }}>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Key Features</div>
-                        <div style={{ fontSize: 14, color: "#fff", fontWeight: 500, lineHeight: 1.5 }}>
+                        <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500, lineHeight: 1.5 }}>
                           {(selectedLead.aiAnalysis?.keyFeatures || selectedLead.aiAnalysis?.features || []).length > 0 ? (
                             <ul style={{ margin: 0, paddingLeft: 16 }}>
                               {(selectedLead.aiAnalysis?.keyFeatures || selectedLead.aiAnalysis?.features || []).map((feature: string, idx: number) => (
@@ -1344,9 +1344,9 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                       <div>
                         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 6 }}>Lead Intent</div>
                         <div style={{ fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, color: 
-                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'High' ? '#10B981' : 
-                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'Medium' ? '#F59E0B' : 
-                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'Low' ? '#EF4444' : '#fff' 
+                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'High' ? '#25865D' : 
+                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'Medium' ? '#D69A35' : 
+                          (selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority) === 'Low' ? '#D95757' : 'var(--text-primary)' 
                         }}>
                           {selectedLead.aiAnalysis?.leadIntent?.value || selectedLead.priority || "-"}
                         </div>
@@ -1390,11 +1390,11 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                   <div style={{ display: "flex", gap: 24 }}>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 4 }}>Next follow-up</div>
-                      <div style={{ fontSize: 14, color: "#fff", fontWeight: 500 }}>15 Aug 2026</div>
+                      <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>15 Aug 2026</div>
                     </div>
                     <div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginBottom: 4 }}>Assigned to</div>
-                      <div style={{ fontSize: 14, color: "#fff", fontWeight: 500 }}>{selectedLead.assigned || 'Sathishkumar A'}</div>
+                      <div style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>{selectedLead.assigned || 'Sathishkumar A'}</div>
                     </div>
                   </div>
                 </div>
@@ -1412,7 +1412,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
                 <button onClick={() => setSelectedLead(null)} style={{ padding: "10px 20px", background: "transparent", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
                   Close
                 </button>
-                <button style={{ padding: "10px 24px", background: "#4F46E5", border: "none", color: "#fff", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer", boxShadow: "0 4px 12px rgba(79, 70, 229, 0.2)" }} className="hover-lift">
+                <button style={{ padding: "10px 24px", background: "var(--color-primary)", border: "none", color: "var(--text-on-primary)", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }} className="hover-lift">
                   Save Changes
                 </button>
               </div>
@@ -1422,22 +1422,22 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
         </div>
       )}
       {deleteConfirmId && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200 }}>
-          <div className="animate-slide-up" style={{ background: "#fff", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "400px", boxShadow: "0 20px 40px rgba(0,0,0,0.2)", textAlign: "center", color: "#000" }}>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#FEE2E2", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div {...backdropCloseProps(() => setDeleteConfirmId(null))} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 200 }}>
+          <div className="animate-slide-up" style={{ background: "var(--bg-card)", padding: "32px", borderRadius: "16px", width: "100%", maxWidth: "400px", border: "1px solid var(--border-color)", boxShadow: "var(--shadow-lg)", textAlign: "center", color: "var(--text-primary)" }}>
+            <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(217, 87, 87, 0.14)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-danger)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
                 <line x1="12" y1="9" x2="12" y2="13"></line>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
             </div>
-            <h3 style={{ margin: "0 0 8px 0", fontSize: 24, fontWeight: 700, color: "#111827" }}>Delete this lead?</h3>
-            <p style={{ margin: "0 0 32px 0", fontSize: 16, color: "#6B7280" }}>This cannot be undone.</p>
+            <h3 style={{ margin: "0 0 8px 0", fontSize: 22, fontWeight: 700, color: "var(--text-primary)" }}>Delete this lead?</h3>
+            <p style={{ margin: "0 0 28px 0", fontSize: 14, color: "var(--text-secondary)" }}>This action cannot be undone.</p>
             <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-              <button onClick={() => setDeleteConfirmId(null)} style={{ padding: "12px 24px", background: "#fff", border: "1px solid #D1D5DB", color: "#374151", borderRadius: 24, cursor: "pointer", fontSize: 15, fontWeight: 600, flex: 1 }}>
+              <button onClick={() => setDeleteConfirmId(null)} style={{ padding: "10px 20px", background: "var(--bg-elevated)", border: "1px solid var(--border-color)", color: "var(--text-primary)", borderRadius: 12, cursor: "pointer", fontSize: 14, fontWeight: 600, flex: 1 }}>
                 Cancel
               </button>
-              <button onClick={() => confirmDelete(deleteConfirmId as string)} style={{ padding: "12px 24px", background: "#EF4444", color: "#fff", border: "none", borderRadius: 24, cursor: "pointer", fontSize: 15, fontWeight: 600, flex: 1 }}>
+              <button onClick={() => confirmDelete(deleteConfirmId as string)} style={{ padding: "10px 20px", background: "var(--color-danger)", color: "#fff", border: "none", borderRadius: 12, cursor: "pointer", fontSize: 14, fontWeight: 600, flex: 1 }}>
                 Yes, Delete
               </button>
             </div>
@@ -1446,7 +1446,7 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
       )}
       {/* Document Viewer Modal */}
       {viewDocument && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div {...backdropCloseProps(() => setViewDocument(null))} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div style={{ backgroundColor: 'var(--bg-card)', borderRadius: 12, width: '80%', height: '90%', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)' }}>
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-surface)' }}>

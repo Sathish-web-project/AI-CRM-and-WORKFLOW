@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Key, Plus, Copy, Trash2, Webhook, BookOpen, Activity, Check, X } from 'lucide-react';
 import api from '../../utils/api';
-import ModalPortal from '../ModalPortal';
+import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import DatePickerField from '../DatePickerField';
 
 const API_PERMISSIONS = [
   'leads:read',
@@ -145,11 +146,7 @@ export default function ApiKeysSettingsTab() {
               <button
                 key={t.id}
                 onClick={() => setSubTab(t.id as any)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${
-                  subTab === t.id
-                    ? 'bg-[#4F46E5]/20 text-[#818CF8] border-[#4F46E5]/40'
-                    : 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-white'
-                }`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${ subTab === t.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-main)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
               >
                 {t.label}
               </button>
@@ -158,7 +155,7 @@ export default function ApiKeysSettingsTab() {
 
           <button
             onClick={() => setCreateOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-semibold border-none cursor-pointer shadow-lg shadow-indigo-500/20"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer shadow-lg shadow-black/15"
           >
             <Plus className="w-3.5 h-3.5" /> Generate API Key
           </button>
@@ -167,11 +164,11 @@ export default function ApiKeysSettingsTab() {
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3.5">
             <div className="text-[11px] text-[var(--text-tertiary)]">Active Keys</div>
-            <div className="text-xl font-bold text-white mt-1">{stats.totalActiveKeys}</div>
+            <div className="text-xl font-bold text-[var(--text-primary)] mt-1">{stats.totalActiveKeys}</div>
           </div>
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3.5">
             <div className="text-[11px] text-[var(--text-tertiary)]">API Requests</div>
-            <div className="text-xl font-bold text-[#818CF8] mt-1">{stats.totalRequests}</div>
+            <div className="text-xl font-bold text-[var(--color-primary)] mt-1">{stats.totalRequests}</div>
           </div>
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3.5">
             <div className="text-[11px] text-[var(--text-tertiary)]">Revoked Keys</div>
@@ -180,11 +177,7 @@ export default function ApiKeysSettingsTab() {
         </div>
 
         {banner && (
-          <div className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${
-            banner.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-          }`}>
+          <div className={`px-4 py-2.5 rounded-xl text-xs font-medium border ${ banner.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300' }`}>
             {banner.text}
           </div>
         )}
@@ -195,11 +188,11 @@ export default function ApiKeysSettingsTab() {
         <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-300 uppercase tracking-wide">New API Key Generated — Copy Secret Now</span>
-            <button onClick={() => setRevealedSecret(null)} className="text-slate-400 hover:text-white bg-transparent border-none cursor-pointer"><X className="w-4 h-4" /></button>
+            <button onClick={() => setRevealedSecret(null)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent border-none cursor-pointer"><X className="w-4 h-4" /></button>
           </div>
-          <p className="text-xs text-slate-300 m-0">For your security, this full secret key will not be displayed again once you dismiss this notice.</p>
+          <p className="text-xs text-[var(--text-secondary)] m-0">For your security, this full secret key will not be displayed again once you dismiss this notice.</p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 px-3 py-2 rounded-xl bg-[#07090D] border border-emerald-500/30 text-xs font-mono text-emerald-300 break-all">
+            <code className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-emerald-500/30 text-xs font-mono text-emerald-300 break-all">
               {revealedSecret}
             </code>
             <button onClick={() => handleCopy(revealedSecret)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold border-none cursor-pointer">
@@ -214,7 +207,7 @@ export default function ApiKeysSettingsTab() {
       {subTab === 'keys' && (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <Key className="w-4 h-4 text-[#818CF8]" /> API Keys
+            <Key className="w-4 h-4 text-[var(--color-primary)]" /> API Keys
           </div>
           {loading ? (
             <div className="text-xs text-[var(--text-tertiary)] py-6 text-center">Loading API keys...</div>
@@ -232,10 +225,10 @@ export default function ApiKeysSettingsTab() {
                       </span>
                     </div>
                     {k.description && <div className="text-xs text-[var(--text-tertiary)]">{k.description}</div>}
-                    <div className="text-xs font-mono text-[#818CF8]">{k.keyPreview}</div>
+                    <div className="text-xs font-mono text-[var(--color-primary)]">{k.keyPreview}</div>
                     <div className="flex flex-wrap gap-1 pt-1">
                       {(k.permissions || []).map((p: string) => (
-                        <span key={p} className="px-2 py-0.5 rounded bg-white/5 text-[10px] text-slate-300 font-mono">{p}</span>
+                        <span key={p} className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)] font-mono">{p}</span>
                       ))}
                     </div>
                   </div>
@@ -261,7 +254,7 @@ export default function ApiKeysSettingsTab() {
       {subTab === 'usage' && (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <Activity className="w-4 h-4 text-[#818CF8]" /> API Usage History
+            <Activity className="w-4 h-4 text-[var(--color-primary)]" /> API Usage History
           </div>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-color)]">
             <table className="w-full text-left border-collapse text-xs">
@@ -279,7 +272,7 @@ export default function ApiKeysSettingsTab() {
                 ) : usageLogs.map((u) => (
                   <tr key={u.id}>
                     <td className="py-2.5 px-4 font-semibold text-[var(--text-primary)]">{u.keyName}</td>
-                    <td className="py-2.5 px-4 font-mono text-[#818CF8]">{u.endpoint}</td>
+                    <td className="py-2.5 px-4 font-mono text-[var(--color-primary)]">{u.endpoint}</td>
                     <td className="py-2.5 px-4"><span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">{u.status}</span></td>
                     <td className="py-2.5 px-4 text-[var(--text-tertiary)]">{new Date(u.timestamp).toLocaleString()}</td>
                   </tr>
@@ -295,7 +288,7 @@ export default function ApiKeysSettingsTab() {
         <form onSubmit={(e) => handleSaveWebhook(e, false)} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-              <Webhook className="w-4 h-4 text-[#818CF8]" /> Outbound Webhook Configuration
+              <Webhook className="w-4 h-4 text-[var(--color-primary)]" /> Outbound Webhook Configuration
             </div>
             <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
               <input type="checkbox" checked={webhookActive} onChange={(e) => setWebhookActive(e.target.checked)} />
@@ -316,9 +309,7 @@ export default function ApiKeysSettingsTab() {
                     type="button"
                     key={ev}
                     onClick={() => setWebhookEvents((p) => (p.includes(ev) ? p.filter((x) => x !== ev) : [...p, ev]))}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
-                      selected ? 'bg-[#4F46E5]/20 border-[#4F46E5]/40 text-[#818CF8]' : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-tertiary)]'
-                    }`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${ selected ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 text-[var(--color-primary)]' : 'bg-[var(--bg-main)] border-[var(--border-color)] text-[var(--text-tertiary)]' }`}
                   >
                     {ev}
                   </button>
@@ -335,7 +326,7 @@ export default function ApiKeysSettingsTab() {
             <button type="button" onClick={(e) => handleSaveWebhook(e as any, true)} className="px-4 py-2 rounded-xl border border-[var(--border-color)] bg-transparent text-[var(--text-secondary)] text-xs font-semibold cursor-pointer">
               Rotate Signing Secret
             </button>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white text-xs font-semibold border-none cursor-pointer">
+            <button type="submit" className="px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer">
               Save Webhook
             </button>
           </div>
@@ -346,24 +337,24 @@ export default function ApiKeysSettingsTab() {
       {subTab === 'docs' && (
         <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-            <BookOpen className="w-4 h-4 text-[#818CF8]" /> API Documentation Quickstart
+            <BookOpen className="w-4 h-4 text-[var(--color-primary)]" /> API Documentation Quickstart
           </div>
           <p className="text-xs text-[var(--text-secondary)] m-0">
-            Authenticate requests by passing your generated key in the <code className="text-[#818CF8]">X-API-Key</code> or <code className="text-[#818CF8]">Authorization: Bearer</code> header.
+            Authenticate requests by passing your generated key in the <code className="text-[var(--color-primary)]">X-API-Key</code> or <code className="text-[var(--color-primary)]">Authorization: Bearer</code> header.
           </p>
-          <pre className="p-4 rounded-xl bg-[#07090D] border border-white/10 text-xs font-mono text-slate-300 overflow-x-auto">{`curl -X GET "http://localhost:5001/api/v1/crm/leads" \\
+          <pre className="p-4 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs font-mono text-[var(--text-secondary)] overflow-x-auto">{`curl -X GET "http://localhost:5001/api/v1/crm/leads" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json"`}</pre>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
             {[
               { method: 'GET', path: '/api/v1/crm/leads', desc: 'List leads & project brief submissions' },
               { method: 'POST', path: '/api/v1/crm/public/leads', desc: 'Submit external website lead briefs' },
-              { method: 'GET', path: '/api/v1/modules/clients', desc: 'Fetch registered CRM clients' },
+              { method: 'GET', path: '/api/v1/modules/clients', desc: 'Fetch registered BMS clients' },
               { method: 'GET', path: '/api/v1/work/projects', desc: 'List active & completed projects' }
             ].map((ep) => (
               <div key={ep.path} className="p-3 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)]">
                 <span className="font-mono font-bold text-emerald-400 mr-2">{ep.method}</span>
-                <span className="font-mono text-[#818CF8]">{ep.path}</span>
+                <span className="font-mono text-[var(--color-primary)]">{ep.path}</span>
                 <div className="text-[11px] text-[var(--text-tertiary)] mt-1">{ep.desc}</div>
               </div>
             ))}
@@ -374,29 +365,29 @@ export default function ApiKeysSettingsTab() {
       {/* GENERATE API KEY MODAL */}
       {createOpen && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#11161F] border border-white/10 shadow-2xl">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[#11161F]/95 backdrop-blur border-b border-white/10">
-                <h2 className="text-lg font-bold text-white">Generate API Key</h2>
-                <button onClick={() => setCreateOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:text-white bg-transparent border-none cursor-pointer"><X className="w-5 h-5" /></button>
+          <div {...backdropCloseProps(() => setCreateOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
+            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                <h2 className="text-lg font-bold text-[var(--text-primary)]">Generate API Key</h2>
+                <button onClick={() => setCreateOpen(false)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent border-none cursor-pointer"><X className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleGenerateKey} className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Key Name *</label>
-                    <input required placeholder="e.g. Website Intake Sync" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Key Name *</label>
+                    <input required placeholder="e.g. Website Intake Sync" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Expiration Date (Optional)</label>
-                    <input type="date" value={keyExpiry} onChange={(e) => setKeyExpiry(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expiration Date (Optional)</label>
+                    <DatePickerField value={keyExpiry} onChange={(val) => setKeyExpiry(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
-                  <input placeholder="Where this API key will be used..." value={keyDesc} onChange={(e) => setKeyDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#0D1117] border border-white/10 text-sm text-white" />
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description</label>
+                  <input placeholder="Where this API key will be used..." value={keyDesc} onChange={(e) => setKeyDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-2">API Permissions</label>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">API Permissions</label>
                   <div className="flex flex-wrap gap-2">
                     {API_PERMISSIONS.map((perm) => {
                       const active = keyPerms.includes(perm);
@@ -405,9 +396,7 @@ export default function ApiKeysSettingsTab() {
                           type="button"
                           key={perm}
                           onClick={() => setKeyPerms((p) => (p.includes(perm) ? p.filter((x) => x !== perm) : [...p, perm]))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
-                            active ? 'bg-[#4F46E5]/25 border-[#4F46E5]/50 text-[#818CF8]' : 'bg-[#0D1117] border-white/10 text-slate-400'
-                          }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${ active ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/40 text-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border-[var(--border-color)] text-[var(--text-secondary)]' }`}
                         >
                           {perm}
                         </button>
@@ -415,9 +404,9 @@ export default function ApiKeysSettingsTab() {
                     })}
                   </div>
                 </div>
-                <div className="flex justify-end gap-3 pt-3 border-t border-white/10">
-                  <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 rounded-xl bg-white/5 text-sm text-slate-300 border-none cursor-pointer">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-sm font-semibold text-white border-none cursor-pointer">Generate Key</button>
+                <div className="flex justify-end gap-3 pt-3 border-t border-[var(--border-color)]">
+                  <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)] border-none cursor-pointer">Cancel</button>
+                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold border-none cursor-pointer">Generate Key</button>
                 </div>
               </form>
             </div>
