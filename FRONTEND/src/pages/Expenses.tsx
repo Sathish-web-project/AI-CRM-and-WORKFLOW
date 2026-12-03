@@ -199,6 +199,10 @@ export default function Expenses() {
 
     useEffect(() => {
         loadData();
+        if (sessionStorage.getItem('bms_quick_action') === 'expenses') {
+            sessionStorage.removeItem('bms_quick_action');
+            openCreateModal();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

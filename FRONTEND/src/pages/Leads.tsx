@@ -170,6 +170,15 @@ export default function Leads({ type = 'leads', onNavigate }: LeadsProps) {
     if (type === 'projects') fetchProjects();
   }, [type]);
 
+  useEffect(() => {
+    if (type === 'leads' && sessionStorage.getItem('bms_quick_action') === 'leads') {
+      sessionStorage.removeItem('bms_quick_action');
+      setEditingLeadId(null);
+      setNewLead({ name: '', company: '', email: '', phone: '', value: '', status: 'New', projectType: '', message: '', document: null });
+      setShowModal(true);
+    }
+  }, [type]);
+
   const fetchTasks = async () => {
     try {
       const res = await api.get('/work/tasks');

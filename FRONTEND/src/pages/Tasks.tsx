@@ -405,6 +405,10 @@ const Tasks: React.FC<TasksProps> = ({ onNavigate }) => {
 
     useEffect(() => {
         fetchAllData();
+        if (sessionStorage.getItem('bms_quick_action') === 'tasks') {
+            sessionStorage.removeItem('bms_quick_action');
+            openCreateModal('To Do');
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

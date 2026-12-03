@@ -77,17 +77,18 @@ export function printDocumentHTML(title: string, bodyHTML: string) {
   <meta charset="utf-8" />
   <title>${title}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; margin: 32px; line-height: 1.5; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 24px; }
-    .brand { font-size: 20px; font-weight: 800; color: #4f46e5; }
-    .meta { text-align: right; font-size: 12px; color: #475569; }
-    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
-    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-    th { background: #f8fafc; font-weight: 600; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #252C29; margin: 28px; line-height: 1.5; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #E5E4DB; padding-bottom: 16px; margin-bottom: 24px; }
+    .brand { font-size: 20px; font-weight: 800; color: #174C3C; }
+    .meta { text-align: right; font-size: 12px; color: #68746C; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 12.5px; }
+    th, td { border: 1px solid #E5E4DB; padding: 8px 10px; text-align: left; }
+    th { background: #FAF8F3; font-weight: 600; color: #174C3C; }
     .totals { width: 300px; margin-left: auto; margin-top: 16px; font-size: 13px; }
     .totals div { display: flex; justify-content: space-between; padding: 4px 0; }
-    .totals .grand { font-weight: 800; font-size: 15px; border-top: 2px solid #0f172a; padding-top: 8px; margin-top: 6px; }
-    @media print { body { margin: 16px; } }
+    .totals .grand { font-weight: 800; font-size: 15px; border-top: 2px solid #252C29; padding-top: 8px; margin-top: 6px; }
+    @page { margin: 16mm 14mm 18mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 10px; color: #68746C; } }
+    @media print { body { margin: 8px; } .no-break { break-inside: avoid; } }
   </style>
 </head>
 <body>${bodyHTML}</body>

@@ -434,6 +434,11 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
     useEffect(() => {
         fetchAllData();
+        const qa = sessionStorage.getItem('bms_quick_action');
+        if (qa === 'projects' || qa === 'projects-all' || qa === 'projects-active') {
+            sessionStorage.removeItem('bms_quick_action');
+            openCreateModal();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

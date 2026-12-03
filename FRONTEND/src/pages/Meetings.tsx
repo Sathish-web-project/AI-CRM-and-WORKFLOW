@@ -295,8 +295,13 @@ export default function Meetings({ onNavigate }: MeetingsProps) {
 
   useEffect(() => {
     fetchAllData()
+    if (sessionStorage.getItem('bms_quick_action') === 'meetings') {
+      sessionStorage.removeItem('bms_quick_action')
+      openAddModal()
+    }
     const timer = setInterval(() => setNowTick(Date.now()), 30000)
     return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const fetchAllData = async () => {

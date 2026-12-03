@@ -163,6 +163,11 @@ export default function Clients() {
 
     useEffect(() => {
         loadAll();
+        if (sessionStorage.getItem('bms_quick_action') === 'clients') {
+            sessionStorage.removeItem('bms_quick_action');
+            openCreate();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const selectedClient = useMemo(() => clients.find((c) => c.id === selectedClientId) || null, [clients, selectedClientId]);

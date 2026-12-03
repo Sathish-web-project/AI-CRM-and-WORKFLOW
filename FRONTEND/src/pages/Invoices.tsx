@@ -171,6 +171,11 @@ export default function Invoices() {
 
     useEffect(() => {
         loadAll();
+        if (sessionStorage.getItem('bms_quick_action') === 'invoice') {
+            sessionStorage.removeItem('bms_quick_action');
+            openCreateModal();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Live Form Calculations

@@ -147,6 +147,11 @@ export default function Payments() {
 
     useEffect(() => {
         loadAll();
+        if (sessionStorage.getItem('bms_quick_action') === 'payment') {
+            sessionStorage.removeItem('bms_quick_action');
+            openRecordModal();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const tabCounts = useMemo(() => {
