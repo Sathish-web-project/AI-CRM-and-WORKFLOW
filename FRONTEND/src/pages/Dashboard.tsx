@@ -17,7 +17,6 @@ import {
   Sparkles,
   Download,
   Printer,
-  SlidersHorizontal,
   RefreshCw,
   Activity,
   ArrowUpRight,
@@ -56,12 +55,10 @@ import {
   buildSmartAlerts,
   buildRealIntelligenceReport,
   getDateRangeBounds,
+  getDefaultWidgetLayout,
   isDateInBounds,
-  loadUserWidgetLayout,
-  saveUserWidgetLayout,
   SmartAlertItem,
 } from '../components/dashboard/dashboardAnalytics';
-import WidgetsDrawerModal from '../components/dashboard/WidgetsDrawerModal';
 import AIInsightsWorkspace from '../components/dashboard/AIInsightsWorkspace';
 import ExportDialogsModal from '../components/dashboard/ExportDialogsModal';
 import BusinessHealthAndAlerts from '../components/dashboard/BusinessHealthAndAlerts';
@@ -117,18 +114,11 @@ export default function Dashboard({
   const [draftCustomFrom, setDraftCustomFrom] = useState(appliedCustomFrom);
   const [draftCustomTo, setDraftCustomTo] = useState(appliedCustomTo);
   const [showCustomRangeBar, setShowCustomRangeBar] = useState(dateFilter === 'custom');
-  const [comparePrevious, setComparePrevious] = useState(true);
 
-  // Widgets Customization State (per-user persistent)
-  const [widgetLayout, setWidgetLayout] = useState<WidgetInstanceConfig[]>(() =>
-    loadUserWidgetLayout(userKey)
-  );
-  useEffect(() => {
-    setWidgetLayout(loadUserWidgetLayout(userKey));
-  }, [userKey]);
+  // Default Dashboard Overview Layout
+  const widgetLayout = useMemo(() => getDefaultWidgetLayout(), []);
 
   // Modal & Panel States
-  const [widgetsDrawerOpen, setWidgetsDrawerOpen] = useState(false);
   const [aiWorkspaceOpen, setAiWorkspaceOpen] = useState(false);
   const [exportModalMode, setExportModalMode] = useState<'csv' | 'pdf' | null>(null);
 
@@ -321,12 +311,6 @@ export default function Dashboard({
     [analyticsInput, notifications]
   );
 
-  const handleSaveWidgetLayout = (next: WidgetInstanceConfig[]) => {
-    setWidgetLayout(next);
-    saveUserWidgetLayout(userKey, next);
-    showToast('Dashboard widget layout saved to your profile.');
-  };
-
   // Period-Scoped KPIs + Prior Period Comparisons
   const kpis = useMemo(() => {
     const revCurr = payments
@@ -482,30 +466,6 @@ export default function Dashboard({
     return Array.from(map.entries()).map(([source, count]) => ({ source, count }));
   }, [clients]);
 
-  const previewSummaryMap = useMemo<Record<string, { headline: string; sub: string }>>(
-    () => ({
-      'revenue-overview': { headline: formatINR(kpis.totalRevenue), sub: kpis.revenueDelta.label },
-      'total-expenses': { headline: formatINR(kpis.totalExpenses), sub: kpis.expenseDelta.label },
-      'net-profit': { headline: formatINR(kpis.netProfit), sub: `${intelligenceReport.executive.profitMarginPct}% margin` },
-      'total-leads': { headline: String(kpis.totalLeads), sub: `${kpis.leadsCurr} in selected range` },
-      'active-clients': { headline: String(kpis.totalClients), sub: `${clients.filter((c) => c.status === 'Active').length} active` },
-      'sales-conversion-rate': { headline: `${kpis.conversionRate}%`, sub: `${deals.length} deals tracked` },
-      'active-projects': { headline: String(kpis.activeProjects), sub: `${intelligenceReport.projectIntel.delayedProjects.length} delayed` },
-      'project-completion': { headline: `${intelligenceReport.projectIntel.completionRate}%`, sub: `${kpis.completedProjects} completed` },
-      'pending-tasks': { headline: String(pendingTasksList.length), sub: `${scopedTasks.filter((t) => t.status === 'Completed').length} completed` },
-      'overdue-tasks': { headline: String(overdueTasksList.length), sub: 'Urgent attention' },
-      'pending-invoices': { headline: String(intelligenceReport.financialIntel.outstandingCount), sub: 'Open receivables' },
-      'outstanding-payments': { headline: formatINR(kpis.pendingPayments), sub: `${intelligenceReport.financialIntel.overdueInvoices.length} overdue` },
-      'cash-flow': { headline: formatINR(kpis.netProfit), sub: 'Inflow vs Spend' },
-      'monthly-sales-performance': { headline: `${deals.length} deals`, sub: formatINR(intelligenceReport.revenueIntel.pipelineOpportunityValue) },
-      'recent-activities': { headline: `${recentActivities.length} items`, sub: 'Latest workspace events' },
-      'upcoming-meetings': { headline: String(upcomingMeetingsList.length), sub: 'Scheduled sessions' },
-      'team-performance': { headline: `${Math.max(employees.length, intelligenceReport.projectIntel.resourceLoad.length)} members`, sub: 'Task velocity & load' },
-      'customer-acquisition': { headline: `${kpis.clientsCurr} clients`, sub: `${kpis.leadsCurr} new leads` },
-    }),
-    [kpis, clients, deals.length, intelligenceReport, pendingTasksList.length, scopedTasks, overdueTasksList.length, recentActivities.length, upcomingMeetingsList.length, employees.length]
-  );
-
   // Quick Actions definition (all 8 connected to genuine module forms)
   const quickActions: Array<{ label: string; page: Page; icon: React.ReactNode; financialOnly?: boolean }> = [
     { label: 'Create New Lead', page: 'leads', icon: <Target className="w-3.5 h-3.5" /> },
@@ -518,14 +478,14 @@ export default function Dashboard({
     { label: 'Add Expense', page: 'expenses', icon: <Receipt className="w-3.5 h-3.5" />, financialOnly: true },
   ];
 
-  // 8 KPI Cards with Period Comparisons
+  // 8 KPI Cards
   const kpiCards = [
     {
       label: 'Total Leads',
       value: kpis.totalLeads,
       sub: `${kpis.leadsCurr} added (${bounds.label})`,
-      delta: comparePrevious ? kpis.leadsDelta.label : 'Live pipeline',
-      deltaDir: kpis.leadsDelta.direction,
+      delta: 'Live pipeline',
+      deltaDir: 'up' as const,
       icon: <Target className="w-4 h-4" />,
       accentVar: 'var(--color-primary)',
       page: 'leads' as Page,
@@ -534,8 +494,8 @@ export default function Dashboard({
       label: 'Total Clients',
       value: kpis.totalClients,
       sub: `${kpis.clientsCurr} onboarded (${bounds.label})`,
-      delta: comparePrevious ? kpis.clientsDelta.label : 'Active roster',
-      deltaDir: kpis.clientsDelta.direction,
+      delta: 'Active roster',
+      deltaDir: 'up' as const,
       icon: <Users className="w-4 h-4" />,
       accentVar: 'var(--color-info)',
       page: 'clients' as Page,
@@ -545,7 +505,7 @@ export default function Dashboard({
       value: kpis.activeProjects,
       sub: 'Ongoing delivery',
       delta: `${intelligenceReport.projectIntel.delayedProjects.length} delayed`,
-      deltaDir: intelligenceReport.projectIntel.delayedProjects.length > 0 ? 'down' : 'up',
+      deltaDir: intelligenceReport.projectIntel.delayedProjects.length > 0 ? ('down' as const) : ('up' as const),
       icon: <FolderKanban className="w-4 h-4" />,
       accentVar: 'var(--color-highlight)',
       page: 'projects-active' as Page,
@@ -566,8 +526,8 @@ export default function Dashboard({
             label: 'Total Revenue',
             value: formatINR(kpis.totalRevenue),
             sub: `Period: ${bounds.label}`,
-            delta: comparePrevious ? kpis.revenueDelta.label : 'Collected',
-            deltaDir: kpis.revenueDelta.direction,
+            delta: 'Collected',
+            deltaDir: 'up' as const,
             icon: <DollarSign className="w-4 h-4" />,
             accentVar: 'var(--color-success)',
             page: 'payment' as Page,
@@ -586,8 +546,8 @@ export default function Dashboard({
             label: 'Total Expenses',
             value: formatINR(kpis.totalExpenses),
             sub: `Period: ${bounds.label}`,
-            delta: comparePrevious ? kpis.expenseDelta.label : 'Business spend',
-            deltaDir: kpis.expenseDelta.direction,
+            delta: 'Business spend',
+            deltaDir: 'flat' as const,
             icon: <Receipt className="w-4 h-4" />,
             accentVar: 'var(--color-danger)',
             page: 'expenses' as Page,
@@ -643,9 +603,6 @@ export default function Dashboard({
               <span className="text-[var(--text-secondary)]">Expenses: </span>
               <strong className="text-[var(--color-danger)]">{formatINR(kpis.totalExpenses)}</strong>
             </div>
-            {comparePrevious && (
-              <span className="text-[11px] font-semibold text-[var(--color-primary)]">{kpis.revenueDelta.label}</span>
-            )}
           </div>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
@@ -671,7 +628,6 @@ export default function Dashboard({
           <CardHeader actionLabel="Expenses" />
           <div className="flex items-baseline justify-between">
             <div className="text-2xl font-extrabold text-[var(--text-primary)]">{formatINR(kpis.totalExpenses)}</div>
-            {comparePrevious && <span className="text-xs font-semibold text-[var(--color-danger)]">{kpis.expenseDelta.label}</span>}
           </div>
           {intelligenceReport.financialIntel.expenseByCategory.length === 0 ? (
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-dashed border-[var(--border-color)] text-xs text-[var(--text-tertiary)]">
@@ -1132,27 +1088,6 @@ export default function Dashboard({
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={() => setComparePrevious((p) => !p)}
-              title={`Compare against ${bounds.comparisonLabel}`}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                comparePrevious
-                  ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/40 text-[var(--color-primary)]'
-                  : 'bg-[var(--bg-elevated)] border-[var(--border-color)] text-[var(--text-secondary)]'
-              }`}
-            >
-              {comparePrevious ? '✓ vs Prev Period' : 'Compare Period'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWidgetsDrawerOpen(true)}
-              className="crm-btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Widgets
-            </button>
-
             {/* Smart Refresh + Auto-Sync Selector */}
             <div className="flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] overflow-hidden">
               <button
@@ -1337,51 +1272,19 @@ export default function Dashboard({
         onNavigate={onNavigate}
       />
 
-      {/* 1. Customizable Dynamic Widget Grid (Supports 18 Widgets, Sizing, Reordering & Presets) */}
+      {/* Workspace Overview & Analytics */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[var(--color-primary)]" />
-            <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">
-              Active Workspace Widgets ({visibleLayoutItems.length})
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setWidgetsDrawerOpen(true)}
-            className="text-xs font-semibold text-[var(--color-primary)] hover:underline bg-transparent border-none cursor-pointer"
-          >
-            Customize Widgets →
-          </button>
+        <div className="flex items-center gap-2">
+          <Activity className="w-4 h-4 text-[var(--color-primary)]" />
+          <h2 className="text-sm font-bold text-[var(--text-primary)] m-0">
+            Business Overview &amp; Analytics
+          </h2>
         </div>
 
-        {visibleLayoutItems.length === 0 ? (
-          <div className="crm-card p-10 text-center space-y-3">
-            <SlidersHorizontal className="w-8 h-8 text-[var(--text-tertiary)] mx-auto" />
-            <div className="text-sm font-bold text-[var(--text-primary)]">No dashboard widgets selected</div>
-            <p className="text-xs text-[var(--text-secondary)] m-0">
-              Open the Widgets customization drawer to add charts, activity streams, or apply a preset layout.
-            </p>
-            <button type="button" onClick={() => setWidgetsDrawerOpen(true)} className="crm-btn-primary px-4 py-2 text-xs">
-              Configure Widgets
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {visibleLayoutItems.map((cfg) => renderWidgetCard(cfg))}
-          </div>
-        )}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {visibleLayoutItems.map((cfg) => renderWidgetCard(cfg))}
+        </div>
       </div>
-
-      {/* Interactive Customization Drawer (18 Widgets, Drag-Drop, Resize, Search, Preview, Presets) */}
-      <WidgetsDrawerModal
-        open={widgetsDrawerOpen}
-        onClose={() => setWidgetsDrawerOpen(false)}
-        layout={widgetLayout}
-        onSaveLayout={handleSaveWidgetLayout}
-        canViewFinancials={canViewFinancials}
-        previewSummaryMap={previewSummaryMap}
-      />
 
       {/* Full AI Insights Workspace (Sections A–F + Live Copilot) */}
       <AIInsightsWorkspace

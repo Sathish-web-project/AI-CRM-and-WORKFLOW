@@ -1,589 +1,1116 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-    Briefcase,
-    Plus,
-    Search,
-    Sparkles,
-    Star,
-    Clock,
-    Check,
-    X,
-    Edit3,
-    Trash2,
-    Upload,
-    GitCompare,
-    Send
+  Briefcase,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  Clock,
+  X,
+  Edit3,
+  Trash2,
+  GitCompare,
+  Send,
+  LayoutGrid,
+  List as ListIcon,
+  Copy,
+  Power,
+  Eye,
+  Download,
+  Printer,
+  FolderPlus,
+  DollarSign,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
+import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
 import api from '../utils/api';
-import { formatINR, resolveMediaUrl } from '../utils/rbac';
+import { exportToExcelCSV, formatINR, printDocumentHTML, resolveMediaUrl } from '../utils/rbac';
+import type { Page } from '../App';
+import {
+  AIRecommendationMatch,
+  PRICING_MODELS,
+  ProposalStatus,
+  SERVICE_STATUSES,
+  ServiceActivityItem,
+  ServiceCategoryItem,
+  ServiceItem,
+  ServicePackageItem,
+  ServiceProposalItem,
+} from '../components/services/serviceTypes';
+import ServicesOverviewPanel from '../components/services/ServicesOverviewPanel';
+import ServiceFormModal from '../components/services/ServiceFormModal';
+import ServiceDetailModal from '../components/services/ServiceDetailModal';
+import {
+  AIServiceAssistantModal,
+  CategoryFormModal,
+  PackageFormModal,
+  ProposalFormModal,
+  ServiceCategoriesView,
+  ServiceInquiriesView,
+  ServicePortfolioShowcaseView,
+  ServicePricingPackagesView,
+  ServiceProposalsView,
+} from '../components/services/ServicesWorkflowModalsAndTabs';
 
-type ServiceTab = 'all' | 'active' | 'inactive' | 'featured' | 'categories' | 'pricing';
-type PricingModel = 'Fixed' | 'Hourly' | 'Custom Quote';
+type ServicesMainTab =
+  | 'overview'
+  | 'all'
+  | 'categories'
+  | 'pricing'
+  | 'inquiries'
+  | 'proposals'
+  | 'portfolio';
 
-interface ServiceItem {
+type SortOption = 'updated_desc' | 'created_desc' | 'name_asc' | 'price_asc' | 'price_desc';
+
+export default function Services({ onNavigate }: { onNavigate?: (page: Page) => void }) {
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [categories, setCategories] = useState<ServiceCategoryItem[]>([]);
+  const [packages, setPackages] = useState<ServicePackageItem[]>([]);
+  const [proposals, setProposals] = useState<ServiceProposalItem[]>([]);
+  const [activities, setActivities] = useState<ServiceActivityItem[]>([]);
+  const [inquiries, setInquiries] = useState<any[]>([]);
+  const [deals, setDeals] = useState<any[]>([]);
+  const [portfolio, setPortfolio] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [activeTab, setActiveTab] = useState<ServicesMainTab>('overview');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [pricingFilter, setPricingFilter] = useState('All');
+  const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured' | 'standard'>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('updated_desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 6;
+
+  // Comparison
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
+
+  // Modals
+  const [serviceFormOpen, setServiceFormOpen] = useState(false);
+  const [editingService, setEditingService] = useState<ServiceItem | null>(null);
+  const [detailService, setDetailService] = useState<ServiceItem | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    type: 'service' | 'category' | 'package' | 'proposal';
     id: string;
-    serviceCode: string;
-    name: string;
-    category: string;
-    image?: string;
-    shortDescription: string;
-    detailedDescription: string;
-    technologies: string[];
-    pricingModel: PricingModel;
-    startingPrice: number;
-    estimatedDuration: string;
-    features: string[];
-    status: 'Active' | 'Inactive';
-    featured: boolean;
-}
+    label: string;
+  } | null>(null);
 
-const SERVICE_CATEGORIES = [
-    'Website Development',
-    'Full-Stack Applications',
-    'UI/UX Design',
-    'E-Commerce',
-    'AI Web Applications',
-    'Business Solutions',
-    'App Development',
-    'Digital Marketing',
-    'AI Solutions'
-];
-const PRICING_MODELS: PricingModel[] = ['Fixed', 'Hourly', 'Custom Quote'];
-const TECH_PRESETS = ['React', 'Node.js', 'Java', 'Python', 'TypeScript', 'Next.js', 'Flutter', 'PostgreSQL', 'OpenAI'];
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<ServiceCategoryItem | null>(null);
 
-export default function Services() {
-    const [services, setServices] = useState<ServiceItem[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<ServiceTab>('all');
-    const [categoryFilter, setCategoryFilter] = useState('All');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [compareIds, setCompareIds] = useState<string[]>([]);
-    const [showCompare, setShowCompare] = useState(false);
+  const [pkgModalOpen, setPkgModalOpen] = useState(false);
+  const [editingPkg, setEditingPkg] = useState<ServicePackageItem | null>(null);
 
-    // AI Assistant Drawer/Modal
-    const [aiRequirement, setAiRequirement] = useState('');
-    const [aiOutput, setAiOutput] = useState('');
-    const [aiLoading, setAiLoading] = useState(false);
+  const [proposalModalOpen, setProposalModalOpen] = useState(false);
+  const [editingProposal, setEditingProposal] = useState<ServiceProposalItem | null>(null);
+  const [proposalPreset, setProposalPreset] = useState<Partial<ServiceProposalItem> | null>(null);
+  const [emailingProposalId, setEmailingProposalId] = useState<string | null>(null);
 
-    // Service Enquiry Modal
-    const [enquiryService, setEnquiryService] = useState<ServiceItem | null>(null);
-    const [enqClientName, setEnqClientName] = useState('');
-    const [enqEmail, setEnqEmail] = useState('');
-    const [enqNotes, setEnqNotes] = useState('');
+  // Service Enquiry Modal
+  const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
+  const [enquiryService, setEnquiryService] = useState<ServiceItem | null>(null);
+  const [enqClientName, setEnqClientName] = useState('');
+  const [enqEmail, setEnqEmail] = useState('');
+  const [enqNotes, setEnqNotes] = useState('');
 
-    // Form Modal
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    const [editing, setEditing] = useState<ServiceItem | null>(null);
-    const [formCode, setFormCode] = useState('');
-    const [formName, setFormName] = useState('');
-    const [formCategory, setFormCategory] = useState(SERVICE_CATEGORIES[0]);
-    const [formShortDesc, setFormShortDesc] = useState('');
-    const [formDetailDesc, setFormDetailDesc] = useState('');
-    const [formTech, setFormTech] = useState<string[]>(['React', 'Node.js']);
-    const [formPricingModel, setFormPricingModel] = useState<PricingModel>('Fixed');
-    const [formPrice, setFormPrice] = useState('35000');
-    const [formDuration, setFormDuration] = useState('4 Weeks');
-    const [formFeaturesText, setFormFeaturesText] = useState('Responsive Design\nREST API Integration\nAdmin Dashboard');
-    const [formStatus, setFormStatus] = useState<'Active' | 'Inactive'>('Active');
-    const [formFeatured, setFormFeatured] = useState(false);
-    const [pendingImg, setPendingImg] = useState<File | null>(null);
-    const imgRef = useRef<HTMLInputElement | null>(null);
+  // AI Service Assistant Modal
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiInitialReq, setAiInitialReq] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiNarrative, setAiNarrative] = useState('');
+  const [aiMatches, setAiMatches] = useState<AIRecommendationMatch[]>([]);
 
-    const [toast, setToast] = useState<string | null>(null);
-    const showToast = (msg: string) => {
-        setToast(msg);
-        setTimeout(() => setToast(null), 4000);
-    };
+  // Toast
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ type, msg });
+    window.setTimeout(() => setToast(null), 4000);
+  }, []);
 
-    const loadServices = async () => {
-        setLoading(true);
-        try {
-            const res = await api.get('/modules/services');
-            setServices(res.data?.data || []);
-        } finally {
-            setLoading(false);
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [srvR, catR, pkgR, propR, actR, leadR, dealR, portR] = await Promise.allSettled([
+        api.get('/modules/services'),
+        api.get('/modules/service-categories'),
+        api.get('/modules/service-packages'),
+        api.get('/modules/service-proposals'),
+        api.get('/modules/service-activities'),
+        api.get('/crm/leads'),
+        api.get('/modules/deals'),
+        api.get('/modules/portfolio'),
+      ]);
+
+      if (srvR.status === 'fulfilled') setServices(srvR.value.data?.data || []);
+      if (catR.status === 'fulfilled') setCategories(catR.value.data?.data || []);
+      if (pkgR.status === 'fulfilled') setPackages(pkgR.value.data?.data || []);
+      if (propR.status === 'fulfilled') setProposals(propR.value.data?.data || []);
+      if (actR.status === 'fulfilled') setActivities(actR.value.data?.data || []);
+      if (leadR.status === 'fulfilled') setInquiries(leadR.value.data?.data || []);
+      if (dealR.status === 'fulfilled') setDeals(dealR.value.data?.data || []);
+      if (portR.status === 'fulfilled') setPortfolio(portR.value.data?.data || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  // Filtering & Sorting for Catalog
+  const filteredServices = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = services.filter((s) => {
+      if (categoryFilter !== 'All' && s.category !== categoryFilter) return false;
+      if (statusFilter !== 'All' && s.status !== statusFilter) return false;
+      if (pricingFilter !== 'All' && s.pricingModel !== pricingFilter) return false;
+      if (featuredFilter === 'featured' && !s.featured) return false;
+      if (featuredFilter === 'standard' && s.featured) return false;
+      if (q) {
+        const text = `${s.serviceCode} ${s.name} ${s.category} ${s.shortDescription} ${(s.technologies || []).join(' ')} ${(s.tags || []).join(' ')}`.toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortBy === 'name_asc') return a.name.localeCompare(b.name);
+      if (sortBy === 'price_asc') return (Number(a.startingPrice) || 0) - (Number(b.startingPrice) || 0);
+      if (sortBy === 'price_desc') return (Number(b.startingPrice) || 0) - (Number(a.startingPrice) || 0);
+      if (sortBy === 'created_desc') return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+    });
+    return sorted;
+  }, [services, categoryFilter, statusFilter, pricingFilter, featuredFilter, searchQuery, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [categoryFilter, statusFilter, pricingFilter, featuredFilter, searchQuery, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredServices.length / pageSize));
+  const paginatedServices = useMemo(() => {
+    const startIdx = (currentPage - 1) * pageSize;
+    return filteredServices.slice(startIdx, startIdx + pageSize);
+  }, [filteredServices, currentPage]);
+
+  // CRUD Handlers
+  const handleSaveService = async (
+    payload: Partial<ServiceItem>,
+    imageFile: File | null,
+    editingId?: string
+  ) => {
+    let saved: any;
+    if (editingId) {
+      const res = await api.put(`/modules/services/${editingId}`, payload);
+      saved = res.data?.data;
+      showToast(`Updated "${payload.name}".`);
+    } else {
+      const res = await api.post('/modules/services', payload);
+      saved = res.data?.data;
+      showToast(`Saved service "${payload.name}".`);
+    }
+    if (imageFile && saved?.id) {
+      const fd = new FormData();
+      fd.append('image', imageFile);
+      await api.post(`/modules/services/${saved.id}/image`, fd, {
+        headers: { 'Content-Type': undefined },
+      });
+    }
+    setServiceFormOpen(false);
+    setEditingService(null);
+    await loadAll();
+  };
+
+  const handleDuplicateService = async (srv: ServiceItem) => {
+    const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = srv;
+    await api.post('/modules/services', {
+      ...rest,
+      serviceCode: `SRV-${Math.floor(1000 + Math.random() * 9000)}`,
+      name: `${srv.name} (Copy)`,
+      status: 'Draft',
+      featured: false,
+    });
+    showToast(`Duplicated "${srv.name}" as Draft.`);
+    await loadAll();
+  };
+
+  const handleToggleFeatured = async (srv: ServiceItem) => {
+    await api.put(`/modules/services/${srv.id}`, { featured: !srv.featured });
+    showToast(`${srv.name} ${srv.featured ? 'removed from Featured' : 'marked Featured'}.`);
+    await loadAll();
+  };
+
+  const handleToggleActive = async (srv: ServiceItem) => {
+    const nextStatus = srv.status === 'Active' ? 'Inactive' : 'Active';
+    await api.put(`/modules/services/${srv.id}`, { status: nextStatus });
+    showToast(`${srv.name} set to ${nextStatus}.`);
+    await loadAll();
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirm) return;
+    if (deleteConfirm.type === 'service') await api.delete(`/modules/services/${deleteConfirm.id}`);
+    if (deleteConfirm.type === 'category') await api.delete(`/modules/service-categories/${deleteConfirm.id}`);
+    if (deleteConfirm.type === 'package') await api.delete(`/modules/service-packages/${deleteConfirm.id}`);
+    if (deleteConfirm.type === 'proposal') await api.delete(`/modules/service-proposals/${deleteConfirm.id}`);
+    showToast(`Deleted "${deleteConfirm.label}".`);
+    setDeleteConfirm(null);
+    await loadAll();
+  };
+
+  const handleSaveCategory = async (data: Partial<ServiceCategoryItem>, id?: string) => {
+    if (id) await api.put(`/modules/service-categories/${id}`, data);
+    else await api.post('/modules/service-categories', data);
+    showToast(id ? 'Category updated.' : 'Category created.');
+    await loadAll();
+  };
+
+  const handleSavePackage = async (data: Partial<ServicePackageItem>, id?: string) => {
+    if (id) await api.put(`/modules/service-packages/${id}`, data);
+    else await api.post('/modules/service-packages', data);
+    showToast(id ? 'Package updated.' : 'Service package created.');
+    await loadAll();
+  };
+
+  const handleSaveProposal = async (
+    data: Partial<ServiceProposalItem>,
+    id?: string
+  ): Promise<ServiceProposalItem | null> => {
+    const res = id
+      ? await api.put(`/modules/service-proposals/${id}`, data)
+      : await api.post('/modules/service-proposals', data);
+    const saved = (res.data?.data as ServiceProposalItem) || null;
+    showToast(id ? 'Proposal updated.' : 'Proposal created.');
+    await loadAll();
+    return saved;
+  };
+
+  const handleEmailProposal = async (prop: ServiceProposalItem) => {
+    if (!prop.clientEmail || !prop.clientEmail.trim()) {
+      showToast('Please add a valid Client Email first to send via Gmail.', 'error');
+      setEditingProposal(prop);
+      setProposalPreset(null);
+      setProposalModalOpen(true);
+      return;
+    }
+    setEmailingProposalId(prop.id);
+    try {
+      const res = await api.post(`/modules/service-proposals/${prop.id}/send-email`, {
+        clientEmail: prop.clientEmail.trim(),
+      });
+      const emailResult = res.data?.data?.emailResult;
+      if (emailResult?.sent) {
+        showToast(`Quotation ${prop.proposalNumber} emailed to ${prop.clientEmail} via Gmail!`);
+      } else {
+        if (emailResult?.gmailComposeUrl) {
+          window.open(emailResult.gmailComposeUrl, '_blank', 'noopener,noreferrer');
         }
-    };
+        showToast(
+          emailResult?.reason === 'SMTP_NOT_CONFIGURED'
+            ? 'Opening Gmail Compose draft (configure Gmail SMTP in Settings -> Integrations for direct sending).'
+            : 'SMTP unavailable; opened Gmail Compose draft instead.'
+        );
+      }
+      await loadAll();
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Failed to email quotation.', 'error');
+    } finally {
+      setEmailingProposalId(null);
+    }
+  };
 
-    useEffect(() => {
-        loadServices();
-    }, []);
+  const handleUpdateProposalStatus = async (prop: ServiceProposalItem, status: ProposalStatus) => {
+    await api.put(`/modules/service-proposals/${prop.id}`, { status });
+    showToast(`Proposal ${prop.proposalNumber} marked ${status}.`);
+    await loadAll();
+  };
 
-    const filtered = useMemo(() => {
-        return services.filter((s) => {
-            if (activeTab === 'active' && s.status !== 'Active') return false;
-            if (activeTab === 'inactive' && s.status !== 'Inactive') return false;
-            if (activeTab === 'featured' && !s.featured) return false;
-            if (categoryFilter !== 'All' && s.category !== categoryFilter) return false;
-            if (searchQuery.trim()) {
-                const q = searchQuery.toLowerCase();
-                if (!`${s.serviceCode} ${s.name} ${s.category} ${s.shortDescription} ${(s.technologies || []).join(' ')}`.toLowerCase().includes(q)) return false;
-            }
-            return true;
-        });
-    }, [services, activeTab, categoryFilter, searchQuery]);
+  const handleConvertProposal = async (prop: ServiceProposalItem) => {
+    try {
+      await api.post(`/modules/service-proposals/${prop.id}/convert`, {
+        createPipelineDeal: true,
+        createProject: true,
+        createClient: true,
+      });
+      showToast(`Accepted ${prop.proposalNumber} & created linked Sales Pipeline Deal + Active Project!`);
+      await loadAll();
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || 'Failed to convert proposal.', 'error');
+    }
+  };
 
-    const openCreate = () => {
-        setEditing(null);
-        setFormCode(`SRV-${Math.floor(100 + Math.random() * 900)}`);
-        setFormName('');
-        setFormCategory('Web Development');
-        setFormShortDesc('');
-        setFormDetailDesc('');
-        setFormTech(['React', 'Node.js']);
-        setFormPricingModel('Fixed');
-        setFormPrice('35000');
-        setFormDuration('4 Weeks');
-        setFormFeaturesText('Responsive UI\nAPI Integration\nCloud Deployment');
-        setFormStatus('Active');
-        setFormFeatured(false);
-        setPendingImg(null);
-        setIsFormOpen(true);
-    };
+  const handleSubmitEnquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!enqClientName.trim()) return;
+    await api.post('/crm/leads', {
+      title: enquiryService ? `${enquiryService.name} Inquiry` : 'General Service Inquiry',
+      name: enqClientName.trim(),
+      email: enqEmail.trim(),
+      company: enqClientName.trim(),
+      projectType: enquiryService?.category || categories[0]?.name || 'Business Solutions',
+      notes: enquiryService
+        ? `Service: ${enquiryService.name} (${enquiryService.serviceCode})\n${enqNotes}`
+        : enqNotes,
+      status: 'New',
+      source: 'Service Catalog',
+    });
+    setEnquiryModalOpen(false);
+    setEnquiryService(null);
+    setEnqClientName('');
+    setEnqEmail('');
+    setEnqNotes('');
+    showToast('Client service inquiry saved & linked to Leads!');
+    await loadAll();
+  };
 
-    const openEdit = (s: ServiceItem) => {
-        setEditing(s);
-        setFormCode(s.serviceCode);
-        setFormName(s.name);
-        setFormCategory(s.category);
-        setFormShortDesc(s.shortDescription || '');
-        setFormDetailDesc(s.detailedDescription || '');
-        setFormTech(s.technologies || []);
-        setFormPricingModel(s.pricingModel || 'Fixed');
-        setFormPrice(String(s.startingPrice || 0));
-        setFormDuration(s.estimatedDuration || '4 Weeks');
-        setFormFeaturesText((s.features || []).join('\n'));
-        setFormStatus(s.status || 'Active');
-        setFormFeatured(Boolean(s.featured));
-        setPendingImg(null);
-        setIsFormOpen(true);
-    };
+  const handleRunAIAnalysis = async (requirement: string, mode: 'recommend' | 'proposal') => {
+    setAiLoading(true);
+    try {
+      const topService = services[0];
+      const res = await api.post('/modules/services/ai-assist', {
+        mode,
+        requirement,
+        serviceName: topService?.name,
+        category: topService?.category,
+        startingPrice: topService?.startingPrice,
+        technologies: topService?.technologies,
+        estimatedDuration: topService?.estimatedDuration,
+        deliverables: topService?.deliverables,
+      });
+      const d = res.data?.data;
+      setAiNarrative(d?.recommendation || d?.proposal || 'Analysis completed.');
+      setAiMatches(Array.isArray(d?.recommendations) ? d.recommendations : []);
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
-    const handleAIDescInForm = async () => {
-        setAiLoading(true);
-        try {
-            const res = await api.post('/modules/services/ai-assist', {
-                mode: 'description',
-                serviceName: formName || 'Custom Service',
-                category: formCategory,
-                technologies: formTech
-            });
-            const d = res.data?.data;
-            if (d) {
-                setFormShortDesc(d.shortDescription || formShortDesc);
-                setFormDetailDesc(d.detailedDescription || formDetailDesc);
-                showToast('AI generated short and detailed service descriptions.');
-            }
-        } finally {
-            setAiLoading(false);
-        }
-    };
-
-    const handleAIRecommend = async (mode: 'recommend' | 'proposal') => {
-        setAiLoading(true);
-        try {
-            const res = await api.post('/modules/services/ai-assist', {
-                mode,
-                requirement: aiRequirement || 'E-Commerce Website with payment integration'
-            });
-            setAiOutput(res.data?.data?.recommendation || res.data?.data?.proposal || '');
-        } finally {
-            setAiLoading(false);
-        }
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!formName.trim()) return;
-        const payload = {
-            serviceCode: formCode,
-            name: formName.trim(),
-            category: formCategory,
-            shortDescription: formShortDesc.trim(),
-            detailedDescription: formDetailDesc.trim(),
-            technologies: formTech,
-            pricingModel: formPricingModel,
-            startingPrice: Number(formPrice) || 0,
-            estimatedDuration: formDuration.trim(),
-            features: formFeaturesText.split('\n').map((f) => f.trim()).filter(Boolean),
-            status: formStatus,
-            featured: formFeatured
-        };
-        let saved: any;
-        if (editing) {
-            const res = await api.put(`/modules/services/${editing.id}`, payload);
-            saved = res.data?.data;
-            showToast(`Updated "${formName}".`);
-        } else {
-            const res = await api.post('/modules/services', payload);
-            saved = res.data?.data;
-            showToast(`Created service "${formName}".`);
-        }
-        if (pendingImg && saved?.id) {
-            const fd = new FormData();
-            fd.append('image', pendingImg);
-            await api.post(`/modules/services/${saved.id}/image`, fd, { headers: { 'Content-Type': undefined } });
-        }
-        setIsFormOpen(false);
-        loadServices();
-    };
-
-    const handleSubmitEnquiry = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!enquiryService || !enqClientName.trim()) return;
-        await api.post('/crm/leads', {
-            title: `${enquiryService.name} Inquiry`,
-            name: enqClientName.trim(),
-            email: enqEmail.trim(),
-            company: enqClientName.trim(),
-            projectType: enquiryService.category,
-            notes: `Service: ${enquiryService.name} (${enquiryService.serviceCode})\n${enqNotes}`,
-            status: 'New',
-            source: 'Service Catalog'
-        });
-        setEnquiryService(null);
-        setEnqClientName('');
-        setEnqEmail('');
-        setEnqNotes('');
-        showToast('Service inquiry submitted & linked as a new Lead!');
-    };
-
-    const tabs: Array<{ id: ServiceTab; label: string }> = [
-        { id: 'all', label: `All Services (${services.length})` },
-        { id: 'active', label: `Active Services (${services.filter((s) => s.status === 'Active').length})` },
-        { id: 'inactive', label: `Inactive Services (${services.filter((s) => s.status === 'Inactive').length})` },
-        { id: 'featured', label: `Featured Services (${services.filter((s) => s.featured).length})` },
-        { id: 'categories', label: 'Service Categories' },
-        { id: 'pricing', label: 'Service Pricing' }
-    ];
-
-    return (
-        <div className="space-y-6 animate-slide-up pb-12">
-            {toast && <div className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold shadow-2xl">{toast}</div>}
-
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg">
-                        <Briefcase className="w-5 h-5 text-[var(--text-primary)]" />
-                    </div>
-                    <div>
-                        <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Services Catalog & Pricing</h1>
-                        <p className="text-sm text-[var(--text-secondary)]">
-                            Manage offerings, comparison tables, client inquiries, AI service recommendations & proposals
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                    {compareIds.length >= 2 && (
-                        <button onClick={() => setShowCompare(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--color-primary)]/35 text-xs font-semibold text-[var(--color-primary)]">
-                            <GitCompare className="w-4 h-4" /> Compare ({compareIds.length})
-                        </button>
-                    )}
-                    <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold">
-                        <Plus className="w-4 h-4" /> Add Service
-                    </button>
-                </div>
-            </div>
-
-            {/* AI Service Recommendation & Proposal Banner */}
-            <div className="rounded-2xl border border-[var(--color-primary)]/35 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] p-4 space-y-3">
-                <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)] shrink-0">
-                        <Sparkles className="w-4 h-4 text-[var(--color-primary)]" /> AI Service Assistant:
-                    </div>
-                    <input
-                        value={aiRequirement}
-                        onChange={(e) => setAiRequirement(e.target.value)}
-                        placeholder="Describe client need (e.g. 'Client needs an e-commerce website with Stripe checkout')..."
-                        className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                    />
-                    <button onClick={() => handleAIRecommend('recommend')} disabled={aiLoading} className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">
-                        Recommend Service
-                    </button>
-                    <button onClick={() => handleAIRecommend('proposal')} disabled={aiLoading} className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">
-                        Generate Proposal
-                    </button>
-                </div>
-                {aiOutput && (
-                    <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-pre-wrap">
-                        {aiOutput}
-                    </div>
-                )}
-            </div>
-
-            <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
-                {tabs.map((t) => (
-                    <button
-                        key={t.id}
-                        onClick={() => setActiveTab(t.id)}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${ activeTab === t.id ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
-                    >
-                        {t.label}
-                    </button>
-                ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search services or technologies..." className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                </div>
-                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
-                    <option value="All">Category: All</option>
-                    {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-            </div>
-
-            {loading ? (
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">Loading services...</div>
-            ) : activeTab === 'categories' ? (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {SERVICE_CATEGORIES.map((cat) => {
-                        const list = services.filter((s) => s.category === cat);
-                        return (
-                            <div key={cat} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-2">
-                                <div className="flex justify-between">
-                                    <h3 className="text-sm font-bold text-[var(--text-primary)]">{cat}</h3>
-                                    <span className="text-xs font-semibold text-[var(--color-primary)]">{list.length} services</span>
-                                </div>
-                                <div className="text-xs text-[var(--text-secondary)] space-y-1">
-                                    {list.length === 0 ? 'No services yet' : list.map((s) => <div key={s.id}>{s.name} — {formatINR(s.startingPrice)}</div>)}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            ) : activeTab === 'pricing' ? (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    {services.map((s) => (
-                        <div key={s.id} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <span className="text-xs text-[var(--color-primary)] font-semibold">{s.pricingModel}</span>
-                                    <h3 className="text-lg font-bold text-[var(--text-primary)] mt-0.5">{s.name}</h3>
-                                </div>
-                                {s.featured && <Star className="w-4 h-4 text-amber-400 fill-amber-400" />}
-                            </div>
-                            <div className="text-2xl font-bold text-[var(--text-primary)]">{formatINR(s.startingPrice)} <span className="text-xs font-normal text-[var(--text-secondary)]">/ {s.estimatedDuration}</span></div>
-                            <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
-                                {(s.features || []).map((f, idx) => (
-                                    <li key={idx} className="flex items-center gap-1.5"><Check className="w-3.5 h-3.5 text-[var(--color-primary)]" /> {f}</li>
-                                ))}
-                            </ul>
-                            <button onClick={() => setEnquiryService(s)} className="w-full py-2 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/35 text-[var(--color-primary)] text-xs font-semibold">
-                                Request / Enquire Service
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            ) : filtered.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]/60 p-12 text-center text-[var(--text-secondary)] text-sm">
-                    No services found. Click "Add Service" to create your catalog.
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {filtered.map((srv) => {
-                        const compared = compareIds.includes(srv.id);
-                        return (
-                            <div key={srv.id} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden flex flex-col justify-between">
-                                {srv.image && <img src={resolveMediaUrl(srv.image)} alt={srv.name} className="h-36 w-full object-cover border-b border-[var(--border-color)]" />}
-                                <div className="p-5 space-y-3 flex-1">
-                                    <div className="flex justify-between items-center">
-                                        <span className="font-mono text-[11px] text-[var(--color-primary)]">{srv.serviceCode}</span>
-                                        <div className="flex items-center gap-1.5">
-                                            {srv.featured && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />}
-                                            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${srv.status === 'Active' ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-rose-500/15 text-rose-400 border-rose-500/30'}`}>
-                                                {srv.status}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <h3 className="text-base font-bold text-[var(--text-primary)]">{srv.name}</h3>
-                                        <div className="text-xs text-[var(--text-secondary)]">{srv.category} • {srv.pricingModel}</div>
-                                    </div>
-                                    <p className="text-xs text-[var(--text-secondary)] line-clamp-2">{srv.shortDescription || srv.detailedDescription}</p>
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {(srv.technologies || []).slice(0, 4).map((t) => (
-                                            <span key={t} className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)] border border-[var(--border-color)]">{t}</span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="px-5 py-3 border-t border-[var(--border-color)] flex items-center justify-between text-xs">
-                                    <div>
-                                        <span className="font-bold text-[var(--text-primary)]">{formatINR(srv.startingPrice)}</span>
-                                        <span className="text-[var(--text-secondary)] ml-1.5">• {srv.estimatedDuration}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        <button
-                                            onClick={() => setCompareIds((prev) => (compared ? prev.filter((x) => x !== srv.id) : [...prev, srv.id]))}
-                                            className={`px-2 py-1 rounded text-[11px] border ${compared ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-[var(--border-color)] text-[var(--text-secondary)]'}`}
-                                        >
-                                            {compared ? 'Comparing' : 'Compare'}
-                                        </button>
-                                        <button onClick={() => setEnquiryService(srv)} className="p-1.5 text-sky-400" title="Enquiry"><Send className="w-3.5 h-3.5" /></button>
-                                        <button onClick={() => openEdit(srv)} className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><Edit3 className="w-3.5 h-3.5" /></button>
-                                        <button onClick={async () => { await api.delete(`/modules/services/${srv.id}`); loadServices(); }} className="p-1.5 text-[var(--text-secondary)] hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* ADD / EDIT SERVICE MODAL */}
-            {isFormOpen && (
-                <ModalPortal>
-                    <div {...backdropCloseProps(() => setIsFormOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6">
-                        <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
-                        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
-                            <h2 className="text-lg font-bold text-[var(--text-primary)]">{editing ? 'Edit Service' : 'Add Service'}</h2>
-                            <button
-                                onClick={() => setIsFormOpen(false)}
-                                className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-bg)]"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service ID</label>
-                                    <input readOnly value={formCode} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-sm font-mono text-[var(--color-primary)]" />
-                                </div>
-                                <div className="md:col-span-2">
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service Name *</label>
-                                    <input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="e.g. E-Commerce Website Development" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service Category</label>
-                                    <select value={formCategory} onChange={(e) => setFormCategory(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Pricing Model</label>
-                                    <select value={formPricingModel} onChange={(e) => setFormPricingModel(e.target.value as PricingModel)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        {PRICING_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service Image</label>
-                                    <button type="button" onClick={() => imgRef.current?.click()} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)] text-left truncate">
-                                        {pendingImg ? pendingImg.name : 'Upload image...'}
-                                    </button>
-                                    <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={(e) => setPendingImg(e.target.files?.[0] || null)} />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Starting Price (INR)</label>
-                                    <input type="number" min="0" value={formPrice} onChange={(e) => setFormPrice(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Estimated Duration</label>
-                                    <input value={formDuration} onChange={(e) => setFormDuration(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
-                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Featured</label>
-                                    <select value={formFeatured ? 'Yes' : 'No'} onChange={(e) => setFormFeatured(e.target.value === 'Yes')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        <option value="No">No</option>
-                                        <option value="Yes">Yes</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="flex justify-between items-center pt-1">
-                                <span className="text-xs font-semibold text-[var(--text-secondary)]">Descriptions</span>
-                                <button type="button" onClick={handleAIDescInForm} disabled={aiLoading} className="flex items-center gap-1 px-3 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/35 text-xs font-semibold">
-                                    <Sparkles className="w-3.5 h-3.5" /> AI Description Generator
-                                </button>
-                            </div>
-                            <input value={formShortDesc} onChange={(e) => setFormShortDesc(e.target.value)} placeholder="Short Description..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                            <textarea rows={3} value={formDetailDesc} onChange={(e) => setFormDetailDesc(e.target.value)} placeholder="Detailed Description..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-
-                            <div>
-                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">Technologies</label>
-                                <div className="flex flex-wrap gap-2">
-                                    {TECH_PRESETS.map((t) => {
-                                        const active = formTech.includes(t);
-                                        return (
-                                            <button type="button" key={t} onClick={() => setFormTech((p) => (active ? p.filter((x) => x !== t) : [...p, t]))} className={`px-2.5 py-1 rounded-lg text-xs border ${active ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border-[var(--border-color)] text-[var(--text-secondary)]'}`}>
-                                                {t}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Features (one per line)</label>
-                                <textarea rows={3} value={formFeaturesText} onChange={(e) => setFormFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                            </div>
-
-                            <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border-color)]">
-                                <button type="button" onClick={() => setIsFormOpen(false)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-sm text-[var(--text-secondary)]">Cancel</button>
-                                <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold">Save Service</button>
-                            </div>
-                        </form>
-                        </div>
-                    </div>
-                </ModalPortal>
-            )}
-
-            {/* COMPARE SERVICES MODAL */}
-            {showCompare && (
-                <div {...backdropCloseProps(() => setShowCompare(false))} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-                    <div className="w-full max-w-3xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
-                        <div className="flex justify-between items-center">
-                            <h3 className="text-lg font-bold text-[var(--text-primary)]">Service Comparison</h3>
-                            <button onClick={() => setShowCompare(false)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><X className="w-5 h-5" /></button>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                            {services.filter((s) => compareIds.includes(s.id)).map((s) => (
-                                <div key={s.id} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-2">
-                                    <div className="text-sm font-bold text-[var(--text-primary)]">{s.name}</div>
-                                    <div className="text-[var(--color-primary)] font-bold">{formatINR(s.startingPrice)} ({s.pricingModel})</div>
-                                    <div className="text-[var(--text-secondary)]">Duration: {s.estimatedDuration}</div>
-                                    <div className="text-[var(--text-secondary)] pt-2 border-t border-[var(--border-color)]">{(s.features || []).join(' • ')}</div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ENQUIRY MODAL */}
-            {enquiryService && (
-                <div {...backdropCloseProps(() => setEnquiryService(null))} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-                    <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
-                        <div className="flex justify-between items-center">
-                            <h3 className="text-base font-bold text-[var(--text-primary)]">Service Inquiry: {enquiryService.name}</h3>
-                            <button onClick={() => setEnquiryService(null)} className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><X className="w-5 h-5" /></button>
-                        </div>
-                        <form onSubmit={handleSubmitEnquiry} className="space-y-3">
-                            <input required value={enqClientName} onChange={(e) => setEnqClientName(e.target.value)} placeholder="Client / Company Name" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                            <input required type="email" value={enqEmail} onChange={(e) => setEnqEmail(e.target.value)} placeholder="Client Email" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                            <textarea rows={3} value={enqNotes} onChange={(e) => setEnqNotes(e.target.value)} placeholder="Requirements..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                            <button type="submit" className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold">Create Linked Lead Inquiry</button>
-                        </form>
-                    </div>
-                </div>
-            )}
-        </div>
+  const handleExportCSV = () => {
+    exportToExcelCSV(
+      `sr-webworks-services-catalog-${new Date().toISOString().slice(0, 10)}`,
+      ['Service Code', 'Name', 'Category', 'Pricing Model', 'Starting Price (INR)', 'Duration', 'Status', 'Featured'],
+      services.map((s) => [
+        s.serviceCode,
+        s.name,
+        s.category,
+        s.pricingModel,
+        s.startingPrice,
+        s.estimatedDuration,
+        s.status,
+        s.featured ? 'Yes' : 'No',
+      ])
     );
+    showToast('Services Catalog CSV exported.');
+  };
+
+  const handleExportPDF = () => {
+    printDocumentHTML(
+      'SR WEBWORKS — Services Catalog & Proposals Report',
+      `<div class="header">
+        <div><div class="brand">SR WEBWORKS — Services Catalog &amp; Management</div><div>Catalog, Inquiries &amp; Proposals Report</div></div>
+        <div class="meta">Generated: ${new Date().toLocaleString()}<br/>Services: ${services.length} • Proposals: ${proposals.length}</div>
+      </div>
+      <h3>Service Offerings (${services.length})</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Service Name</th><th>Category</th><th>Pricing</th><th>Duration</th><th>Status</th></tr></thead>
+        <tbody>
+          ${services.map((s) => `<tr><td>${s.serviceCode}</td><td>${s.name}</td><td>${s.category}</td><td>${formatINR(s.startingPrice)} (${s.pricingModel})</td><td>${s.estimatedDuration}</td><td>${s.status}</td></tr>`).join('')}
+        </tbody>
+      </table>`
+    );
+  };
+
+  const mainTabs: Array<{ id: ServicesMainTab; label: string }> = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'all', label: `All Services (${services.length})` },
+    { id: 'categories', label: `Categories (${categories.length})` },
+    { id: 'pricing', label: `Pricing & Packages (${packages.length})` },
+    { id: 'inquiries', label: `Inquiries (${inquiries.length})` },
+    { id: 'proposals', label: `Proposals (${proposals.length})` },
+    { id: 'portfolio', label: `Portfolio (${portfolio.length})` },
+  ];
+
+  return (
+    <div className="space-y-6 animate-slide-up pb-12">
+      {/* Toast */}
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-[9998] px-4 py-3 rounded-xl shadow-2xl border text-xs font-semibold flex items-center gap-2 ${
+            toast.type === 'error'
+              ? 'bg-rose-950/95 border-rose-500/40 text-rose-100'
+              : 'bg-[var(--bg-card)] border-[var(--color-primary)]/40 text-[var(--text-primary)]'
+          }`}
+        >
+          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4 text-rose-400" /> : <CheckCircle2 className="w-4 h-4 text-[var(--color-success)]" />}
+          <span>{toast.msg}</span>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="crm-card p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-premium flex items-center justify-center shadow-[var(--shadow-sm)] shrink-0">
+            <Briefcase className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] tracking-tight m-0">
+              Services Catalog &amp; Management
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 mb-0">
+              Manage company offerings, pricing, customer inquiries, proposals, and service performance.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingService(null);
+              setServiceFormOpen(true);
+            }}
+            className="crm-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Service
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingCat(null);
+              setCatModalOpen(true);
+            }}
+            className="crm-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <FolderPlus className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Add Category
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('pricing')}
+            className="crm-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <DollarSign className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Manage Pricing
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProposal(null);
+              setProposalPreset(null);
+              setProposalModalOpen(true);
+            }}
+            className="crm-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+          >
+            <FileText className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Create Proposal
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAiInitialReq('');
+              setAiNarrative('');
+              setAiMatches([]);
+              setAiModalOpen(true);
+            }}
+            className="crm-btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5 border-[var(--color-primary)]/40 text-[var(--color-primary)]"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> AI Service Assistant
+          </button>
+          <button type="button" onClick={handleExportCSV} className="crm-btn-secondary px-2.5 py-2 text-xs inline-flex items-center gap-1" title="Export CSV">
+            <Download className="w-3.5 h-3.5" /> CSV
+          </button>
+          <button type="button" onClick={handleExportPDF} className="crm-btn-secondary px-2.5 py-2 text-xs inline-flex items-center gap-1" title="Export Report PDF">
+            <Printer className="w-3.5 h-3.5" /> Report
+          </button>
+          {compareIds.length >= 2 && (
+            <button type="button" onClick={() => setShowCompare(true)} className="crm-btn-primary px-3 py-2 text-xs inline-flex items-center gap-1">
+              <GitCompare className="w-3.5 h-3.5" /> Compare ({compareIds.length})
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] pb-3">
+        {mainTabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${
+              activeTab === t.id
+                ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/40'
+                : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Main Content */}
+      {loading ? (
+        <div className="crm-card p-12 text-center text-xs text-[var(--text-secondary)]">
+          Loading Services Catalog &amp; Analytics...
+        </div>
+      ) : activeTab === 'overview' ? (
+        <ServicesOverviewPanel
+          services={services}
+          categories={categories}
+          proposals={proposals}
+          activities={activities}
+          inquiries={inquiries}
+          deals={deals}
+          onSelectService={(srv) => setDetailService(srv)}
+          onJumpTab={(t) => setActiveTab(t as ServicesMainTab)}
+        />
+      ) : activeTab === 'categories' ? (
+        <ServiceCategoriesView
+          categories={categories}
+          services={services}
+          onAddCategory={() => {
+            setEditingCat(null);
+            setCatModalOpen(true);
+          }}
+          onEditCategory={(c) => {
+            setEditingCat(c);
+            setCatModalOpen(true);
+          }}
+          onDeleteCategory={(c) => setDeleteConfirm({ type: 'category', id: c.id, label: c.name })}
+          onFilterByCategory={(catName) => {
+            setCategoryFilter(catName);
+            setActiveTab('all');
+          }}
+        />
+      ) : activeTab === 'pricing' ? (
+        <ServicePricingPackagesView
+          services={services}
+          packages={packages}
+          onAddPackage={() => {
+            setEditingPkg(null);
+            setPkgModalOpen(true);
+          }}
+          onEditPackage={(pkg) => {
+            setEditingPkg(pkg);
+            setPkgModalOpen(true);
+          }}
+          onDeletePackage={(pkg) => setDeleteConfirm({ type: 'package', id: pkg.id, label: pkg.name })}
+          onEnquireService={(s) => {
+            setEnquiryService(s);
+            setEnquiryModalOpen(true);
+          }}
+          onCreateProposalFromPackage={(pkg) => {
+            setEditingProposal(null);
+            setProposalPreset({
+              title: `${pkg.serviceName} — ${pkg.name} Package`,
+              serviceId: pkg.serviceId,
+              serviceName: pkg.serviceName,
+              packageId: pkg.id,
+              packageName: pkg.name,
+              amount: pkg.price,
+              estimatedTimeline: `${pkg.deliveryDays} Days`,
+              scopeItems: pkg.features,
+            });
+            setProposalModalOpen(true);
+          }}
+        />
+      ) : activeTab === 'inquiries' ? (
+        <ServiceInquiriesView
+          inquiries={inquiries}
+          onNewInquiry={() => {
+            setEnquiryService(services[0] || null);
+            setEnquiryModalOpen(true);
+          }}
+          onAnalyzeWithAI={(reqText) => {
+            setAiInitialReq(reqText);
+            setAiModalOpen(true);
+            handleRunAIAnalysis(reqText, 'recommend');
+          }}
+          onConvertToProposal={(inq) => {
+            setEditingProposal(null);
+            setProposalPreset({
+              title: `${inq.projectType || 'Service'} Proposal — ${inq.name || inq.title}`,
+              clientName: inq.name || inq.company || '',
+              clientEmail: inq.email || '',
+              leadId: inq.id,
+              summary: inq.notes || inq.message || '',
+            });
+            setProposalModalOpen(true);
+          }}
+          onNavigate={onNavigate}
+        />
+      ) : activeTab === 'proposals' ? (
+        <ServiceProposalsView
+          proposals={proposals}
+          onCreateProposal={() => {
+            setEditingProposal(null);
+            setProposalPreset(null);
+            setProposalModalOpen(true);
+          }}
+          onEditProposal={(p) => {
+            setEditingProposal(p);
+            setProposalPreset(null);
+            setProposalModalOpen(true);
+          }}
+          onUpdateStatus={handleUpdateProposalStatus}
+          onConvertProposal={handleConvertProposal}
+          onEmailProposal={handleEmailProposal}
+          emailingId={emailingProposalId}
+          onDeleteProposal={(p) => setDeleteConfirm({ type: 'proposal', id: p.id, label: p.proposalNumber })}
+          onNavigate={onNavigate}
+        />
+      ) : activeTab === 'portfolio' ? (
+        <ServicePortfolioShowcaseView
+          portfolio={portfolio}
+          categories={categories}
+          onNavigate={onNavigate}
+        />
+      ) : (
+        /* ALL SERVICES CATALOG */
+        <div className="space-y-4">
+          {/* Search, Filters, Sorting, View Mode */}
+          <div className="crm-card p-4 flex flex-col gap-3">
+            <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search services, code, tags or technologies..."
+                  className="w-full pl-9 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                  <option value="All">Category: All</option>
+                  {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                </select>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                  <option value="All">Status: All</option>
+                  {SERVICE_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+                </select>
+                <select value={pricingFilter} onChange={(e) => setPricingFilter(e.target.value)} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                  <option value="All">Pricing: All</option>
+                  {PRICING_MODELS.map((pm) => <option key={pm} value={pm}>{pm}</option>)}
+                </select>
+                <select value={featuredFilter} onChange={(e) => setFeaturedFilter(e.target.value as any)} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                  <option value="all">Featured: All</option>
+                  <option value="featured">Featured Only</option>
+                  <option value="standard">Non-Featured</option>
+                </select>
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
+                  <option value="updated_desc">Sort: Recently Updated</option>
+                  <option value="created_desc">Sort: Recently Created</option>
+                  <option value="name_asc">Sort: Name (A–Z)</option>
+                  <option value="price_asc">Sort: Price (Low → High)</option>
+                  <option value="price_desc">Sort: Price (High → Low)</option>
+                </select>
+
+                <div className="flex items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    title="Grid View"
+                    className={`p-1.5 rounded-lg border-none cursor-pointer ${viewMode === 'grid' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'bg-transparent text-[var(--text-secondary)]'}`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    title="Table View"
+                    className={`p-1.5 rounded-lg border-none cursor-pointer ${viewMode === 'table' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'bg-transparent text-[var(--text-secondary)]'}`}
+                  >
+                    <ListIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {filteredServices.length === 0 ? (
+            <div className="crm-card p-12 text-center space-y-3">
+              <Briefcase className="w-8 h-8 text-[var(--text-tertiary)] mx-auto" />
+              <div className="text-sm font-bold text-[var(--text-primary)]">No services match your filters</div>
+              <p className="text-xs text-[var(--text-secondary)] m-0">
+                Adjust filters or click &ldquo;Add Service&rdquo; to publish a new company service.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingService(null);
+                  setServiceFormOpen(true);
+                }}
+                className="crm-btn-primary px-4 py-2 text-xs"
+              >
+                + Add Service
+              </button>
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {paginatedServices.map((srv) => {
+                const compared = compareIds.includes(srv.id);
+                return (
+                  <div key={srv.id} className="crm-card overflow-hidden flex flex-col justify-between">
+                    {srv.image && (
+                      <img
+                        src={resolveMediaUrl(srv.image)}
+                        alt={srv.name}
+                        onClick={() => setDetailService(srv)}
+                        className="h-36 w-full object-cover border-b border-[var(--border-color)] cursor-pointer"
+                      />
+                    )}
+                    <div className="p-5 space-y-3 flex-1">
+                      <div className="flex justify-between items-center gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[var(--color-primary)]">{srv.serviceCode}</span>
+                        <div className="flex items-center gap-1.5">
+                          {srv.featured && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold">
+                              <Star className="w-3 h-3 fill-amber-400" /> Featured
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              srv.status === 'Active'
+                                ? 'bg-emerald-500/15 text-[var(--color-success)] border-emerald-500/30'
+                                : srv.status === 'Draft'
+                                  ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/30'
+                                  : 'bg-rose-500/15 text-[var(--color-danger)] border-rose-500/30'
+                            }`}
+                          >
+                            {srv.status}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="cursor-pointer" onClick={() => setDetailService(srv)}>
+                        <h3 className="text-base font-bold text-[var(--text-primary)] m-0 hover:text-[var(--color-primary)] transition-colors">
+                          {srv.name}
+                        </h3>
+                        <div className="text-xs text-[var(--text-secondary)] mt-0.5">
+                          {srv.category} • {srv.pricingModel}
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[var(--text-secondary)] line-clamp-2 m-0">
+                        {srv.shortDescription || srv.detailedDescription}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(srv.technologies || []).slice(0, 4).map((t) => (
+                          <span key={t} className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)] border border-[var(--border-color)]">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="px-5 py-3 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 text-xs bg-[var(--bg-main)]/50">
+                      <div>
+                        <span className="font-extrabold text-[var(--text-primary)]">{formatINR(srv.startingPrice)}</span>
+                        <span className="text-[var(--text-secondary)] ml-1.5 inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> {srv.estimatedDuration}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setCompareIds((prev) => (compared ? prev.filter((x) => x !== srv.id) : [...prev, srv.id]))}
+                          className={`px-2 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                            compared ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]' : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {compared ? 'Comparing' : 'Compare'}
+                        </button>
+                        <button type="button" onClick={() => setDetailService(srv)} title="View Details" className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] bg-transparent border-none cursor-pointer">
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => { setEditingService(srv); setServiceFormOpen(true); }} title="Edit" className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-transparent border-none cursor-pointer">
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => handleDuplicateService(srv)} title="Duplicate" className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)] bg-transparent border-none cursor-pointer">
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => handleToggleFeatured(srv)} title={srv.featured ? 'Unfeature' : 'Feature'} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-amber-400 bg-transparent border-none cursor-pointer">
+                          <Star className={`w-3.5 h-3.5 ${srv.featured ? 'text-amber-400 fill-amber-400' : ''}`} />
+                        </button>
+                        <button type="button" onClick={() => handleToggleActive(srv)} title={srv.status === 'Active' ? 'Deactivate' : 'Activate'} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-success)] bg-transparent border-none cursor-pointer">
+                          <Power className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => { setEnquiryService(srv); setEnquiryModalOpen(true); }} title="Log Inquiry" className="p-1.5 rounded-lg text-[var(--color-info)] bg-transparent border-none cursor-pointer">
+                          <Send className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setDeleteConfirm({ type: 'service', id: srv.id, label: srv.name })} title="Delete" className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-danger)] bg-transparent border-none cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="crm-card overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)]">
+                    <th className="py-3 px-4">Code &amp; Service</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Pricing</th>
+                    <th className="py-3 px-4">Delivery</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-color)]">
+                  {paginatedServices.map((srv) => (
+                    <tr key={srv.id} className="hover:bg-[var(--bg-elevated)]/40">
+                      <td className="py-3 px-4">
+                        <div className="font-mono text-[11px] text-[var(--color-primary)] font-bold">{srv.serviceCode}</div>
+                        <button
+                          type="button"
+                          onClick={() => setDetailService(srv)}
+                          className="font-bold text-sm text-[var(--text-primary)] hover:text-[var(--color-primary)] bg-transparent border-none p-0 cursor-pointer text-left"
+                        >
+                          {srv.name}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)]">{srv.category}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-[var(--text-primary)]">{formatINR(srv.startingPrice)}</div>
+                        <div className="text-[11px] text-[var(--text-secondary)]">{srv.pricingModel}</div>
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)]">{srv.estimatedDuration}</td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                          {srv.status}{srv.featured ? ' • Featured' : ''}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button type="button" onClick={() => setDetailService(srv)} title="View" className="p-1.5 text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><Eye className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => { setEditingService(srv); setServiceFormOpen(true); }} title="Edit" className="p-1.5 text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><Edit3 className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => handleDuplicateService(srv)} title="Duplicate" className="p-1.5 text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><Copy className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => handleToggleActive(srv)} title="Toggle Status" className="p-1.5 text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><Power className="w-3.5 h-3.5" /></button>
+                          <button type="button" onClick={() => setDeleteConfirm({ type: 'service', id: srv.id, label: srv.name })} title="Delete" className="p-1.5 text-[var(--color-danger)] bg-transparent border-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {filteredServices.length > pageSize && (
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>
+                Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredServices.length)} of {filteredServices.length} services
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="crm-btn-secondary px-3 py-1.5 text-xs disabled:opacity-40 inline-flex items-center gap-1"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                </button>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="crm-btn-secondary px-3 py-1.5 text-xs disabled:opacity-40 inline-flex items-center gap-1"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Multi-Section Service Add/Edit Modal */}
+      <ServiceFormModal
+        open={serviceFormOpen}
+        editing={editingService}
+        categories={categories}
+        onClose={() => {
+          setServiceFormOpen(false);
+          setEditingService(null);
+        }}
+        onSave={handleSaveService}
+      />
+
+      {/* Full Service Detail Modal */}
+      <ServiceDetailModal
+        service={detailService}
+        packages={packages}
+        proposals={proposals}
+        portfolio={portfolio}
+        inquiries={inquiries}
+        onClose={() => setDetailService(null)}
+        onEdit={(s) => {
+          setDetailService(null);
+          setEditingService(s);
+          setServiceFormOpen(true);
+        }}
+        onDuplicate={async (s) => {
+          setDetailService(null);
+          await handleDuplicateService(s);
+        }}
+        onEnquire={(s) => {
+          setDetailService(null);
+          setEnquiryService(s);
+          setEnquiryModalOpen(true);
+        }}
+        onCreateProposal={(s) => {
+          setDetailService(null);
+          setEditingProposal(null);
+          setProposalPreset({
+            serviceId: s.id,
+            serviceName: s.name,
+            title: `${s.name} Proposal`,
+            amount: s.startingPrice,
+            estimatedTimeline: s.estimatedDuration,
+            scopeItems: s.deliverables && s.deliverables.length ? s.deliverables : s.features,
+          });
+          setProposalModalOpen(true);
+        }}
+      />
+
+      {/* Category Modal */}
+      <CategoryFormModal
+        open={catModalOpen}
+        editing={editingCat}
+        onClose={() => setCatModalOpen(false)}
+        onSave={handleSaveCategory}
+      />
+
+      {/* Package Modal */}
+      <PackageFormModal
+        open={pkgModalOpen}
+        editing={editingPkg}
+        services={services}
+        onClose={() => setPkgModalOpen(false)}
+        onSave={handleSavePackage}
+      />
+
+      {/* Proposal Modal */}
+      <ProposalFormModal
+        open={proposalModalOpen}
+        editing={editingProposal}
+        preset={proposalPreset}
+        services={services}
+        onClose={() => setProposalModalOpen(false)}
+        onSave={handleSaveProposal}
+        onEmailResult={(msg, type) => {
+          showToast(msg, type);
+          void loadAll();
+        }}
+      />
+
+      {/* AI Service Assistant Modal */}
+      <AIServiceAssistantModal
+        open={aiModalOpen}
+        initialRequirement={aiInitialReq}
+        onClose={() => setAiModalOpen(false)}
+        onAnalyze={handleRunAIAnalysis}
+        loading={aiLoading}
+        narrative={aiNarrative}
+        matches={aiMatches}
+        onCreateProposalForMatch={(m) => {
+          setAiModalOpen(false);
+          setEditingProposal(null);
+          setProposalPreset({
+            serviceId: m.serviceId,
+            serviceName: m.name,
+            title: `${m.name} Recommendation Proposal`,
+            amount: m.startingPrice,
+            estimatedTimeline: m.estimatedDuration,
+            summary: aiInitialReq || m.reason,
+          });
+          setProposalModalOpen(true);
+        }}
+      />
+
+      {/* Compare Services Modal */}
+      {showCompare && (
+        <ModalPortal>
+          <div {...backdropCloseProps(() => setShowCompare(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+            <div className="w-full max-w-4xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-bold text-[var(--text-primary)] m-0">Side-by-Side Service Comparison</h3>
+                <button type="button" onClick={() => setShowCompare(false)} className="text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                {services.filter((s) => compareIds.includes(s.id)).map((s) => (
+                  <div key={s.id} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-2">
+                    <div className="text-sm font-bold text-[var(--text-primary)]">{s.name}</div>
+                    <div className="text-[var(--color-primary)] font-bold">{formatINR(s.startingPrice)} ({s.pricingModel})</div>
+                    <div className="text-[var(--text-secondary)]">Duration: {s.estimatedDuration}</div>
+                    <div className="text-[var(--text-secondary)]">Tech: {(s.technologies || []).join(', ')}</div>
+                    <div className="text-[var(--text-secondary)] pt-2 border-t border-[var(--border-color)]">{(s.features || []).join(' • ')}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Enquiry Modal */}
+      {enquiryModalOpen && (
+        <ModalPortal>
+          <div {...backdropCloseProps(() => setEnquiryModalOpen(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+            <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-base font-bold text-[var(--text-primary)] m-0">
+                  Service Inquiry{enquiryService ? `: ${enquiryService.name}` : ''}
+                </h3>
+                <button type="button" onClick={() => setEnquiryModalOpen(false)} className="text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><X className="w-5 h-5" /></button>
+              </div>
+              <form onSubmit={handleSubmitEnquiry} className="space-y-3">
+                <input required value={enqClientName} onChange={(e) => setEnqClientName(e.target.value)} placeholder="Client / Company Name *" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required type="email" value={enqEmail} onChange={(e) => setEnqEmail(e.target.value)} placeholder="Client Email *" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <textarea rows={3} value={enqNotes} onChange={(e) => setEnqNotes(e.target.value)} placeholder="Project requirements & timeline..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <button type="submit" className="crm-btn-primary w-full py-2.5 text-xs">Create Linked Lead Inquiry</button>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Destructive Delete Confirmation Dialog */}
+      {deleteConfirm && (
+        <ModalPortal>
+          <div {...backdropCloseProps(() => setDeleteConfirm(null))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+            <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-6 space-y-4">
+              <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Confirm Deletion</h3>
+              <p className="text-xs text-[var(--text-secondary)] m-0 leading-relaxed">
+                Are you sure you want to permanently remove <strong>{deleteConfirm.label}</strong>? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setDeleteConfirm(null)} className="crm-btn-secondary px-4 py-2 text-xs">Cancel</button>
+                <button type="button" onClick={handleConfirmDelete} className="crm-btn-danger px-4 py-2 text-xs">Delete</button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+    </div>
+  );
 }

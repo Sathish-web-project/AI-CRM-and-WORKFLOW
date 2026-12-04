@@ -327,3 +327,163 @@ export async function sendMeetingEmail(
     };
   }
 }
+
+export function buildProposalEmailContent(
+  proposal: Record<string, any>,
+  recipients: string[],
+  companyName = 'SR WEBWORKS'
+) {
+  const proposalNumber = String(proposal.proposalNumber || 'PROP-DRAFT').trim();
+  const title = String(proposal.title || `${proposal.serviceName || 'Service'} Quotation`).trim();
+  const clientName = String(proposal.clientName || 'Valued Client').trim();
+  const serviceName = String(proposal.serviceName || 'Enterprise Service').trim();
+  const amount = Number(proposal.amount || 0);
+  const taxRate = Number(proposal.taxRate ?? 18);
+  const totalAmount = Number(proposal.totalAmount || Math.round(amount + (amount * taxRate) / 100));
+  const timeline = String(proposal.estimatedTimeline || '4 Weeks').trim();
+  const validUntil = String(proposal.validUntil || '30 Days').trim();
+  const scopeItems: string[] = Array.isArray(proposal.scopeItems) ? proposal.scopeItems : [];
+  const summary = String(proposal.summary || '').trim();
+
+  const fmtINR = (val: number) =>
+    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(val || 0);
+
+  const subject = `Quotation ${proposalNumber}: ${title} — ${companyName}`;
+  const scopeBulletLines = scopeItems.length
+    ? scopeItems.map((s) => `• ${s}`)
+    : ['• Solution Architecture, Implementation, QA & Handover'];
+
+  const textBody = [
+    `Dear ${clientName},`,
+    ``,
+    `Thank you for your interest in ${companyName}. Please find your quotation summary below:`,
+    ``,
+    `Quotation Ref: ${proposalNumber}`,
+    `Proposal Title: ${title}`,
+    `Service Offering: ${serviceName}`,
+    `Estimated Timeline: ${timeline}`,
+    `Valid Until: ${validUntil}`,
+    `Base Investment: ${fmtINR(amount)}`,
+    `GST (${taxRate}%): ${fmtINR(totalAmount - amount)}`,
+    `Total Quotation: ${fmtINR(totalAmount)}`,
+    ``,
+    `Scope & Deliverables:`,
+    ...scopeBulletLines,
+    ``,
+    ...(summary ? [`Executive Summary:\n${summary}`, ``] : []),
+    `Please reply to this email or let us know once you are ready to proceed.`,
+    ``,
+    `Warm regards,`,
+    `${companyName}`,
+  ].join('\n');
+
+  const htmlBody = `
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #F4F1E9; padding: 28px 16px; color: #252C29;">
+    <div style="max-width: 620px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E5E4DB; border-radius: 16px; overflow: hidden;">
+      <div style="background: linear-gradient(135deg, #174C3C, #269B76); padding: 22px 26px; color: #FFFFFF;">
+        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.9; font-weight: 700;">${escapeHtml(companyName)} · Service Quotation (${escapeHtml(proposalNumber)})</div>
+        <h1 style="margin: 6px 0 0; font-size: 20px; font-weight: 800;">${escapeHtml(title)}</h1>
+      </div>
+      <div style="padding: 24px 26px;">
+        <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #252C29;">
+          Dear <strong>${escapeHtml(clientName)}</strong>,<br/>
+          Please review the quotation details prepared for your <strong>${escapeHtml(serviceName)}</strong> engagement:
+        </p>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; background: #FAF8F3; border: 1px solid #E5E4DB; border-radius: 10px; overflow: hidden;">
+          <tr><td style="padding: 10px 14px; color: #68746C; width: 40%; border-bottom: 1px solid #E5E4DB;">Quotation #</td><td style="padding: 10px 14px; font-weight: 700; border-bottom: 1px solid #E5E4DB;">${escapeHtml(proposalNumber)}</td></tr>
+          <tr><td style="padding: 10px 14px; color: #68746C; border-bottom: 1px solid #E5E4DB;">Service Offering</td><td style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #E5E4DB;">${escapeHtml(serviceName)}</td></tr>
+          <tr><td style="padding: 10px 14px; color: #68746C; border-bottom: 1px solid #E5E4DB;">Estimated Timeline</td><td style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #E5E4DB;">${escapeHtml(timeline)}</td></tr>
+          <tr><td style="padding: 10px 14px; color: #68746C; border-bottom: 1px solid #E5E4DB;">Valid Until</td><td style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #E5E4DB;">${escapeHtml(validUntil)}</td></tr>
+          <tr><td style="padding: 10px 14px; color: #68746C; border-bottom: 1px solid #E5E4DB;">Base Amount</td><td style="padding: 10px 14px; font-weight: 600; border-bottom: 1px solid #E5E4DB;">${escapeHtml(fmtINR(amount))} (+${taxRate}% GST)</td></tr>
+          <tr><td style="padding: 10px 14px; color: #174C3C; font-weight: 700;">Total Quotation</td><td style="padding: 10px 14px; font-weight: 800; font-size: 15px; color: #174C3C;">${escapeHtml(fmtINR(totalAmount))}</td></tr>
+        </table>
+
+        ${scopeItems.length > 0 ? `
+          <div style="margin-top: 18px; padding: 14px; background: #FAF8F3; border-left: 3px solid #269B76; border-radius: 8px;">
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #174C3C; font-weight: 700; margin-bottom: 6px;">Scope &amp; Deliverables</div>
+            <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #252C29; line-height: 1.6;">
+              ${scopeItems.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+
+        ${summary ? `
+          <div style="margin-top: 14px; font-size: 13px; color: #68746C; line-height: 1.6;">
+            <strong style="color: #252C29;">Notes:</strong> ${escapeHtml(summary)}
+          </div>
+        ` : ''}
+      </div>
+      <div style="padding: 14px 26px; background: #FAF8F3; border-top: 1px solid #E5E4DB; font-size: 12px; color: #68746C; text-align: center;">
+        Prepared by ${escapeHtml(companyName)} · Business Management System
+      </div>
+    </div>
+  </div>`;
+
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    recipients.join(',')
+  )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(textBody)}`;
+
+  return { subject, textBody, htmlBody, gmailComposeUrl };
+}
+
+export async function sendProposalQuotationEmail(
+  proposal: Record<string, any>,
+  organizationId?: string,
+  overrideRecipient?: string
+): Promise<MeetingEmailResult> {
+  const recipients = extractValidEmails(overrideRecipient || proposal.clientEmail);
+  const smtp = resolveSmtpConfig(organizationId);
+  const content = buildProposalEmailContent(proposal, recipients, smtp?.fromName || 'SR WEBWORKS');
+
+  if (recipients.length === 0) {
+    return {
+      sent: false,
+      reason: 'NO_RECIPIENTS',
+      recipients: [],
+      ...content,
+    };
+  }
+
+  if (!smtp) {
+    return {
+      sent: false,
+      reason: 'SMTP_NOT_CONFIGURED',
+      recipients,
+      ...content,
+    };
+  }
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      auth: { user: smtp.user, pass: smtp.pass },
+    });
+
+    const info = await transporter.sendMail({
+      from: `"${smtp.fromName}" <${smtp.user}>`,
+      to: recipients.join(', '),
+      subject: content.subject,
+      text: content.textBody,
+      html: content.htmlBody,
+    });
+
+    return {
+      sent: true,
+      recipients,
+      from: smtp.user,
+      messageId: info.messageId,
+      ...content,
+    };
+  } catch (err: any) {
+    return {
+      sent: false,
+      reason: 'SMTP_SEND_FAILED',
+      error: err?.message || 'Failed to send quotation via Gmail/SMTP',
+      recipients,
+      from: smtp.user,
+      ...content,
+    };
+  }
+}

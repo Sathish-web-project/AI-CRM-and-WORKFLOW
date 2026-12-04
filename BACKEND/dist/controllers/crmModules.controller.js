@@ -4,6 +4,32 @@ exports.crmModulesController = exports.CrmModulesController = void 0;
 const enterprise_repository_1 = require("../repositories/enterprise.repository");
 const work_repository_1 = require("../repositories/work.repository");
 const notification_repository_1 = require("../repositories/notification.repository");
+const email_service_1 = require("../services/email.service");
+const DEFAULT_SERVICE_CATEGORIES = [
+    { name: 'Website Development', description: 'Corporate sites, landing pages & high-converting web presence.', icon: 'Globe', color: '#174C3C', status: 'Active' },
+    { name: 'Full-Stack Applications', description: 'Custom SaaS platforms, portals, APIs & enterprise web apps.', icon: 'Layers', color: '#269B76', status: 'Active' },
+    { name: 'UI/UX Design', description: 'Product wireframes, design systems, prototypes & UX audits.', icon: 'Palette', color: '#D6A85F', status: 'Active' },
+    { name: 'E-Commerce', description: 'Online storefronts, checkout flows, inventory & payment integrations.', icon: 'ShoppingBag', color: '#3985B9', status: 'Active' },
+    { name: 'AI Web Applications', description: 'LLM copilots, RAG knowledge bases & intelligent automation.', icon: 'Sparkles', color: '#25865D', status: 'Active' },
+    { name: 'Business Solutions', description: 'Custom BMS/ERP workflows, internal tooling & analytics dashboards.', icon: 'Briefcase', color: '#D69A35', status: 'Active' },
+    { name: 'App Development', description: 'Cross-platform iOS & Android mobile engineering.', icon: 'Smartphone', color: '#55B58D', status: 'Active' },
+    { name: 'Digital Marketing', description: 'Technical SEO, conversion optimization & growth campaigns.', icon: 'TrendingUp', color: '#83C9A7', status: 'Active' },
+    { name: 'AI Solutions', description: 'Custom workflow automation, document intelligence & integrations.', icon: 'Bot', color: '#174C3C', status: 'Active' },
+];
+async function recordServiceActivity(actor, action, serviceName, details) {
+    try {
+        await enterprise_repository_1.enterpriseRepository.insert('service_activities', {
+            actor,
+            action,
+            serviceName,
+            details,
+            timestamp: new Date().toISOString(),
+        });
+    }
+    catch {
+        // non-fatal activity log
+    }
+}
 class CrmModulesController {
     // ================= SERVICES =================
     async getServices(req, res, next) {
@@ -25,6 +51,7 @@ class CrmModulesController {
                 featured: Boolean(req.body.featured),
                 organizationId: req.user?.organizationId || 'default_org'
             });
+            await recordServiceActivity(req.user?.role || req.user?.id || 'Admin', saved.status === 'Draft' ? 'Draft Created' : 'Created', saved.name || serviceCode, `${saved.category || 'Service'} (${saved.pricingModel || 'Fixed Price'}) created`);
             res.status(201).json({ success: true, data: saved });
         }
         catch (err) {
@@ -33,7 +60,17 @@ class CrmModulesController {
     }
     async updateService(req, res, next) {
         try {
-            const updated = await enterprise_repository_1.enterpriseRepository.update('services', String(req.params.id), req.body);
+            const id = String(req.params.id);
+            const existing = (await enterprise_repository_1.enterpriseRepository.list('services')).find((s) => String(s.id) === id);
+            const updated = await enterprise_repository_1.enterpriseRepository.update('services', id, req.body);
+            let action = 'Updated';
+            if (existing && req.body.status && req.body.status !== existing.status) {
+                action = req.body.status === 'Active' ? 'Activated' : req.body.status === 'Inactive' ? 'Deactivated' : `Moved to ${req.body.status}`;
+            }
+            else if (existing && typeof req.body.featured === 'boolean' && req.body.featured !== Boolean(existing.featured)) {
+                action = req.body.featured ? 'Featured' : 'Unfeatured';
+            }
+            await recordServiceActivity(req.user?.role || req.user?.id || 'Admin', action, updated?.name || existing?.name || id, `${action} service configuration`);
             res.json({ success: true, data: updated });
         }
         catch (err) {
@@ -42,7 +79,10 @@ class CrmModulesController {
     }
     async deleteService(req, res, next) {
         try {
-            await enterprise_repository_1.enterpriseRepository.remove('services', String(req.params.id));
+            const id = String(req.params.id);
+            const existing = (await enterprise_repository_1.enterpriseRepository.list('services')).find((s) => String(s.id) === id);
+            await enterprise_repository_1.enterpriseRepository.remove('services', id);
+            await recordServiceActivity(req.user?.role || req.user?.id || 'Admin', 'Deleted', existing?.name || id, 'Removed service from catalog');
             res.json({ success: true, message: 'Service deleted' });
         }
         catch (err) {
@@ -65,38 +105,342 @@ class CrmModulesController {
     }
     async aiServiceAssist(req, res, next) {
         try {
-            const { mode, requirement, serviceName, category, startingPrice, technologies } = req.body;
+            const { mode, requirement, serviceName, category, startingPrice, technologies, estimatedDuration, deliverables } = req.body;
             if (mode === 'recommend') {
                 const services = await enterprise_repository_1.enterpriseRepository.list('services');
-                const q = String(requirement || '').toLowerCase();
-                const matches = services.filter((s) => `${s.name} ${s.category} ${s.shortDescription} ${(s.technologies || []).join(' ')}`.toLowerCase().includes(q.split(' ')[0] || 'web'));
-                const top = matches[0] || services[0];
+                const q = String(requirement || '').trim().toLowerCase();
+                const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+                const scored = services.map((s) => {
+                    const haystack = [
+                        s.name,
+                        s.category,
+                        s.shortDescription,
+                        s.detailedDescription,
+                        s.targetAudience,
+                        s.industry,
+                        ...(Array.isArray(s.technologies) ? s.technologies : []),
+                        ...(Array.isArray(s.tags) ? s.tags : []),
+                        ...(Array.isArray(s.deliverables) ? s.deliverables : []),
+                        ...(Array.isArray(s.features) ? s.features : []),
+                    ]
+                        .filter(Boolean)
+                        .join(' ')
+                        .toLowerCase();
+                    const matchedTokens = tokens.filter((tk) => haystack.includes(tk));
+                    const activeBonus = s.status === 'Active' ? 12 : 0;
+                    const featuredBonus = s.featured ? 8 : 0;
+                    const rawScore = tokens.length > 0 ? Math.round((matchedTokens.length / tokens.length) * 80) : 50;
+                    const score = Math.min(99, Math.max(s.status === 'Active' ? 40 : 20, rawScore + activeBonus + featuredBonus));
+                    return { service: s, score, matchedTokens };
+                });
+                scored.sort((a, b) => b.score - a.score);
+                const topMatches = scored.slice(0, 3);
+                const top = topMatches[0]?.service || null;
                 return res.json({
                     success: true,
                     data: {
                         recommendation: top
-                            ? `Recommended Service: ${top.name} (${top.category}) starting at ₹${top.startingPrice || 25000}. Matches requirement: "${requirement}".`
-                            : `Recommended custom package: E-Commerce & Web Platform Development tailored for "${requirement}".`,
-                        matchedService: top || null
+                            ? `Top AI Match: ${top.name} (${top.category}) — ${topMatches[0].score}% match. Starting at ₹${Number(top.startingPrice || 0).toLocaleString('en-IN')} (${top.pricingModel || 'Fixed Price'}) with estimated delivery ${top.estimatedDuration || 'TBD'}.`
+                            : `No active catalog services found yet to match "${requirement}". Add services to your catalog to enable catalog-backed recommendations.`,
+                        matchedService: top,
+                        recommendations: topMatches.map((m) => ({
+                            serviceId: m.service.id,
+                            serviceCode: m.service.serviceCode,
+                            name: m.service.name,
+                            category: m.service.category,
+                            pricingModel: m.service.pricingModel,
+                            startingPrice: Number(m.service.startingPrice || 0),
+                            estimatedDuration: m.service.estimatedDuration || '4 Weeks',
+                            matchScore: m.score,
+                            matchedKeywords: m.matchedTokens,
+                            reason: m.matchedTokens.length > 0
+                                ? `Matches requirement keywords: ${m.matchedTokens.join(', ')}`
+                                : `Closest ${m.service.category} capability in catalog`,
+                        })),
                     }
                 });
             }
             if (mode === 'proposal') {
+                const techList = Array.isArray(technologies) && technologies.length ? technologies.join(', ') : 'React, TypeScript, Node.js, PostgreSQL';
+                const delivList = Array.isArray(deliverables) && deliverables.length
+                    ? deliverables.map((d) => `• ${d}`).join('\n')
+                    : '• Solution Architecture & UI/UX Prototype\n• Full Production Implementation & QA Testing\n• Deployment, Documentation & Handover Support';
                 return res.json({
                     success: true,
                     data: {
-                        proposal: `PROPOSAL FOR ${(serviceName || 'ENTERPRISE SERVICE').toUpperCase()}\n\nScope: End-to-end delivery covering architecture, UI/UX, development (${Array.isArray(technologies) ? technologies.join(', ') : 'React, Node.js'}), QA, and deployment.\nInvestment: Starting from ₹${startingPrice || 35000}.\nClient Requirement Summary: ${requirement || 'Digital transformation & scalable launch.'}`
+                        proposal: `PROPOSAL FOR ${(serviceName || 'ENTERPRISE SERVICE').toUpperCase()}\n\n1. Executive Summary\nTailored delivery for: ${requirement || 'Digital transformation, scalable architecture & reliable launch.'}\n\n2. Recommended Scope & Deliverables\n${delivList}\n\n3. Technology Stack\n${techList}\n\n4. Commercial Investment & Timeline\n• Estimated Investment: Starting from ₹${Number(startingPrice || 35000).toLocaleString('en-IN')}\n• Estimated Timeline: ${estimatedDuration || '4–6 Weeks'}\n• Validity: 30 days from quotation date`
                     }
                 });
             }
-            // description
+            // description & SEO assist
+            const techStr = Array.isArray(technologies) && technologies.length ? technologies.join(', ') : 'React, Node.js, PostgreSQL';
+            const cleanName = serviceName || 'Enterprise Digital Service';
             res.json({
                 success: true,
                 data: {
-                    shortDescription: `Scalable ${serviceName || 'Enterprise'} solution built for high conversion, reliability, and modern workflows.`,
-                    detailedDescription: `${serviceName || 'Our service'} in the ${category || 'Technology'} domain combines proven architecture (${Array.isArray(technologies) ? technologies.join(', ') : 'React, Node.js, PostgreSQL'}) with rapid milestone delivery, automated QA, and ongoing support tailored to your business KPIs.`
+                    shortDescription: `End-to-end ${cleanName} engineered for measurable business performance, security, and rapid deployment.`,
+                    detailedDescription: `${cleanName} (${category || 'Business Solutions'}) delivers a modular, production-ready architecture powered by ${techStr}. Includes milestone-driven implementation, automated quality assurance, role-based security, and dedicated post-launch support aligned to your operational KPIs.`,
+                    seoTitle: `${cleanName} | SR WEBWORKS Enterprise Solutions`,
+                    metaDescription: `Professional ${cleanName} by SR WEBWORKS using ${techStr}. Transparent pricing, predictable delivery, and enterprise-grade support.`,
+                    deliverables: [
+                        'Discovery & Technical Architecture Blueprint',
+                        'Production Application & Admin Controls',
+                        'Automated QA Validation & Deployment Handover',
+                    ],
+                    features: [
+                        'Responsive Enterprise UI/UX',
+                        'Secure Role-Based Access & APIs',
+                        'Performance Monitoring & Support SLA',
+                    ],
                 }
             });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    // ================= SERVICE CATEGORIES, PACKAGES, PROPOSALS & ACTIVITIES =================
+    async getServiceCategories(req, res, next) {
+        try {
+            let data = await enterprise_repository_1.enterpriseRepository.list('service_categories');
+            if (data.length === 0) {
+                for (const seed of DEFAULT_SERVICE_CATEGORIES) {
+                    await enterprise_repository_1.enterpriseRepository.insert('service_categories', seed);
+                }
+                data = await enterprise_repository_1.enterpriseRepository.list('service_categories');
+            }
+            res.json({ success: true, data });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async createServiceCategory(req, res, next) {
+        try {
+            const saved = await enterprise_repository_1.enterpriseRepository.insert('service_categories', {
+                name: String(req.body.name || '').trim(),
+                description: req.body.description || '',
+                icon: req.body.icon || 'Folder',
+                color: req.body.color || '#174C3C',
+                status: req.body.status || 'Active',
+                organizationId: req.user?.organizationId || 'default_org',
+            });
+            await recordServiceActivity(req.user?.role || 'Admin', 'Category Created', saved.name, 'Added new service category');
+            res.status(201).json({ success: true, data: saved });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async updateServiceCategory(req, res, next) {
+        try {
+            const updated = await enterprise_repository_1.enterpriseRepository.update('service_categories', String(req.params.id), req.body);
+            res.json({ success: true, data: updated });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async deleteServiceCategory(req, res, next) {
+        try {
+            await enterprise_repository_1.enterpriseRepository.remove('service_categories', String(req.params.id));
+            res.json({ success: true, message: 'Category deleted' });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async getServicePackages(req, res, next) {
+        try {
+            const data = await enterprise_repository_1.enterpriseRepository.list('service_packages');
+            res.json({ success: true, data });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async createServicePackage(req, res, next) {
+        try {
+            const saved = await enterprise_repository_1.enterpriseRepository.insert('service_packages', {
+                ...req.body,
+                packageCode: req.body.packageCode || `PKG-${Math.floor(100 + Math.random() * 900)}`,
+                organizationId: req.user?.organizationId || 'default_org',
+            });
+            await recordServiceActivity(req.user?.role || 'Admin', 'Package Created', saved.name || saved.packageCode, `Service package added (${saved.tier || 'Standard'})`);
+            res.status(201).json({ success: true, data: saved });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async updateServicePackage(req, res, next) {
+        try {
+            const updated = await enterprise_repository_1.enterpriseRepository.update('service_packages', String(req.params.id), req.body);
+            res.json({ success: true, data: updated });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async deleteServicePackage(req, res, next) {
+        try {
+            await enterprise_repository_1.enterpriseRepository.remove('service_packages', String(req.params.id));
+            res.json({ success: true, message: 'Package deleted' });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async getServiceProposals(req, res, next) {
+        try {
+            const data = await enterprise_repository_1.enterpriseRepository.list('service_proposals');
+            res.json({ success: true, data });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async createServiceProposal(req, res, next) {
+        try {
+            const saved = await enterprise_repository_1.enterpriseRepository.insert('service_proposals', {
+                ...req.body,
+                proposalNumber: req.body.proposalNumber || `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+                status: req.body.status || 'Draft',
+                organizationId: req.user?.organizationId || 'default_org',
+            });
+            await recordServiceActivity(req.user?.role || 'Admin', 'Proposal Created', saved.serviceName || saved.title || saved.proposalNumber, `Quotation for ${saved.clientName || 'Client'} (${saved.status})`);
+            res.status(201).json({ success: true, data: saved });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async updateServiceProposal(req, res, next) {
+        try {
+            const updated = await enterprise_repository_1.enterpriseRepository.update('service_proposals', String(req.params.id), req.body);
+            if (req.body.status) {
+                await recordServiceActivity(req.user?.role || 'Admin', `Proposal ${req.body.status}`, updated?.serviceName || updated?.proposalNumber || String(req.params.id), `Client: ${updated?.clientName || 'Client'}`);
+            }
+            res.json({ success: true, data: updated });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async deleteServiceProposal(req, res, next) {
+        try {
+            await enterprise_repository_1.enterpriseRepository.remove('service_proposals', String(req.params.id));
+            res.json({ success: true, message: 'Proposal deleted' });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async sendServiceProposalEmail(req, res, next) {
+        try {
+            const id = String(req.params.id);
+            const proposals = await enterprise_repository_1.enterpriseRepository.list('service_proposals');
+            const proposal = proposals.find((p) => String(p.id) === id);
+            if (!proposal)
+                return res.status(404).json({ success: false, message: 'Proposal not found' });
+            const recipientEmail = String(req.body?.clientEmail || proposal.clientEmail || '').trim();
+            const emailResult = await (0, email_service_1.sendProposalQuotationEmail)({ ...proposal, clientEmail: recipientEmail }, req.user?.organizationId, recipientEmail);
+            let updatedProposal = proposal;
+            if (emailResult.sent) {
+                updatedProposal = await enterprise_repository_1.enterpriseRepository.update('service_proposals', id, {
+                    clientEmail: recipientEmail || proposal.clientEmail,
+                    status: proposal.status === 'Draft' ? 'Sent' : proposal.status,
+                    lastSentAt: new Date().toISOString(),
+                    lastSentTo: emailResult.recipients.join(', '),
+                });
+                await recordServiceActivity(req.user?.role || 'Admin', 'Quotation Emailed', proposal.serviceName || proposal.title || proposal.proposalNumber, `Sent via Gmail/SMTP to ${emailResult.recipients.join(', ')}`);
+            }
+            res.json({
+                success: true,
+                data: { proposal: updatedProposal, emailResult },
+                message: emailResult.sent
+                    ? `Quotation emailed to ${emailResult.recipients.join(', ')}`
+                    : emailResult.reason === 'NO_RECIPIENTS'
+                        ? 'Please enter a valid Client Email address.'
+                        : 'SMTP not active — Gmail draft link generated.',
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async convertProposalToWorkflow(req, res, next) {
+        try {
+            const id = String(req.params.id);
+            const proposals = await enterprise_repository_1.enterpriseRepository.list('service_proposals');
+            const proposal = proposals.find((p) => String(p.id) === id);
+            if (!proposal)
+                return res.status(404).json({ success: false, message: 'Proposal not found' });
+            const { createPipelineDeal = true, createProject = true, createClient = true } = req.body || {};
+            const clientName = proposal.clientName || 'Enterprise Client';
+            const owner = req.body?.owner || 'Sathishkumar A';
+            const dealValue = Number(proposal.totalAmount || proposal.amount || 0);
+            const result = {};
+            if (createClient) {
+                const existingClients = await enterprise_repository_1.enterpriseRepository.list('clients');
+                const found = existingClients.find((c) => String(c.name || '').toLowerCase() === clientName.toLowerCase());
+                result.client = found || (await enterprise_repository_1.enterpriseRepository.insert('clients', {
+                    clientCode: `CL-${Math.floor(1000 + Math.random() * 9000)}`,
+                    clientType: 'Company',
+                    name: clientName,
+                    companyName: clientName,
+                    email: proposal.clientEmail || '',
+                    status: 'Active',
+                    source: 'Service Proposal',
+                    assignedEmployee: owner,
+                    organizationId: req.user?.organizationId || 'default_org',
+                }));
+            }
+            if (createPipelineDeal) {
+                result.deal = await enterprise_repository_1.enterpriseRepository.insert('deals', {
+                    dealCode: `DL-${Math.floor(1000 + Math.random() * 9000)}`,
+                    title: proposal.title || `${proposal.serviceName || 'Service'} — ${clientName}`,
+                    clientName,
+                    serviceName: proposal.serviceName || '',
+                    value: dealValue,
+                    stage: createProject ? 'Won' : 'Proposal Sent',
+                    probability: createProject ? 100 : 80,
+                    owner,
+                    source: 'Service Proposal',
+                    description: proposal.summary || '',
+                    organizationId: req.user?.organizationId || 'default_org',
+                });
+            }
+            if (createProject) {
+                result.project = await work_repository_1.workRepository.createProject({
+                    projectCode: `PRJ-${Math.floor(1000 + Math.random() * 9000)}`,
+                    name: `${proposal.serviceName || proposal.title || clientName} Delivery`,
+                    client: clientName,
+                    projectManager: owner,
+                    budget: dealValue,
+                    status: 'Active',
+                    progress: 0,
+                    phase: 'DESIGN',
+                    dueDate: new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10),
+                });
+            }
+            result.proposal = await enterprise_repository_1.enterpriseRepository.update('service_proposals', id, {
+                status: 'Accepted',
+                acceptedAt: new Date().toISOString(),
+                linkedDealId: result.deal?.id || proposal.linkedDealId,
+                linkedProjectId: result.project?.id || proposal.linkedProjectId,
+            });
+            await recordServiceActivity(owner, 'Proposal Accepted & Converted', proposal.serviceName || proposal.title || proposal.proposalNumber, `Connected ${clientName} to Sales Pipeline & Active Project`);
+            res.json({ success: true, data: result, message: 'Accepted proposal connected to Sales Pipeline & Projects.' });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async getServiceActivities(req, res, next) {
+        try {
+            const data = await enterprise_repository_1.enterpriseRepository.list('service_activities');
+            res.json({ success: true, data: data.slice(0, 50) });
         }
         catch (err) {
             next(err);

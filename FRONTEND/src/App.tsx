@@ -224,7 +224,7 @@ export default function App() {
     'designation': <Designations />,
     'roles-permissions': <RolesPermissions />,
     'users': <UsersManagement />,
-    'services': <Services />,
+    'services': <Services onNavigate={setActivePage} />,
     'portfolio': <Portfolio />,
   }
 

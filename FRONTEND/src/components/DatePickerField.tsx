@@ -5,6 +5,7 @@ import ModalPortal from './ModalPortal';
 interface DatePickerFieldProps {
   value?: string;
   onChange: (isoDate: string) => void;
+  mode?: 'date' | 'month';
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
@@ -28,8 +29,14 @@ function toISODate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function parseISODate(iso?: string): Date | null {
-  if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
+function parseISODate(iso?: string, mode: 'date' | 'month' = 'date'): Date | null {
+  if (!iso) return null;
+  if (mode === 'month' && /^\d{4}-\d{2}$/.test(iso)) {
+    const [y, m] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, 1);
+    return Number.isNaN(dt.getTime()) ? null : dt;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return null;
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   if (Number.isNaN(dt.getTime())) return null;
@@ -39,7 +46,8 @@ function parseISODate(iso?: string): Date | null {
 export default function DatePickerField({
   value = '',
   onChange,
-  placeholder = 'Select date...',
+  mode = 'date',
+  placeholder,
   required = false,
   disabled = false,
   min,
@@ -47,14 +55,19 @@ export default function DatePickerField({
   className = '',
   style,
 }: DatePickerFieldProps) {
+  const effectivePlaceholder = placeholder ?? (mode === 'month' ? 'Select month...' : 'Select date...');
+  const defaultPanelMode = mode === 'month' ? 'months' : 'days';
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  const selectedDate = useMemo(() => parseISODate(value), [value]);
-  const todayISO = useMemo(() => toISODate(new Date()), []);
+  const selectedDate = useMemo(() => parseISODate(value, mode), [value, mode]);
+  const todayISO = useMemo(() => {
+    const now = toISODate(new Date());
+    return mode === 'month' ? now.slice(0, 7) : now;
+  }, [mode]);
 
   const [open, setOpen] = useState(false);
-  const [panelMode, setPanelMode] = useState<'days' | 'months' | 'years'>('days');
+  const [panelMode, setPanelMode] = useState<'days' | 'months' | 'years'>(defaultPanelMode);
   const [viewYear, setViewYear] = useState<number>(() => (selectedDate || new Date()).getFullYear());
   const [viewMonth, setViewMonth] = useState<number>(() => (selectedDate || new Date()).getMonth());
   const [coords, setCoords] = useState<{ top: number; left: number; openUp: boolean }>({ top: 0, left: 0, openUp: false });
@@ -65,6 +78,10 @@ export default function DatePickerField({
       setViewMonth(selectedDate.getMonth());
     }
   }, [selectedDate]);
+
+  useEffect(() => {
+    setPanelMode(defaultPanelMode);
+  }, [defaultPanelMode]);
 
   const computePosition = () => {
     const el = triggerRef.current;
@@ -87,12 +104,12 @@ export default function DatePickerField({
       const target = e.target as Node;
       if (popoverRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
       setOpen(false);
-      setPanelMode('days');
+      setPanelMode(defaultPanelMode);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
-        setPanelMode('days');
+        setPanelMode(defaultPanelMode);
       }
     };
     window.addEventListener('resize', onResizeOrScroll);
@@ -139,7 +156,7 @@ export default function DatePickerField({
     if (isDisabledDay(iso)) return;
     onChange(iso);
     setOpen(false);
-    setPanelMode('days');
+    setPanelMode(defaultPanelMode);
   };
 
   const shiftMonth = (delta: number) => {
@@ -150,14 +167,18 @@ export default function DatePickerField({
 
   const formattedDisplay = useMemo(() => {
     if (!selectedDate) return '';
+    if (mode === 'month') {
+      return `${MONTHS_SHORT[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+    }
     const dayStr = String(selectedDate.getDate()).padStart(2, '0');
     return `${dayStr} ${MONTHS_SHORT[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
-  }, [selectedDate]);
+  }, [selectedDate, mode]);
 
   const weekdayTag = useMemo(() => {
     if (!selectedDate) return '';
+    if (mode === 'month') return 'MONTH';
     return selectedDate.toLocaleDateString('en-US', { weekday: 'short' });
-  }, [selectedDate]);
+  }, [selectedDate, mode]);
 
   const yearStart = Math.floor(viewYear / 12) * 12;
 
@@ -209,7 +230,7 @@ export default function DatePickerField({
               </span>
             </>
           ) : (
-            <span className="text-[var(--text-tertiary)] truncate">{placeholder}</span>
+            <span className="text-[var(--text-tertiary)] truncate">{effectivePlaceholder}</span>
           )}
         </div>
         <span
@@ -241,19 +262,21 @@ export default function DatePickerField({
             {/* Calendar Header */}
             <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--bg-elevated)]/65">
               <div className="flex items-center gap-1.5">
+                {mode !== 'month' && (
+                  <button
+                    type="button"
+                    onClick={() => setPanelMode((m) => (m === 'months' ? 'days' : 'months'))}
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--color-primary)] cursor-pointer transition-colors"
+                  >
+                    {MONTHS_FULL[viewMonth]}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setPanelMode((m) => (m === 'months' ? 'days' : 'months'))}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--color-primary)] cursor-pointer transition-colors"
-                >
-                  {MONTHS_FULL[viewMonth]}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPanelMode((m) => (m === 'years' ? 'days' : 'years'))}
+                  onClick={() => setPanelMode((m) => (m === 'years' ? defaultPanelMode : 'years'))}
                   className="px-2.5 py-1 rounded-lg text-xs font-bold font-numbers bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--color-primary)] hover:border-[var(--color-primary)] cursor-pointer transition-colors"
                 >
-                  {viewYear}
+                  {mode === 'month' ? `Year ${viewYear}` : viewYear}
                 </button>
               </div>
 
@@ -262,6 +285,7 @@ export default function DatePickerField({
                   type="button"
                   onClick={() => {
                     if (panelMode === 'years') setViewYear((y) => y - 12);
+                    else if (mode === 'month') setViewYear((y) => y - 1);
                     else shiftMonth(-1);
                   }}
                   aria-label="Previous"
@@ -273,6 +297,7 @@ export default function DatePickerField({
                   type="button"
                   onClick={() => {
                     if (panelMode === 'years') setViewYear((y) => y + 12);
+                    else if (mode === 'month') setViewYear((y) => y + 1);
                     else shiftMonth(1);
                   }}
                   aria-label="Next"
@@ -283,16 +308,28 @@ export default function DatePickerField({
               </div>
             </div>
 
-            {/* Quick Date Presets */}
+            {/* Quick Date / Month Presets */}
             <div className="px-3.5 py-2 flex items-center gap-1.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]/55">
-              {[
-                { label: 'Today', offset: 0 },
-                { label: 'Tomorrow', offset: 1 },
-                { label: '+7 Days', offset: 7 },
-              ].map((preset) => {
+              {(mode === 'month'
+                ? [
+                    { label: 'This Month', offset: 0 },
+                    { label: 'Last Month', offset: -1 },
+                    { label: 'Next Month', offset: 1 },
+                  ]
+                : [
+                    { label: 'Today', offset: 0 },
+                    { label: 'Tomorrow', offset: 1 },
+                    { label: '+7 Days', offset: 7 },
+                  ]
+              ).map((preset) => {
                 const target = new Date();
-                target.setDate(target.getDate() + preset.offset);
-                const iso = toISODate(target);
+                if (mode === 'month') {
+                  target.setDate(1);
+                  target.setMonth(target.getMonth() + preset.offset);
+                } else {
+                  target.setDate(target.getDate() + preset.offset);
+                }
+                const iso = mode === 'month' ? toISODate(target).slice(0, 7) : toISODate(target);
                 const isSelectedPreset = value === iso;
                 return (
                   <button
@@ -317,14 +354,19 @@ export default function DatePickerField({
               {panelMode === 'months' ? (
                 <div className="grid grid-cols-3 gap-2 py-1">
                   {MONTHS_SHORT.map((m, idx) => {
-                    const active = idx === viewMonth;
+                    const ym = `${viewYear}-${String(idx + 1).padStart(2, '0')}`;
+                    const active = mode === 'month' ? value === ym : idx === viewMonth;
                     return (
                       <button
                         key={m}
                         type="button"
                         onClick={() => {
-                          setViewMonth(idx);
-                          setPanelMode('days');
+                          if (mode === 'month') {
+                            selectDate(ym);
+                          } else {
+                            setViewMonth(idx);
+                            setPanelMode('days');
+                          }
                         }}
                         className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer transition-all ${
                           active
@@ -419,7 +461,7 @@ export default function DatePickerField({
                   onClick={() => {
                     onChange('');
                     setOpen(false);
-                    setPanelMode('days');
+                    setPanelMode(defaultPanelMode);
                   }}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--color-danger)] bg-transparent border-none cursor-pointer px-2 py-1 rounded-lg"
                 >
@@ -427,7 +469,7 @@ export default function DatePickerField({
                 </button>
               ) : (
                 <span className="text-[11px] font-medium text-[var(--text-tertiary)]">
-                  Pick a scheduled date
+                  {mode === 'month' ? 'Pick a month' : 'Pick a scheduled date'}
                 </span>
               )}
               <button
@@ -436,7 +478,7 @@ export default function DatePickerField({
                 onClick={() => selectDate(todayISO)}
                 className="px-3 py-1 rounded-lg text-xs font-bold bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/25 hover:bg-[var(--color-primary)] hover:text-[var(--text-on-primary)] cursor-pointer transition-colors"
               >
-                Today
+                {mode === 'month' ? 'This Month' : 'Today'}
               </button>
             </div>
           </div>
