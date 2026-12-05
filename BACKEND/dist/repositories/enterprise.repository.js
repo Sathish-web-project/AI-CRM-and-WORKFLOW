@@ -248,6 +248,21 @@ exports.DEFAULT_DESIGNATIONS_SEED = [
 ];
 class EnterpriseRepository {
     async list(table, orderBy = 'createdAt') {
+        const localRows = readLocalTable(table);
+        const mergeRows = (remoteRows) => {
+            if (localRows.length === 0)
+                return remoteRows;
+            if (remoteRows.length === 0)
+                return localRows;
+            const byId = new Map();
+            remoteRows.forEach((r) => byId.set(String(r.id), r));
+            localRows.forEach((r) => {
+                const key = String(r.id);
+                const existing = byId.get(key);
+                byId.set(key, existing ? { ...existing, ...r } : r);
+            });
+            return Array.from(byId.values()).sort((a, b) => String(b[orderBy] || b.createdAt || '').localeCompare(String(a[orderBy] || a.createdAt || '')));
+        };
         try {
             const { data, error } = await database_1.supabase
                 .from(table)
@@ -257,26 +272,24 @@ class EnterpriseRepository {
                 if (error.code === '42703') {
                     const second = await database_1.supabase.from(table).select('*').order('created_at', { ascending: false });
                     if (!second.error)
-                        return second.data || [];
+                        return mergeRows(second.data || []);
                     const third = await database_1.supabase.from(table).select('*');
                     if (!third.error)
-                        return third.data || [];
+                        return mergeRows(third.data || []);
                 }
                 if (isMissingTableError(error)) {
-                    return readLocalTable(table);
+                    return localRows;
                 }
                 throw error;
             }
-            return data || [];
+            return mergeRows(data || []);
         }
-        catch (err) {
-            if (isMissingTableError(err)) {
-                return readLocalTable(table);
-            }
-            return readLocalTable(table);
+        catch {
+            return localRows;
         }
     }
     async getById(table, id) {
+        const localMatch = readLocalTable(table).find((r) => String(r.id) === String(id)) || null;
         try {
             const { data, error } = await database_1.supabase
                 .from(table)
@@ -285,14 +298,16 @@ class EnterpriseRepository {
                 .maybeSingle();
             if (error) {
                 if (isMissingTableError(error)) {
-                    return readLocalTable(table).find((r) => String(r.id) === String(id)) || null;
+                    return localMatch;
                 }
                 throw error;
             }
-            return data;
+            if (data && localMatch)
+                return { ...data, ...localMatch };
+            return localMatch || data;
         }
         catch {
-            return readLocalTable(table).find((r) => String(r.id) === String(id)) || null;
+            return localMatch;
         }
     }
     async insert(table, payload) {
@@ -340,6 +355,14 @@ class EnterpriseRepository {
     async update(table, id, payload) {
         const now = new Date().toISOString();
         const updateData = { ...payload, updatedAt: now };
+        const localRows = readLocalTable(table);
+        const localIdx = localRows.findIndex((r) => String(r.id) === String(id));
+        let updatedLocal = null;
+        if (localIdx !== -1) {
+            localRows[localIdx] = { ...localRows[localIdx], ...updateData };
+            writeLocalTable(table, localRows);
+            updatedLocal = localRows[localIdx];
+        }
         try {
             const cleanPayload = { ...updateData };
             for (let attempt = 0; attempt < 25; attempt++) {
@@ -350,15 +373,9 @@ class EnterpriseRepository {
                     .select()
                     .single();
                 if (!error)
-                    return { ...updateData, ...data };
+                    return { ...updateData, ...data, ...(updatedLocal || {}) };
                 if (isMissingTableError(error)) {
-                    const rows = readLocalTable(table);
-                    const idx = rows.findIndex((r) => String(r.id) === String(id));
-                    if (idx === -1)
-                        return null;
-                    rows[idx] = { ...rows[idx], ...updateData };
-                    writeLocalTable(table, rows);
-                    return rows[idx];
+                    return updatedLocal;
                 }
                 if (error.code === 'PGRST204' && error.message) {
                     const match = error.message.match(/Could not find the '([^']+)' column/);
@@ -367,19 +384,15 @@ class EnterpriseRepository {
                         continue;
                     }
                 }
+                if (updatedLocal)
+                    return updatedLocal;
                 throw error;
             }
         }
         catch {
-            const rows = readLocalTable(table);
-            const idx = rows.findIndex((r) => String(r.id) === String(id));
-            if (idx === -1)
-                return null;
-            rows[idx] = { ...rows[idx], ...updateData };
-            writeLocalTable(table, rows);
-            return rows[idx];
+            return updatedLocal;
         }
-        return null;
+        return updatedLocal;
     }
     async remove(table, id) {
         try {

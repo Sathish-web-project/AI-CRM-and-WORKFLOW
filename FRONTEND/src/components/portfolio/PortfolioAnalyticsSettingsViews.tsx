@@ -167,9 +167,9 @@ export function PortfolioAnalyticsView({
       {range === 'custom' && (
         <div className="crm-card p-4 flex flex-wrap items-center gap-3 text-xs">
           <span className="font-semibold">Custom Date Range:</span>
-          <DatePickerField value={customFrom} onChange={(v) => onChangeRange('custom', v, customTo)} className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <DatePickerField placeholder="Enter date" value={customFrom} onChange={(v) => onChangeRange('custom', v, customTo)} className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
           <span>to</span>
-          <DatePickerField value={customTo} onChange={(v) => onChangeRange('custom', customFrom, v)} className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <DatePickerField placeholder="Enter date" value={customTo} onChange={(v) => onChangeRange('custom', customFrom, v)} className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
         </div>
       )}
 
@@ -323,8 +323,8 @@ export function PortfolioSettingsView({
         {/* A. General Settings */}
         <div className="crm-card p-5 space-y-3">
           <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">A. General Settings</h4>
-          <input value={draft.general.portfolioTitle} onChange={(e) => setDraft({ ...draft, general: { ...draft.general, portfolioTitle: e.target.value } })} placeholder="Company Portfolio Title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-          <textarea rows={2} value={draft.general.companyIntro} onChange={(e) => setDraft({ ...draft, general: { ...draft.general, companyIntro: e.target.value } })} placeholder="Company Introduction" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <input value={draft.general.portfolioTitle} onChange={(e) => setDraft({ ...draft, general: { ...draft.general, portfolioTitle: e.target.value } })} placeholder="Enter company portfolio title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <textarea rows={2} value={draft.general.companyIntro} onChange={(e) => setDraft({ ...draft, general: { ...draft.general, companyIntro: e.target.value } })} placeholder="Enter company introduction" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
           <div className="grid grid-cols-3 gap-2">
             <select value={draft.general.defaultCategory} onChange={(e) => setDraft({ ...draft, general: { ...draft.general, defaultCategory: e.target.value } })} className="px-2.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
               {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
@@ -343,11 +343,11 @@ export function PortfolioSettingsView({
         {/* B & C. Branding & SEO */}
         <div className="crm-card p-5 space-y-3">
           <h4 className="text-sm font-bold text-[var(--text-primary)] m-0">B &amp; C. Branding &amp; SEO Defaults</h4>
-          <input value={draft.seo.defaultSeoTitle} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, defaultSeoTitle: e.target.value } })} placeholder="Default SEO Title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-          <textarea rows={2} value={draft.seo.defaultMetaDescription} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, defaultMetaDescription: e.target.value } })} placeholder="Default Meta Description" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <input value={draft.seo.defaultSeoTitle} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, defaultSeoTitle: e.target.value } })} placeholder="Enter default SEO title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+          <textarea rows={2} value={draft.seo.defaultMetaDescription} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, defaultMetaDescription: e.target.value } })} placeholder="Enter default meta description" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
           <div className="grid grid-cols-2 gap-2">
-            <input value={draft.seo.urlStructure} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, urlStructure: e.target.value } })} placeholder="URL Structure" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-            <input value={draft.branding.accentColor} onChange={(e) => setDraft({ ...draft, branding: { ...draft.branding, accentColor: e.target.value } })} placeholder="Brand Accent" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+            <input value={draft.seo.urlStructure} onChange={(e) => setDraft({ ...draft, seo: { ...draft.seo, urlStructure: e.target.value } })} placeholder="Enter URL structure" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+            <input value={draft.branding.accentColor} onChange={(e) => setDraft({ ...draft, branding: { ...draft.branding, accentColor: e.target.value } })} placeholder="Enter brand accent" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
           </div>
         </div>
 
@@ -368,7 +368,7 @@ export function PortfolioSettingsView({
           </label>
           <div className="flex items-center gap-3 pt-1">
             <span>Max Upload Size (MB):</span>
-            <input type="number" min={1} max={50} value={draft.media.maxUploadSizeMb} onChange={(e) => setDraft({ ...draft, media: { ...draft.media, maxUploadSizeMb: Number(e.target.value) || 15 } })} className="w-20 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+            <input placeholder="Enter max upload size (MB)" type="number" min={1} max={50} value={draft.media.maxUploadSizeMb} onChange={(e) => setDraft({ ...draft, media: { ...draft.media, maxUploadSizeMb: Number(e.target.value) || 15 } })} className="w-20 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
           </div>
         </div>
 
@@ -533,21 +533,21 @@ export function ImportCompletedProjectModal({
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--text-secondary)] mb-1">Public Portfolio Title</label>
-                  <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                  <input placeholder="Enter public portfolio title" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">Client Display Name</label>
-                    <input value={clientName} onChange={(e) => setClientName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <input placeholder="Enter client display name" value={clientName} onChange={(e) => setClientName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">Portfolio Category</label>
-                    <input value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <input placeholder="Enter portfolio category" value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                 </div>
                 <div>
                   <label className="block font-semibold text-[var(--text-secondary)] mb-1">Public Summary</label>
-                  <textarea rows={3} value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                  <textarea placeholder="Enter public summary" rows={3} value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={showClientName} onChange={(e) => setShowClientName(e.target.checked)} />

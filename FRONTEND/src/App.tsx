@@ -192,8 +192,8 @@ export default function App() {
 
   const pageComponents: Record<Page, React.ReactElement> = {
     dashboard: <Dashboard onNavigate={setActivePage} userRole={userRole} />,
-    leads: <Leads onNavigate={setActivePage} />,
-    contacts: <Contacts />,
+    leads: <Leads onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
+    contacts: <Contacts onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
     pipeline: <Pipeline />,
     meetings: <Meetings onNavigate={setActivePage} />,
     tasks: <Tasks onNavigate={setActivePage} />,
@@ -213,7 +213,7 @@ export default function App() {
     'agent-progress': <AIAssistant />,
     'agent-deployment': <AIAssistant />,
     'agent-maintenance': <AIAssistant />,
-    'clients': <Clients />,
+    'clients': <Clients onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
     'projects-all': <ProjectManagement defaultCategory="all" onNavigate={setActivePage} />,
     'projects-active': <ProjectManagement defaultCategory="active" onNavigate={setActivePage} />,
     'projects-completed': <ProjectManagement defaultCategory="completed" onNavigate={setActivePage} />,

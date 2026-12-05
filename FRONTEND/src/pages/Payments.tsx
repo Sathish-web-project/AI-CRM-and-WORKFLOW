@@ -101,11 +101,11 @@ export default function Payments() {
     const [formProject, setFormProject] = useState('');
     const [formDate, setFormDate] = useState(toDateInput());
     const [formAmount, setFormAmount] = useState('');
-    const [formMethod, setFormMethod] = useState<PaymentMethod>('UPI');
+    const [formMethod, setFormMethod] = useState<PaymentMethod | ''>('');
     const [formTxId, setFormTxId] = useState('');
-    const [formGateway, setFormGateway] = useState<PaymentGateway>('Razorpay');
-    const [formReceivedBy, setFormReceivedBy] = useState(currentUserName);
-    const [formStatus, setFormStatus] = useState<PaymentStatus>('Successful');
+    const [formGateway, setFormGateway] = useState<PaymentGateway | ''>('');
+    const [formReceivedBy, setFormReceivedBy] = useState('');
+    const [formStatus, setFormStatus] = useState<PaymentStatus | ''>('');
     const [formRemarks, setFormRemarks] = useState('');
 
     const [toast, setToast] = useState<string | null>(null);
@@ -192,11 +192,11 @@ export default function Payments() {
         setFormProject('');
         setFormDate(toDateInput());
         setFormAmount('');
-        setFormMethod('UPI');
+        setFormMethod('');
         setFormTxId(`TXN-${Date.now().toString().slice(-8)}`);
-        setFormGateway('Razorpay');
-        setFormReceivedBy(currentUserName);
-        setFormStatus('Successful');
+        setFormGateway('');
+        setFormReceivedBy('');
+        setFormStatus('');
         setFormRemarks('');
         setIsFormOpen(true);
     };
@@ -245,11 +245,11 @@ export default function Payments() {
                 project: formProject,
                 paymentDate: formDate,
                 amount: Number(formAmount) || 0,
-                paymentMethod: formMethod,
+                paymentMethod: (formMethod || 'UPI') as PaymentMethod,
                 transactionId: formTxId,
-                paymentGateway: formGateway,
-                receivedBy: formReceivedBy,
-                status: formStatus,
+                paymentGateway: (formGateway || 'Razorpay') as PaymentGateway,
+                receivedBy: formReceivedBy || currentUserName,
+                status: (formStatus || 'Successful') as PaymentStatus,
                 remarks: formRemarks
             };
 
@@ -596,7 +596,7 @@ export default function Payments() {
                                         onChange={(e) => handleInvoiceSelection(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
-                                        <option value="">Select invoice (optional)...</option>
+                                        <option value="">Select invoice number</option>
                                         {invoices
                                             .filter((inv) => inv.status !== 'Cancelled')
                                             .map((inv) => (
@@ -616,7 +616,7 @@ export default function Payments() {
                                         required
                                         value={formClient}
                                         onChange={(e) => setFormClient(e.target.value)}
-                                        placeholder="Select or enter client..."
+                                        placeholder="Enter client name"
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                     <datalist id="pay-clients">
@@ -628,7 +628,7 @@ export default function Payments() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project</label>
                                     <select value={formProject} onChange={(e) => setFormProject(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        <option value="">Select project...</option>
+                                        <option value="">Select project</option>
                                         {projects.map((p) => (
                                             <option key={p} value={p}>{p}</option>
                                         ))}
@@ -639,15 +639,16 @@ export default function Payments() {
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Date</label>
-                                    <DatePickerField value={formDate} onChange={(val) => setFormDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <DatePickerField placeholder="Enter payment date" value={formDate} onChange={(val) => setFormDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Amount (INR) *</label>
-                                    <input type="number" required min="1" step="0.01" value={formAmount} onChange={(e) => setFormAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter payment amount" type="number" required min="1" step="0.01" value={formAmount} onChange={(e) => setFormAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Method</label>
-                                    <select value={formMethod} onChange={(e) => setFormMethod(e.target.value as PaymentMethod)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formMethod} onChange={(e) => setFormMethod(e.target.value as PaymentMethod | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select payment method</option>
                                         {METHODS.map((m) => (
                                             <option key={m} value={m}>{m}</option>
                                         ))}
@@ -658,7 +659,8 @@ export default function Payments() {
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Gateway</label>
-                                    <select value={formGateway} onChange={(e) => setFormGateway(e.target.value as PaymentGateway)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formGateway} onChange={(e) => setFormGateway(e.target.value as PaymentGateway | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select payment gateway</option>
                                         {GATEWAYS.map((g) => (
                                             <option key={g} value={g}>{g}</option>
                                         ))}
@@ -666,11 +668,12 @@ export default function Payments() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Transaction ID</label>
-                                    <input value={formTxId} onChange={(e) => setFormTxId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm font-mono text-[var(--text-primary)]" />
+                                    <input placeholder="Enter transaction ID" value={formTxId} onChange={(e) => setFormTxId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm font-mono text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Received By</label>
                                     <select value={formReceivedBy} onChange={(e) => setFormReceivedBy(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select receiver</option>
                                         {Array.from(new Set([currentUserName, ...employeesList].filter(Boolean))).map((emp) => (
                                             <option key={emp} value={emp}>{emp}</option>
                                         ))}
@@ -678,7 +681,8 @@ export default function Payments() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Status</label>
-                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as PaymentStatus)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as PaymentStatus | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select payment status</option>
                                         {STATUSES.map((s) => (
                                             <option key={s} value={s}>{s}</option>
                                         ))}
@@ -688,7 +692,7 @@ export default function Payments() {
 
                             <div>
                                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Remarks</label>
-                                <textarea rows={2} value={formRemarks} onChange={(e) => setFormRemarks(e.target.value)} placeholder="Settlement reference, bank details..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                <textarea rows={2} value={formRemarks} onChange={(e) => setFormRemarks(e.target.value)} placeholder="Enter remarks" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                             </div>
 
                             <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border-color)]">

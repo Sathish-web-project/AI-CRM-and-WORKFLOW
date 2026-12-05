@@ -245,6 +245,49 @@ textarea:focus {
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
+/* Unique SR WEBWORKS Signature Dropdown Styling (All <select> Elements) */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  padding-right: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23174C3C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 14px 14px;
+  font-weight: 500;
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--color-primary) !important;
+  background-color: var(--bg-card);
+}
+
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] select,
+.dark select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355B58D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select option,
+select optgroup {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 500;
+  padding: 8px 12px;
+}
+
+select option:checked {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-primary);

@@ -139,18 +139,18 @@ export default function TeamManagement() {
     const [formFullName, setFormFullName] = useState('');
     const [formEmail, setFormEmail] = useState('');
     const [formPhone, setFormPhone] = useState('');
-    const [formGender, setFormGender] = useState('Prefer not to say');
+    const [formGender, setFormGender] = useState('');
     const [formDob, setFormDob] = useState('');
     const [formJoiningDate, setFormJoiningDate] = useState(toDateInput());
-    const [formDept, setFormDept] = useState('Development');
-    const [formDesignation, setFormDesignation] = useState('Senior Developer');
+    const [formDept, setFormDept] = useState('');
+    const [formDesignation, setFormDesignation] = useState('');
     const [formManager, setFormManager] = useState('Sathishkumar A');
-    const [formType, setFormType] = useState<EmploymentType>('Full-time');
+    const [formType, setFormType] = useState<EmploymentType | ''>('');
     const [formSalary, setFormSalary] = useState('85000');
-    const [formLocation, setFormLocation] = useState<WorkLocation>('Hybrid');
+    const [formLocation, setFormLocation] = useState<WorkLocation | ''>('');
     const [formAddress, setFormAddress] = useState('');
     const [formEmergency, setFormEmergency] = useState('');
-    const [formStatus, setFormStatus] = useState<EmployeeStatus>('Active');
+    const [formStatus, setFormStatus] = useState<EmployeeStatus | ''>('');
     const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
     const photoRef = useRef<HTMLInputElement | null>(null);
     const docRef = useRef<HTMLInputElement | null>(null);
@@ -236,18 +236,18 @@ export default function TeamManagement() {
         setFormFullName('');
         setFormEmail('');
         setFormPhone('');
-        setFormGender('Prefer not to say');
+        setFormGender('');
         setFormDob('');
         setFormJoiningDate(toDateInput());
-        setFormDept('Development');
-        setFormDesignation(designations[0]?.name || 'Senior Developer');
+        setFormDept('');
+        setFormDesignation('');
         setFormManager(currentUserName);
-        setFormType('Full-time');
+        setFormType('');
         setFormSalary('75000');
-        setFormLocation('Hybrid');
+        setFormLocation('');
         setFormAddress('');
         setFormEmergency('');
-        setFormStatus('Active');
+        setFormStatus('');
         setPendingPhoto(null);
         setIsFormOpen(true);
     };
@@ -284,17 +284,17 @@ export default function TeamManagement() {
                 fullName: formFullName.trim(),
                 email: formEmail.trim(),
                 phone: formPhone.trim(),
-                gender: formGender,
+                gender: formGender || 'Prefer not to say',
                 dob: formDob,
                 joiningDate: formJoiningDate,
-                department: formDept,
-                designation: formDesignation,
+                department: formDept || 'Development',
+                designation: formDesignation || designations[0]?.name || 'Developer',
                 reportingManager: formManager,
-                employmentType: formType,
-                workLocation: formLocation,
+                employmentType: (formType || 'Full-time') as EmploymentType,
+                workLocation: (formLocation || 'Hybrid') as WorkLocation,
                 address: formAddress,
                 emergencyContact: formEmergency,
-                status: formStatus,
+                status: (formStatus || 'Active') as EmployeeStatus,
                 actor: currentUserName
             };
             if (salaryVisible && formSalary !== '') {
@@ -559,13 +559,13 @@ export default function TeamManagement() {
                                 <option>Sick Leave</option>
                                 <option>Earned Leave</option>
                             </select>
-                            <DatePickerField value={leaveFrom} onChange={(val) => setLeaveFrom(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
-                            <DatePickerField value={leaveTo} onChange={(val) => setLeaveTo(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
+                            <DatePickerField placeholder="Enter from date" value={leaveFrom} onChange={(val) => setLeaveFrom(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
+                            <DatePickerField placeholder="Enter to date" value={leaveTo} onChange={(val) => setLeaveTo(val)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
                             <button onClick={() => handleAddLeave(emp)} className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">
                                 Record Leave
                             </button>
                         </div>
-                        <input value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Leave reason..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <input value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Enter leave reason" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                         <div className="space-y-2 text-xs">
                             {(emp.leaves || []).map((l) => (
                                 <div key={l.id} className="flex justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
@@ -839,18 +839,18 @@ export default function TeamManagement() {
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Full Name *</label>
-                                    <input required value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter full name" required value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Official Email</label>
-                                    <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter official email" type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Phone Number</label>
-                                    <input value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter phone number" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Profile Photo</label>
@@ -865,7 +865,7 @@ export default function TeamManagement() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Gender (Optional)</label>
                                     <select value={formGender} onChange={(e) => setFormGender(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                        <option>Prefer not to say</option>
+                                        <option value="">Select your gender</option>
                                         <option>Male</option>
                                         <option>Female</option>
                                         <option>Other</option>
@@ -873,11 +873,11 @@ export default function TeamManagement() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Date of Birth</label>
-                                    <DatePickerField value={formDob} onChange={(val) => setFormDob(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <DatePickerField placeholder="Enter date of birth" value={formDob} onChange={(val) => setFormDob(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Joining Date</label>
-                                    <DatePickerField value={formJoiningDate} onChange={(val) => setFormJoiningDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <DatePickerField placeholder="Enter joining date" value={formJoiningDate} onChange={(val) => setFormJoiningDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
@@ -885,45 +885,50 @@ export default function TeamManagement() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
                                     <select value={formDept} onChange={(e) => setFormDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select department</option>
                                         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Designation</label>
                                     <select value={formDesignation} onChange={(e) => setFormDesignation(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select designation</option>
                                         {designations.map((d) => <option key={d.id || d.name} value={d.name}>{d.name}</option>)}
                                         {formDesignation && !designations.some((d) => d.name === formDesignation) && <option value={formDesignation}>{formDesignation}</option>}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Reporting Manager</label>
-                                    <input value={formManager} onChange={(e) => setFormManager(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter reporting manager" value={formManager} onChange={(e) => setFormManager(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Employment Type</label>
-                                    <select value={formType} onChange={(e) => setFormType(e.target.value as EmploymentType)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formType} onChange={(e) => setFormType(e.target.value as EmploymentType | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select employment type</option>
                                         {EMPLOYMENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Work Location</label>
-                                    <select value={formLocation} onChange={(e) => setFormLocation(e.target.value as WorkLocation)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formLocation} onChange={(e) => setFormLocation(e.target.value as WorkLocation | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select work location</option>
                                         {WORK_LOCATIONS.map((w) => <option key={w} value={w}>{w}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
-                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as EmployeeStatus)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as EmployeeStatus | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select status</option>
                                         {EMP_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Salary (Restricted)</label>
                                     {salaryVisible ? (
-                                        <input type="number" min="0" value={formSalary} onChange={(e) => setFormSalary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                        <input placeholder="Enter salary" type="number" min="0" value={formSalary} onChange={(e) => setFormSalary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                     ) : (
                                         <div className="px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-amber-400">Restricted by RBAC</div>
                                     )}
@@ -933,11 +938,11 @@ export default function TeamManagement() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Address</label>
-                                    <input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter address" value={formAddress} onChange={(e) => setFormAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Emergency Contact</label>
-                                    <input value={formEmergency} onChange={(e) => setFormEmergency(e.target.value)} placeholder="Name & phone number" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input value={formEmergency} onChange={(e) => setFormEmergency(e.target.value)} placeholder="Enter emergency contact" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 

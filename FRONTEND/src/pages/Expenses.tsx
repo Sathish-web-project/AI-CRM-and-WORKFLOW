@@ -147,21 +147,21 @@ export default function Expenses() {
     const [editingExpense, setEditingExpense] = useState<ExpenseItem | null>(null);
     const [formCode, setFormCode] = useState('');
     const [formTitle, setFormTitle] = useState('');
-    const [formCategory, setFormCategory] = useState<ExpenseCategory>('Travel');
-    const [formEmployee, setFormEmployee] = useState(currentUserName);
-    const [formDepartment, setFormDepartment] = useState('Development');
+    const [formCategory, setFormCategory] = useState<ExpenseCategory | ''>('');
+    const [formEmployee, setFormEmployee] = useState('');
+    const [formDepartment, setFormDepartment] = useState('');
     const [formProject, setFormProject] = useState('');
     const [formDate, setFormDate] = useState(toDateInput());
     const [formAmount, setFormAmount] = useState('');
     const [formPaidAmount, setFormPaidAmount] = useState('0');
-    const [formPaymentStatus, setFormPaymentStatus] = useState<ExpensePaymentStatus>('Unpaid');
-    const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod>('UPI');
+    const [formPaymentStatus, setFormPaymentStatus] = useState<ExpensePaymentStatus | ''>('');
+    const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod | ''>('');
     const [partialPayTarget, setPartialPayTarget] = useState<ExpenseItem | null>(null);
     const [partialPayInput, setPartialPayInput] = useState('');
     const [formVendor, setFormVendor] = useState('');
     const [formDescription, setFormDescription] = useState('');
-    const [formApprovalBy, setFormApprovalBy] = useState('Sathishkumar A');
-    const [formStatus, setFormStatus] = useState<ExpenseStatus>('Pending');
+    const [formApprovalBy, setFormApprovalBy] = useState('');
+    const [formStatus, setFormStatus] = useState<ExpenseStatus | ''>('');
     const [formReceipt, setFormReceipt] = useState<{ name: string; url: string; size?: number } | undefined>(undefined);
     const [aiExtracted, setAiExtracted] = useState(false);
 
@@ -289,19 +289,19 @@ export default function Expenses() {
         setEditingExpense(null);
         setFormCode(`EXP-${Math.floor(1000 + Math.random() * 9000)}`);
         setFormTitle('');
-        setFormCategory('Travel');
-        setFormEmployee(currentUserName);
-        setFormDepartment('Development');
+        setFormCategory('');
+        setFormEmployee('');
+        setFormDepartment('');
         setFormProject('');
         setFormDate(toDateInput());
         setFormAmount('');
         setFormPaidAmount('0');
-        setFormPaymentStatus('Unpaid');
-        setFormPaymentMethod('UPI');
+        setFormPaymentStatus('');
+        setFormPaymentMethod('');
         setFormVendor('');
         setFormDescription('');
-        setFormApprovalBy('Sathishkumar A');
-        setFormStatus('Pending');
+        setFormApprovalBy('');
+        setFormStatus('');
         setFormReceipt(undefined);
         setAiExtracted(false);
         setIsFormOpen(true);
@@ -336,24 +336,25 @@ export default function Expenses() {
         setSaving(true);
         try {
             const totalNum = Math.max(0, Number(formAmount) || 0);
+            const effectivePaymentStatus = formPaymentStatus || 'Unpaid';
             const paidNum =
-                formPaymentStatus === 'Fully Paid'
+                effectivePaymentStatus === 'Fully Paid'
                     ? totalNum
-                    : formPaymentStatus === 'Unpaid'
+                    : effectivePaymentStatus === 'Unpaid'
                         ? 0
                         : Math.min(totalNum, Math.max(0, Number(formPaidAmount) || 0));
             const balanceNum = Math.max(0, Number((totalNum - paidNum).toFixed(2)));
             const resolvedPaymentStatus: ExpensePaymentStatus =
                 totalNum > 0 && paidNum >= totalNum ? 'Fully Paid' : paidNum > 0 ? 'Partially Paid' : 'Unpaid';
             const resolvedStatus: ExpenseStatus =
-                resolvedPaymentStatus === 'Fully Paid' ? 'Paid' : formStatus;
+                resolvedPaymentStatus === 'Fully Paid' ? 'Paid' : ((formStatus || 'Pending') as ExpenseStatus);
 
             const payload = {
                 expenseCode: formCode,
                 title: formTitle.trim(),
-                category: formCategory,
-                employee: formEmployee,
-                department: formDepartment,
+                category: (formCategory || 'Travel') as ExpenseCategory,
+                employee: formEmployee || currentUserName,
+                department: formDepartment || 'Development',
                 project: formProject,
                 expenseDate: formDate,
                 amount: totalNum,
@@ -361,11 +362,11 @@ export default function Expenses() {
                 paidAmount: paidNum,
                 balanceAmount: balanceNum,
                 paymentStatus: resolvedPaymentStatus,
-                paymentMethod: formPaymentMethod,
+                paymentMethod: (formPaymentMethod || 'UPI') as PaymentMethod,
                 vendorName: formVendor.trim() || 'Vendor',
                 receipt: formReceipt,
                 description: formDescription.trim(),
-                approvalBy: formApprovalBy,
+                approvalBy: formApprovalBy || 'Sathishkumar A',
                 status: resolvedStatus,
                 aiExtracted
             };
@@ -907,7 +908,7 @@ export default function Expenses() {
                                         required
                                         value={formTitle}
                                         onChange={(e) => setFormTitle(e.target.value)}
-                                        placeholder="e.g. Client Site Visit Flight"
+                                        placeholder="Enter expense title"
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
@@ -918,9 +919,10 @@ export default function Expenses() {
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense Category</label>
                                     <select
                                         value={formCategory}
-                                        onChange={(e) => setFormCategory(e.target.value as ExpenseCategory)}
+                                        onChange={(e) => setFormCategory(e.target.value as ExpenseCategory | '')}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select expense category</option>
                                         {CATEGORIES.map((c) => (
                                             <option key={c} value={c}>
                                                 {c}
@@ -935,6 +937,7 @@ export default function Expenses() {
                                         onChange={(e) => setFormEmployee(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select employee</option>
                                         {employees.map((emp) => (
                                             <option key={emp} value={emp}>
                                                 {emp}
@@ -949,6 +952,7 @@ export default function Expenses() {
                                         onChange={(e) => setFormDepartment(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select department</option>
                                         {DEPARTMENTS.map((d) => (
                                             <option key={d} value={d}>
                                                 {d}
@@ -966,7 +970,7 @@ export default function Expenses() {
                                         onChange={(e) => setFormProject(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
-                                        <option value="">General / Overhead</option>
+                                        <option value="">Select project</option>
                                         {projects.map((p) => (
                                             <option key={p} value={p}>
                                                 {p}
@@ -976,7 +980,7 @@ export default function Expenses() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expense Date</label>
-                                    <DatePickerField
+                                    <DatePickerField placeholder="Enter expense date"
                                         value={formDate}
                                         onChange={(val) => setFormDate(val)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
@@ -984,7 +988,7 @@ export default function Expenses() {
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Total Amount (INR) *</label>
-                                    <input
+                                    <input placeholder="Enter total amount"
                                         type="number"
                                         required
                                         min="1"
@@ -1010,13 +1014,13 @@ export default function Expenses() {
                                     <select
                                         value={formPaymentStatus}
                                         onChange={(e) => {
-                                            const next = e.target.value as ExpensePaymentStatus;
+                                            const next = e.target.value as ExpensePaymentStatus | '';
                                             setFormPaymentStatus(next);
                                             const totalNum = Math.max(0, Number(formAmount) || 0);
                                             if (next === 'Fully Paid') {
                                                 setFormPaidAmount(String(totalNum));
                                                 setFormStatus('Paid');
-                                            } else if (next === 'Unpaid') {
+                                            } else if (next === 'Unpaid' || !next) {
                                                 setFormPaidAmount('0');
                                                 if (formStatus === 'Paid') setFormStatus('Approved');
                                             } else {
@@ -1025,6 +1029,7 @@ export default function Expenses() {
                                         }}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select payment status</option>
                                         {PAYMENT_STATUSES.map((ps) => (
                                             <option key={ps} value={ps}>
                                                 {ps}
@@ -1041,8 +1046,8 @@ export default function Expenses() {
                                         min="0"
                                         max={Number(formAmount) || undefined}
                                         step="0.01"
-                                        disabled={formPaymentStatus === 'Fully Paid' || formPaymentStatus === 'Unpaid'}
-                                        value={formPaymentStatus === 'Fully Paid' ? (formAmount || '0') : formPaymentStatus === 'Unpaid' ? '0' : formPaidAmount}
+                                        disabled={!formPaymentStatus || formPaymentStatus === 'Fully Paid' || formPaymentStatus === 'Unpaid'}
+                                        value={formPaymentStatus === 'Fully Paid' ? (formAmount || '0') : !formPaymentStatus || formPaymentStatus === 'Unpaid' ? '0' : formPaidAmount}
                                         onChange={(e) => {
                                             const totalNum = Math.max(0, Number(formAmount) || 0);
                                             const paidVal = Math.min(totalNum || Infinity, Math.max(0, Number(e.target.value) || 0));
@@ -1054,7 +1059,7 @@ export default function Expenses() {
                                                 setFormPaymentStatus('Partially Paid');
                                             }
                                         }}
-                                        placeholder="0.00"
+                                        placeholder="Enter amount"
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-emerald-300 disabled:opacity-60"
                                     />
                                 </div>
@@ -1081,9 +1086,10 @@ export default function Expenses() {
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Method</label>
                                     <select
                                         value={formPaymentMethod}
-                                        onChange={(e) => setFormPaymentMethod(e.target.value as PaymentMethod)}
+                                        onChange={(e) => setFormPaymentMethod(e.target.value as PaymentMethod | '')}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select payment method</option>
                                         {PAYMENT_METHODS.map((m) => (
                                             <option key={m} value={m}>
                                                 {m}
@@ -1096,7 +1102,7 @@ export default function Expenses() {
                                     <input
                                         value={formVendor}
                                         onChange={(e) => setFormVendor(e.target.value)}
-                                        placeholder="Supplier / Merchant"
+                                        placeholder="Enter vendor name"
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                 </div>
@@ -1107,6 +1113,7 @@ export default function Expenses() {
                                         onChange={(e) => setFormApprovalBy(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select approver</option>
                                         {employees.map((emp) => (
                                             <option key={emp} value={emp}>
                                                 {emp}
@@ -1119,7 +1126,7 @@ export default function Expenses() {
                                     <select
                                         value={formStatus}
                                         onChange={(e) => {
-                                            const nextStatus = e.target.value as ExpenseStatus;
+                                            const nextStatus = e.target.value as ExpenseStatus | '';
                                             setFormStatus(nextStatus);
                                             if (nextStatus === 'Paid') {
                                                 setFormPaymentStatus('Fully Paid');
@@ -1128,6 +1135,7 @@ export default function Expenses() {
                                         }}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select status</option>
                                         {EXPENSE_STATUSES.map((s) => (
                                             <option key={s} value={s}>
                                                 {s}
@@ -1143,7 +1151,7 @@ export default function Expenses() {
                                     rows={3}
                                     value={formDescription}
                                     onChange={(e) => setFormDescription(e.target.value)}
-                                    placeholder="Expense justification and notes..."
+                                    placeholder="Enter description"
                                     className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                 />
                             </div>

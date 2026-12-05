@@ -130,9 +130,9 @@ export default function Invoices() {
     const [formDiscount, setFormDiscount] = useState('0');
     const [formDiscountType, setFormDiscountType] = useState<'percent' | 'flat'>('percent');
     const [formGstRate, setFormGstRate] = useState('18');
-    const [formPaymentTerms, setFormPaymentTerms] = useState('Net 30');
-    const [formTemplate, setFormTemplate] = useState('Modern Enterprise');
-    const [formStatus, setFormStatus] = useState<InvoiceStatus>('Draft');
+    const [formPaymentTerms, setFormPaymentTerms] = useState('');
+    const [formTemplate, setFormTemplate] = useState('');
+    const [formStatus, setFormStatus] = useState<InvoiceStatus | ''>('');
     const [formNotes, setFormNotes] = useState('Thank you for your business. Please remit payment by due date.');
 
     const [toast, setToast] = useState<string | null>(null);
@@ -234,9 +234,9 @@ export default function Invoices() {
         setFormDiscount('0');
         setFormDiscountType('percent');
         setFormGstRate('18');
-        setFormPaymentTerms('Net 30');
-        setFormTemplate('Modern Enterprise');
-        setFormStatus('Draft');
+        setFormPaymentTerms('');
+        setFormTemplate('');
+        setFormStatus('');
         setFormNotes('Thank you for partnering with NEXORA BMS.');
         setIsFormOpen(true);
     };
@@ -283,9 +283,9 @@ export default function Invoices() {
                 gstRate: Number(formGstRate) || 0,
                 subtotal: calcSummary.subtotal,
                 totalAmount: calcSummary.totalAmount,
-                paymentTerms: formPaymentTerms,
-                template: formTemplate,
-                status: formStatus,
+                paymentTerms: formPaymentTerms || 'Net 30',
+                template: formTemplate || 'Modern Enterprise',
+                status: (formStatus || 'Draft') as InvoiceStatus,
                 notes: formNotes,
                 actor: currentUserName
             };
@@ -490,7 +490,7 @@ export default function Invoices() {
                         onChange={(e) => setSelectedAIProjectId(e.target.value)}
                         className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
-                        <option value="">Select Project...</option>
+                        <option value="">Select project</option>
                         {projects.map((p) => (
                             <option key={p.id} value={p.id}>
                                 {p.name} ({p.status || 'Active'})
@@ -688,7 +688,7 @@ export default function Invoices() {
                                         required
                                         value={formClient}
                                         onChange={(e) => setFormClient(e.target.value)}
-                                        placeholder="Select or type client..."
+                                        placeholder="Enter client name"
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     />
                                     <datalist id="invoice-clients-list">
@@ -704,7 +704,7 @@ export default function Invoices() {
                                         onChange={(e) => setFormProject(e.target.value)}
                                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
-                                        <option value="">Select project...</option>
+                                        <option value="">Select project name</option>
                                         {projects.map((p) => (
                                             <option key={p.id} value={p.name}>
                                                 {p.name}
@@ -717,15 +717,16 @@ export default function Invoices() {
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Invoice Date</label>
-                                    <DatePickerField value={formInvoiceDate} onChange={(val) => setFormInvoiceDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <DatePickerField placeholder="Enter invoice date" value={formInvoiceDate} onChange={(val) => setFormInvoiceDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Due Date</label>
-                                    <DatePickerField value={formDueDate} onChange={(val) => setFormDueDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <DatePickerField placeholder="Enter due date" value={formDueDate} onChange={(val) => setFormDueDate(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Payment Terms</label>
                                     <select value={formPaymentTerms} onChange={(e) => setFormPaymentTerms(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select payment terms</option>
                                         {PAYMENT_TERMS.map((t) => (
                                             <option key={t} value={t}>{t}</option>
                                         ))}
@@ -734,6 +735,7 @@ export default function Invoices() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Template</label>
                                     <select value={formTemplate} onChange={(e) => setFormTemplate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select template</option>
                                         {TEMPLATES.map((t) => (
                                             <option key={t} value={t}>{t}</option>
                                         ))}
@@ -744,11 +746,11 @@ export default function Invoices() {
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="md:col-span-2">
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Billing Address</label>
-                                    <input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} placeholder="Street, City, State, ZIP" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input value={formAddress} onChange={(e) => setFormAddress(e.target.value)} placeholder="Enter billing address" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GST Number</label>
-                                    <input value={formGSTNumber} onChange={(e) => setFormGSTNumber(e.target.value)} placeholder="e.g. 29AABCU9603R1ZM" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] font-mono" />
+                                    <input value={formGSTNumber} onChange={(e) => setFormGSTNumber(e.target.value)} placeholder="Enter GST number" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] font-mono" />
                                 </div>
                             </div>
 
@@ -768,7 +770,7 @@ export default function Invoices() {
                                     <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                                         <input
                                             className="col-span-6 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                                            placeholder="Item or service description"
+                                            placeholder="Enter item or service description"
                                             value={item.description}
                                             onChange={(e) =>
                                                 setFormItems((prev) => prev.map((it, i) => (i === idx ? { ...it, description: e.target.value } : it)))
@@ -778,7 +780,7 @@ export default function Invoices() {
                                             type="number"
                                             min="1"
                                             className="col-span-2 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                                            placeholder="Qty"
+                                            placeholder="Enter quantity"
                                             value={item.quantity}
                                             onChange={(e) =>
                                                 setFormItems((prev) => prev.map((it, i) => (i === idx ? { ...it, quantity: Number(e.target.value) || 0 } : it)))
@@ -788,7 +790,7 @@ export default function Invoices() {
                                             type="number"
                                             min="0"
                                             className="col-span-3 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                                            placeholder="Unit Price"
+                                            placeholder="Enter unit price"
                                             value={item.unitPrice}
                                             onChange={(e) =>
                                                 setFormItems((prev) => prev.map((it, i) => (i === idx ? { ...it, unitPrice: Number(e.target.value) || 0 } : it)))
@@ -812,7 +814,7 @@ export default function Invoices() {
                                     <div className="grid grid-cols-3 gap-2">
                                         <div>
                                             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Discount</label>
-                                            <input type="number" min="0" value={formDiscount} onChange={(e) => setFormDiscount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                                            <input placeholder="Enter discount" type="number" min="0" value={formDiscount} onChange={(e) => setFormDiscount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                                         </div>
                                         <div>
                                             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Type</label>
@@ -823,12 +825,13 @@ export default function Invoices() {
                                         </div>
                                         <div>
                                             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GST (%)</label>
-                                            <input type="number" min="0" max="28" value={formGstRate} onChange={(e) => setFormGstRate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                                            <input placeholder="Enter GST" type="number" min="0" max="28" value={formGstRate} onChange={(e) => setFormGstRate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                                         </div>
                                     </div>
                                     <div>
                                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
-                                        <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as InvoiceStatus)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as InvoiceStatus | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                            <option value="">Select status</option>
                                             {INVOICE_STATUSES.map((s) => (
                                                 <option key={s} value={s}>{s}</option>
                                             ))}
@@ -836,7 +839,7 @@ export default function Invoices() {
                                     </div>
                                     <div>
                                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Notes</label>
-                                        <textarea rows={2} value={formNotes} onChange={(e) => setFormNotes(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                                        <textarea placeholder="Enter notes" rows={2} value={formNotes} onChange={(e) => setFormNotes(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                                     </div>
                                 </div>
 

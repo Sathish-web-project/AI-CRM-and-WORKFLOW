@@ -221,14 +221,14 @@ export default function BillingSettingsTab() {
 
           {showAddPm && (
             <form onSubmit={handleAddPm} className="p-3.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] space-y-3">
-              <input required placeholder="Label (e.g. Corporate Visa)" value={pmForm.label} onChange={(e) => setPmForm({ ...pmForm, label: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input required placeholder="Enter label" value={pmForm.label} onChange={(e) => setPmForm({ ...pmForm, label: e.target.value })} className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               <div className="grid grid-cols-3 gap-2">
                 <select value={pmForm.type} onChange={(e) => setPmForm({ ...pmForm, type: e.target.value })} className="px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
                   <option value="Card">Card</option>
                   <option value="UPI">UPI</option>
                 </select>
-                <input required maxLength={4} placeholder="Last 4 digits" value={pmForm.last4} onChange={(e) => setPmForm({ ...pmForm, last4: e.target.value })} className="px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                <input placeholder="MM/YY" value={pmForm.expiry} onChange={(e) => setPmForm({ ...pmForm, expiry: e.target.value })} className="px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required maxLength={4} placeholder="Enter last 4 digits" value={pmForm.last4} onChange={(e) => setPmForm({ ...pmForm, last4: e.target.value })} className="px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter expiry" value={pmForm.expiry} onChange={(e) => setPmForm({ ...pmForm, expiry: e.target.value })} className="px-2.5 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <button type="submit" className="w-full py-2 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer">
                 Save Tokenized Method
@@ -269,24 +269,24 @@ export default function BillingSettingsTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">Billing Name</label>
-              <input value={billingForm.billingName} onChange={(e) => setBillingForm({ ...billingForm, billingName: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input placeholder="Enter billing name" value={billingForm.billingName} onChange={(e) => setBillingForm({ ...billingForm, billingName: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">Billing Email</label>
-              <input type="email" value={billingForm.billingEmail} onChange={(e) => setBillingForm({ ...billingForm, billingEmail: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input placeholder="Enter billing email" type="email" value={billingForm.billingEmail} onChange={(e) => setBillingForm({ ...billingForm, billingEmail: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">GST / Tax ID</label>
-              <input value={billingForm.gstNumber} onChange={(e) => setBillingForm({ ...billingForm, gstNumber: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input placeholder="Enter GST / tax ID" value={billingForm.gstNumber} onChange={(e) => setBillingForm({ ...billingForm, gstNumber: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <div>
               <label className="block text-xs text-[var(--text-secondary)] mb-1">Country</label>
-              <input value={billingForm.country} onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input placeholder="Enter country" value={billingForm.country} onChange={(e) => setBillingForm({ ...billingForm, country: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Billing Address</label>
-            <input value={billingForm.billingAddress} onChange={(e) => setBillingForm({ ...billingForm, billingAddress: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+            <input placeholder="Enter billing address" value={billingForm.billingAddress} onChange={(e) => setBillingForm({ ...billingForm, billingAddress: e.target.value })} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
           </div>
           <div className="flex justify-end pt-1">
             <button type="submit" className="px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer">

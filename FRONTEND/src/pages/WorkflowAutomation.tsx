@@ -373,7 +373,7 @@ export default function WorkflowAutomation() {
               <input
                 value={newWorkflowName}
                 onChange={e => setNewWorkflowName(e.target.value)}
-                placeholder="e.g. Onboarding Sequence"
+                placeholder="Enter workflow name"
                 style={{
                   width: '100%', padding: '8px 12px', borderRadius: 8,
                   border: '1px solid var(--border-color)', background: 'var(--bg-main)',
@@ -386,7 +386,7 @@ export default function WorkflowAutomation() {
               <textarea
                 value={newWorkflowDesc}
                 onChange={e => setNewWorkflowDesc(e.target.value)}
-                placeholder="What does this workflow do?"
+                placeholder="Enter description"
                 rows={3}
                 style={{
                   width: '100%', padding: '8px 12px', borderRadius: 8,

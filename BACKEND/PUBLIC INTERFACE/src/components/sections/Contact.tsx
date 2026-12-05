@@ -116,7 +116,7 @@ export const Contact = () => {
               <input type="tel" name="phone" placeholder="Enter your phone number" value={formData.phone} onChange={handleChange} className="form-input" required />
               
               <select name="type" value={formData.type} onChange={handleChange} className="form-input" required>
-                <option value="" disabled>Select a service...</option>
+                <option value="" disabled>Select project type</option>
                 <option value="static">Static Websites</option>
                 <option value="dynamic">Dynamic Websites</option>
                 <option value="ecommerce">E-Commerce Websites</option>
@@ -136,7 +136,7 @@ export const Contact = () => {
 
               <div className="grid-2" style={{ gap: '1.5rem' }}>
                 <select name="budget" value={formData.budget} onChange={handleChange} className="form-input" required>
-                  <option value="" disabled>Select your budget...</option>
+                  <option value="" disabled>Select your budget</option>
                   <option value="Under ₹10,000">Under ₹10,000</option>
                   <option value="₹10,000 – ₹25,000">₹10,000 – ₹25,000</option>
                   <option value="₹25,000 – ₹50,000">₹25,000 – ₹50,000</option>
@@ -180,7 +180,7 @@ export const Contact = () => {
                 </div>
               </div>
 
-              <textarea name="message" placeholder="Tell me about your project, timeline, and budget..." value={formData.message} onChange={handleChange} className="form-input" rows={5} required></textarea>
+              <textarea name="message" placeholder="Enter your project details, timeline, and budget" value={formData.message} onChange={handleChange} className="form-input" rows={5} required></textarea>
               
               <button 
                 type="submit" 

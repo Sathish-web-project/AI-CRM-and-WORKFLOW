@@ -89,9 +89,9 @@ export default function UsersRolesSettingsTab() {
     setUName('');
     setUEmail('');
     setUPassword('');
-    setURole('Employee');
+    setURole('');
     setUDept('Development');
-    setUStatus('Active');
+    setUStatus('');
     setUserModalOpen(true);
   };
 
@@ -464,33 +464,35 @@ export default function UsersRolesSettingsTab() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Full Name *</label>
-                    <input required value={uName} onChange={(e) => setUName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                    <input placeholder="Enter full name" required value={uName} onChange={(e) => setUName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Email *</label>
-                    <input required disabled={Boolean(editingUser)} type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] disabled:opacity-60" />
+                    <input placeholder="Enter email address" required disabled={Boolean(editingUser)} type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] disabled:opacity-60" />
                   </div>
                 </div>
                 {!editingUser && (
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Initial Password</label>
-                    <input type="password" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="Default: Nexora@123" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                    <input type="password" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="Enter initial password" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Assign Role</label>
                     <select value={uRole} onChange={(e) => setURole(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                      <option value="">Select role</option>
                       {roles.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
-                    <input value={uDept} onChange={(e) => setUDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                    <input placeholder="Enter department" value={uDept} onChange={(e) => setUDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
                     <select value={uStatus} onChange={(e) => setUStatus(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                      <option value="">Select status</option>
                       <option value="Active">Active</option>
                       <option value="Inactive">Inactive</option>
                     </select>
@@ -518,11 +520,11 @@ export default function UsersRolesSettingsTab() {
               <form onSubmit={handleSaveRole} className="p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Role Name *</label>
-                  <input required value={rName} onChange={(e) => setRName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                  <input placeholder="Enter role name" required value={rName} onChange={(e) => setRName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description</label>
-                  <textarea rows={2} value={rDesc} onChange={(e) => setRDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                  <textarea placeholder="Enter description" rows={2} value={rDesc} onChange={(e) => setRDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                 </div>
                 <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 max-h-64 overflow-y-auto space-y-1.5 text-xs">
                   {MODULES.map((m) => (

@@ -322,8 +322,8 @@ export function FeaturedProjectsView({
 
               {editingMetaId === p.id && (
                 <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input value={featCover} onChange={(e) => setFeatCover(e.target.value)} placeholder="Featured Cover Image URL" className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]" />
-                  <input value={featDesc} onChange={(e) => setFeatDesc(e.target.value)} placeholder="Featured Homepage Description..." className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]" />
+                  <input value={featCover} onChange={(e) => setFeatCover(e.target.value)} placeholder="Enter featured cover image URL" className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]" />
+                  <input value={featDesc} onChange={(e) => setFeatDesc(e.target.value)} placeholder="Enter featured homepage description" className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]" />
                   <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => setEditingMetaId(null)} className="crm-btn-secondary px-3 py-1.5 text-xs">Cancel</button>
                     <button
@@ -570,13 +570,13 @@ export function PortfolioCategoriesView({
                 className="space-y-3 text-xs"
               >
                 <div className="grid grid-cols-2 gap-3">
-                  <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Category Name *" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-                  <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Category Code" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] font-mono" />
+                  <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter category name" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                  <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter category code" className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] font-mono" />
                 </div>
-                <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Category description..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Enter category description" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                 <div className="grid grid-cols-2 gap-3">
                   <select value={parentCategory} onChange={(e) => setParentCategory(e.target.value)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
-                    <option value="">No Parent Category</option>
+                    <option value="">Select selection</option>
                     {categories.filter((x) => x.id !== editing?.id).map((x) => <option key={x.id} value={x.name}>{x.name}</option>)}
                   </select>
                   <select value={status} onChange={(e) => setStatus(e.target.value as any)} className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
@@ -584,8 +584,8 @@ export function PortfolioCategoriesView({
                     <option value="Inactive">Inactive</option>
                   </select>
                 </div>
-                <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="SEO Title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-                <input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="SEO Meta Description" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="Enter SEO title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                <input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="Enter SEO meta description" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                 <div className="flex justify-end gap-2 pt-2">
                   <button type="button" onClick={() => setModalOpen(false)} className="crm-btn-secondary px-4 py-2">Cancel</button>
                   <button type="submit" className="crm-btn-primary px-4 py-2">Save Category</button>

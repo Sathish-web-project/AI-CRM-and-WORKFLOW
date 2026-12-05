@@ -297,7 +297,7 @@ export default function ApiKeysSettingsTab() {
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-1">Webhook Endpoint URL</label>
-            <input type="url" placeholder="https://api.yourapp.com/webhooks/nexora" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+            <input type="url" placeholder="Enter webhook endpoint URL" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
           </div>
           <div>
             <label className="block text-xs text-[var(--text-secondary)] mb-2">Subscribed Events</label>
@@ -375,16 +375,16 @@ export default function ApiKeysSettingsTab() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Key Name *</label>
-                    <input required placeholder="e.g. Website Intake Sync" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                    <input required placeholder="Enter key name" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Expiration Date (Optional)</label>
-                    <DatePickerField value={keyExpiry} onChange={(val) => setKeyExpiry(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                    <DatePickerField placeholder="Enter expiration date" value={keyExpiry} onChange={(val) => setKeyExpiry(val)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description</label>
-                  <input placeholder="Where this API key will be used..." value={keyDesc} onChange={(e) => setKeyDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                  <input placeholder="Enter description" value={keyDesc} onChange={(e) => setKeyDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-2">API Permissions</label>

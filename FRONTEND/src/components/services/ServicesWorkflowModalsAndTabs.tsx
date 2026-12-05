@@ -636,7 +636,7 @@ export function CategoryFormModal({
     if (open) {
       setName(editing?.name || '');
       setDescription(editing?.description || '');
-      setStatus(editing?.status || 'Active');
+      setStatus((editing?.status || '') as any);
     }
   }, [open, editing]);
 
@@ -654,22 +654,23 @@ export function CategoryFormModal({
             onSubmit={async (e) => {
               e.preventDefault();
               if (!name.trim()) return;
-              await onSave({ name: name.trim(), description: description.trim(), status }, editing?.id);
+              await onSave({ name: name.trim(), description: description.trim(), status: (status || 'Active') as 'Active' | 'Inactive' }, editing?.id);
               onClose();
             }}
             className="space-y-3"
           >
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Category Name *</label>
-              <input required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <input placeholder="Enter category name" required value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description</label>
-              <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <textarea placeholder="Enter description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
               <select value={status} onChange={(e) => setStatus(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
+                <option value="">Select status</option>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
               </select>
@@ -712,8 +713,8 @@ export function PackageFormModal({
   useEffect(() => {
     if (open) {
       setName(editing?.name || '');
-      setServiceId(editing?.serviceId || services[0]?.id || '');
-      setTier(editing?.tier || 'Standard');
+      setServiceId(editing?.serviceId || '');
+      setTier((editing?.tier || '') as any);
       setPrice(String(editing?.price ?? 45000));
       setBillingCycle(editing?.billingCycle || 'One-Time');
       setDeliveryDays(String(editing?.deliveryDays ?? 21));
@@ -743,7 +744,7 @@ export function PackageFormModal({
                   name: name.trim(),
                   serviceId,
                   serviceName: matchedService?.name || 'General Service',
-                  tier,
+                  tier: (tier || 'Standard') as ServicePackageItem['tier'],
                   price: Number(price) || 0,
                   billingCycle,
                   deliveryDays: Number(deliveryDays) || 14,
@@ -761,11 +762,12 @@ export function PackageFormModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Package Name *</label>
-                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Growth Suite" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter package name" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Tier</label>
                 <select value={tier} onChange={(e) => setTier(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
+                  <option value="">Select tier</option>
                   <option value="Basic">Basic</option>
                   <option value="Standard">Standard</option>
                   <option value="Enterprise">Enterprise</option>
@@ -776,27 +778,27 @@ export function PackageFormModal({
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Linked Service</label>
               <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
-                {services.length === 0 && <option value="">General Catalog</option>}
+                <option value="">Select linked service</option>
                 {services.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.serviceCode})</option>)}
               </select>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Price (INR)</label>
-                <input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter price" type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Billing</label>
-                <input value={billingCycle} onChange={(e) => setBillingCycle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter billing cycle" value={billingCycle} onChange={(e) => setBillingCycle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Delivery (Days)</label>
-                <input type="number" min="1" value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter delivery" type="number" min="1" value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Included Features (one per line)</label>
-              <textarea rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <textarea placeholder="Enter included features" rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
             <label className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
               <input type="checkbox" checked={highlighted} onChange={(e) => setHighlighted(e.target.checked)} />
@@ -855,8 +857,8 @@ export function ProposalFormModal({
     setTitle(src?.title || (src?.serviceName ? `${src.serviceName} Proposal` : ''));
     setClientName(src?.clientName || '');
     setClientEmail(src?.clientEmail || '');
-    setServiceId(src?.serviceId || defaultSrv?.id || '');
-    setServiceName(src?.serviceName || defaultSrv?.name || 'Custom Service');
+    setServiceId(src?.serviceId || '');
+    setServiceName(src?.serviceName || '');
     setAmount(String(src?.amount ?? defaultSrv?.startingPrice ?? 50000));
     setTaxRate(String(src?.taxRate ?? 18));
     setValidUntil(src?.validUntil || new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10));
@@ -878,7 +880,7 @@ export function ProposalFormModal({
     clientName: clientName.trim(),
     clientEmail: clientEmail.trim(),
     serviceId,
-    serviceName,
+    serviceName: serviceName || 'Custom Service',
     amount: baseAmt,
     taxRate: gstPct,
     totalAmount: totalAmt,
@@ -968,7 +970,7 @@ export function ProposalFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Proposal Title *</label>
-                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. E-Commerce Platform Quotation" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter proposal title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service Offering</label>
@@ -985,6 +987,7 @@ export function ProposalFormModal({
                   }}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                 >
+                  <option value="">Select service offering</option>
                   {services.map((s) => <option key={s.id} value={s.id}>{s.name} ({formatINR(s.startingPrice)})</option>)}
                 </select>
               </div>
@@ -993,41 +996,41 @@ export function ProposalFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client / Company Name *</label>
-                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter client / company name" required value={clientName} onChange={(e) => setClientName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Email</label>
-                <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter client email" type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Base Amount (INR)</label>
-                <input type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter base amount" type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GST %</label>
-                <input type="number" min="0" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter GST %" type="number" min="0" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Timeline</label>
-                <input value={timeline} onChange={(e) => setTimeline(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input placeholder="Enter timeline" value={timeline} onChange={(e) => setTimeline(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Valid Until</label>
-                <DatePickerField value={validUntil} onChange={setValidUntil} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <DatePickerField placeholder="Enter valid until" value={validUntil} onChange={setValidUntil} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Scope &amp; Deliverables (one per line)</label>
-              <textarea rows={3} value={scopeText} onChange={(e) => setScopeText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <textarea placeholder="Enter scope & deliverables" rows={3} value={scopeText} onChange={(e) => setScopeText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Executive Summary / Notes</label>
-              <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+              <textarea placeholder="Enter executive summary / notes" rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
             </div>
 
             <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] flex justify-between items-center text-xs">
@@ -1136,7 +1139,7 @@ export function AIServiceAssistantModal({
             rows={3}
             value={reqText}
             onChange={(e) => setReqText(e.target.value)}
-            placeholder="Paste client requirement brief (e.g. 'Client wants a React/Node B2B SaaS portal with Razorpay billing and AI chat support in 6 weeks')..."
+            placeholder="Enter client requirement brief"
             className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
           />
 

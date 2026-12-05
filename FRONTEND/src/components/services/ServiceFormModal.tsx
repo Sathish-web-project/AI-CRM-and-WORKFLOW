@@ -178,14 +178,14 @@ export default function ServiceFormModal({
     } else {
       setServiceCode(`SRV-${Math.floor(1000 + Math.random() * 9000)}`);
       setName('');
-      setCategory(fallbackCat);
+      setCategory('');
       setShortDescription('');
       setDetailedDescription('');
-      setIconName('Briefcase');
+      setIconName('');
       setTagsText('');
       setFeatured(false);
 
-      setServiceType(SERVICE_TYPES[0]);
+      setServiceType('');
       setTechnologies(['React', 'Node.js']);
       setToolsPlatforms(['Figma']);
       setFeaturesText('Responsive UI/UX\nAPI Integration\nCloud Deployment');
@@ -196,10 +196,10 @@ export default function ServiceFormModal({
       setPrerequisites('Project requirements & brand assets');
       setSupportAvailability('Business Hours + Priority SLA');
 
-      setPricingModel('Fixed Price');
+      setPricingModel('');
       setStartingPrice('35000');
       setMaxPrice('');
-      setCurrency('INR (₹)');
+      setCurrency('');
       setTaxConfig('18% GST Applicable');
       setDiscountAvailable(false);
       setDiscountLabel('10% Bundled Discount');
@@ -209,7 +209,7 @@ export default function ServiceFormModal({
       setEstimatedDuration('4 Weeks');
       setMinDeliveryDays('14');
       setMaxDeliveryDays('30');
-      setDeliveryMethod('Remote / Cloud');
+      setDeliveryMethod('');
       setRevisionsCount('3 Milestone Revisions');
       setMaintenanceAvailable(true);
       setSupportPeriod('30 Days Post-Launch');
@@ -299,13 +299,13 @@ export default function ServiceFormModal({
       const payload: Partial<ServiceItem> = {
         serviceCode,
         name: name.trim(),
-        category,
+        category: category || categories[0]?.name || 'Website Development',
         shortDescription: shortDescription.trim(),
         detailedDescription: detailedDescription.trim(),
-        iconName,
+        iconName: iconName || 'Briefcase',
         tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
         featured,
-        serviceType,
+        serviceType: serviceType || SERVICE_TYPES[0],
         technologies,
         toolsPlatforms,
         features: splitLines(featuresText),
@@ -315,10 +315,10 @@ export default function ServiceFormModal({
         industry: industry.trim(),
         prerequisites: prerequisites.trim(),
         supportAvailability: supportAvailability.trim(),
-        pricingModel,
+        pricingModel: pricingModel || 'Fixed Price',
         startingPrice: startNum,
         maxPrice: maxNum,
-        currency,
+        currency: currency || 'INR (₹)',
         taxConfig: taxConfig.trim(),
         discountAvailable,
         discountLabel: discountLabel.trim(),
@@ -327,7 +327,7 @@ export default function ServiceFormModal({
         estimatedDuration: estimatedDuration.trim() || '4 Weeks',
         minDeliveryDays: minD,
         maxDeliveryDays: maxD,
-        deliveryMethod,
+        deliveryMethod: deliveryMethod || 'Remote / Cloud',
         revisionsCount: revisionsCount.trim(),
         maintenanceAvailable,
         supportPeriod: supportPeriod.trim(),
@@ -485,7 +485,7 @@ export default function ServiceFormModal({
                             setName(val);
                             if (!editing) setUrlSlug(slugifyServiceName(val));
                           }}
-                          placeholder="e.g. Custom Enterprise BMS & ERP Portal"
+                          placeholder="Enter service name"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                         />
                       </div>
@@ -499,6 +499,7 @@ export default function ServiceFormModal({
                           onChange={(e) => setCategory(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                         >
+                          <option value="">Select service category</option>
                           {categories.map((c) => (
                             <option key={c.id} value={c.name}>{c.name}</option>
                           ))}
@@ -511,6 +512,7 @@ export default function ServiceFormModal({
                           onChange={(e) => setIconName(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                         >
+                          <option value="">Select service icon</option>
                           {SERVICE_ICON_OPTIONS.map((ic) => (
                             <option key={ic} value={ic}>{ic}</option>
                           ))}
@@ -544,14 +546,14 @@ export default function ServiceFormModal({
                     <input
                       value={shortDescription}
                       onChange={(e) => setShortDescription(e.target.value)}
-                      placeholder="Concise one-line value proposition..."
+                      placeholder="Enter concise one-line value proposition"
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
                     <textarea
                       rows={4}
                       value={detailedDescription}
                       onChange={(e) => setDetailedDescription(e.target.value)}
-                      placeholder="Comprehensive service scope, business impact, and implementation approach..."
+                      placeholder="Enter comprehensive service scope, business impact, and implementation approach"
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
 
@@ -561,7 +563,7 @@ export default function ServiceFormModal({
                         <input
                           value={tagsText}
                           onChange={(e) => setTagsText(e.target.value)}
-                          placeholder="e.g. SaaS, Enterprise, AI Ready, High Conversion"
+                          placeholder="Enter service tags"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                       </div>
@@ -587,12 +589,13 @@ export default function ServiceFormModal({
                           onChange={(e) => setServiceType(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         >
+                          <option value="">Select service type</option>
                           {SERVICE_TYPES.map((st) => <option key={st} value={st}>{st}</option>)}
                         </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Target Audience</label>
-                        <input
+                        <input placeholder="Enter target audience"
                           value={targetAudience}
                           onChange={(e) => setTargetAudience(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -600,7 +603,7 @@ export default function ServiceFormModal({
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Primary Industry</label>
-                        <input
+                        <input placeholder="Enter primary industry"
                           value={industry}
                           onChange={(e) => setIndustry(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -633,7 +636,7 @@ export default function ServiceFormModal({
                         <input
                           value={customTech}
                           onChange={(e) => setCustomTech(e.target.value)}
-                          placeholder="Add custom tech..."
+                          placeholder="Enter custom tech"
                           className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                         <button type="button" onClick={handleAddTech} className="crm-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1">
@@ -667,7 +670,7 @@ export default function ServiceFormModal({
                         <input
                           value={customTool}
                           onChange={(e) => setCustomTool(e.target.value)}
-                          placeholder="Add custom tool/platform..."
+                          placeholder="Enter custom tool/platform"
                           className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                         <button type="button" onClick={handleAddTool} className="crm-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1">
@@ -679,26 +682,26 @@ export default function ServiceFormModal({
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Key Features (one per line)</label>
-                        <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <textarea placeholder="Enter key features" rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Core Functionalities (one per line)</label>
-                        <textarea rows={4} value={functionalitiesText} onChange={(e) => setFunctionalitiesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <textarea placeholder="Enter core functionalities" rows={4} value={functionalitiesText} onChange={(e) => setFunctionalitiesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Deliverables (one per line)</label>
-                        <textarea rows={4} value={deliverablesText} onChange={(e) => setDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <textarea placeholder="Enter deliverables" rows={4} value={deliverablesText} onChange={(e) => setDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Prerequisites</label>
-                        <input value={prerequisites} onChange={(e) => setPrerequisites(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <input placeholder="Enter client prerequisites" value={prerequisites} onChange={(e) => setPrerequisites(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Support Availability</label>
-                        <input value={supportAvailability} onChange={(e) => setSupportAvailability(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                        <input placeholder="Enter support availability" value={supportAvailability} onChange={(e) => setSupportAvailability(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                       </div>
                     </div>
                   </div>
@@ -715,12 +718,13 @@ export default function ServiceFormModal({
                           onChange={(e) => setPricingModel(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         >
+                          <option value="">Select pricing model</option>
                           {PRICING_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Starting Price</label>
-                        <input
+                        <input placeholder="Enter starting price"
                           type="number"
                           min="0"
                           value={startingPrice}
@@ -733,7 +737,7 @@ export default function ServiceFormModal({
                         <input
                           type="number"
                           min="0"
-                          placeholder="e.g. 150000"
+                          placeholder="Enter maximum price"
                           value={maxPrice}
                           onChange={(e) => setMaxPrice(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -749,12 +753,13 @@ export default function ServiceFormModal({
                           onChange={(e) => setCurrency(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         >
+                          <option value="">Select currency</option>
                           {CURRENCY_OPTIONS.map((cur) => <option key={cur} value={cur}>{cur}</option>)}
                         </select>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Tax Configuration</label>
-                        <input
+                        <input placeholder="Enter tax configuration"
                           value={taxConfig}
                           onChange={(e) => setTaxConfig(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -765,7 +770,7 @@ export default function ServiceFormModal({
                         <input
                           value={pricingValidity}
                           onChange={(e) => setPricingValidity(e.target.value)}
-                          placeholder="e.g. 30 Days"
+                          placeholder="Enter pricing validity"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                       </div>
@@ -781,7 +786,7 @@ export default function ServiceFormModal({
                       </label>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Discount Terms (if enabled)</label>
-                        <input
+                        <input placeholder="Enter discount terms"
                           disabled={!discountAvailable}
                           value={discountLabel}
                           onChange={(e) => setDiscountLabel(e.target.value)}
@@ -792,7 +797,7 @@ export default function ServiceFormModal({
 
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Additional Charges / Notes</label>
-                      <input
+                      <input placeholder="Enter additional charges / notes"
                         value={additionalCharges}
                         onChange={(e) => setAdditionalCharges(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -810,13 +815,13 @@ export default function ServiceFormModal({
                         <input
                           value={estimatedDuration}
                           onChange={(e) => setEstimatedDuration(e.target.value)}
-                          placeholder="e.g. 4 Weeks"
+                          placeholder="Enter estimated duration"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Min Delivery Days</label>
-                        <input
+                        <input placeholder="Enter min delivery days"
                           type="number"
                           min="1"
                           value={minDeliveryDays}
@@ -826,7 +831,7 @@ export default function ServiceFormModal({
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Max Delivery Days</label>
-                        <input
+                        <input placeholder="Enter max delivery days"
                           type="number"
                           min="1"
                           value={maxDeliveryDays}
@@ -841,6 +846,7 @@ export default function ServiceFormModal({
                           onChange={(e) => setDeliveryMethod(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         >
+                          <option value="">Select delivery method</option>
                           {DELIVERY_METHODS.map((dm) => <option key={dm} value={dm}>{dm}</option>)}
                         </select>
                       </div>
@@ -849,7 +855,7 @@ export default function ServiceFormModal({
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Number of Revisions</label>
-                        <input
+                        <input placeholder="Enter number of revisions"
                           value={revisionsCount}
                           onChange={(e) => setRevisionsCount(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -857,7 +863,7 @@ export default function ServiceFormModal({
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Support Period</label>
-                        <input
+                        <input placeholder="Enter support period"
                           value={supportPeriod}
                           onChange={(e) => setSupportPeriod(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -871,7 +877,7 @@ export default function ServiceFormModal({
 
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Warranty / Service Terms</label>
-                      <textarea
+                      <textarea placeholder="Enter warranty / service terms"
                         rows={3}
                         value={warrantyTerms}
                         onChange={(e) => setWarrantyTerms(e.target.value)}
@@ -939,7 +945,7 @@ export default function ServiceFormModal({
                         <input
                           value={seoTitle}
                           onChange={(e) => setSeoTitle(e.target.value)}
-                          placeholder={`${name || 'Service'} | SR WEBWORKS`}
+                          placeholder="Enter SEO title"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                         />
                       </div>
@@ -948,7 +954,7 @@ export default function ServiceFormModal({
                         <input
                           value={urlSlug}
                           onChange={(e) => setUrlSlug(e.target.value)}
-                          placeholder={slugifyServiceName(name || 'enterprise-service')}
+                          placeholder="Enter URL slug"
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-mono text-[var(--text-primary)]"
                         />
                       </div>
@@ -968,7 +974,7 @@ export default function ServiceFormModal({
                       <input
                         value={seoKeywords}
                         onChange={(e) => setSeoKeywords(e.target.value)}
-                        placeholder="web development, saas engineering, custom bms, enterprise crm"
+                        placeholder="Enter SEO keywords"
                         className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                       />
                     </div>

@@ -1084,9 +1084,9 @@ export default function Services({ onNavigate }: { onNavigate?: (page: Page) => 
                 <button type="button" onClick={() => setEnquiryModalOpen(false)} className="text-[var(--text-secondary)] bg-transparent border-none cursor-pointer"><X className="w-5 h-5" /></button>
               </div>
               <form onSubmit={handleSubmitEnquiry} className="space-y-3">
-                <input required value={enqClientName} onChange={(e) => setEnqClientName(e.target.value)} placeholder="Client / Company Name *" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                <input required type="email" value={enqEmail} onChange={(e) => setEnqEmail(e.target.value)} placeholder="Client Email *" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                <textarea rows={3} value={enqNotes} onChange={(e) => setEnqNotes(e.target.value)} placeholder="Project requirements & timeline..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required value={enqClientName} onChange={(e) => setEnqClientName(e.target.value)} placeholder="Enter client / company name" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <input required type="email" value={enqEmail} onChange={(e) => setEnqEmail(e.target.value)} placeholder="Enter client email" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                <textarea rows={3} value={enqNotes} onChange={(e) => setEnqNotes(e.target.value)} placeholder="Enter project requirements & timeline" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 <button type="submit" className="crm-btn-primary w-full py-2.5 text-xs">Create Linked Lead Inquiry</button>
               </form>
             </div>

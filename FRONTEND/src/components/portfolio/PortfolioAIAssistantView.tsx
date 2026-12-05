@@ -107,7 +107,7 @@ export default function PortfolioAIAssistantView({
               onChange={(e) => setSelectedProjectId(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
             >
-              <option value="">-- Or enter verified brief below --</option>
+              <option value="">Select existing portfolio record</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>{p.portfolioCode} — {p.title} ({p.status})</option>
               ))}
@@ -116,10 +116,10 @@ export default function PortfolioAIAssistantView({
 
           {!selectedProject && (
             <div className="space-y-2 pt-1">
-              <input value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder="Project Title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-              <input value={manualTechs} onChange={(e) => setManualTechs(e.target.value)} placeholder="Confirmed Technologies (comma separated)" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-              <textarea rows={2} value={manualChallenge} onChange={(e) => setManualChallenge(e.target.value)} placeholder="Verified Client Problem / Challenge..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
-              <textarea rows={2} value={manualSolution} onChange={(e) => setManualSolution(e.target.value)} placeholder="Solution Implemented..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+              <input value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} placeholder="Enter project title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+              <input value={manualTechs} onChange={(e) => setManualTechs(e.target.value)} placeholder="Enter confirmed technologies" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+              <textarea rows={2} value={manualChallenge} onChange={(e) => setManualChallenge(e.target.value)} placeholder="Enter verified client problem / challenge" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+              <textarea rows={2} value={manualSolution} onChange={(e) => setManualSolution(e.target.value)} placeholder="Enter solution implemented" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
             </div>
           )}
 
@@ -231,7 +231,7 @@ export default function PortfolioAIAssistantView({
             rows={8}
             value={generatedOutput}
             onChange={(e) => setGeneratedOutput(e.target.value)}
-            placeholder="AI generated draft content appears here for your review & editing..."
+            placeholder="Enter AI generated draft content appears here for your review & editing"
             className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] leading-relaxed"
           />
 

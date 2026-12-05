@@ -276,11 +276,11 @@ export default function PortfolioProjectFormModal({
       setTitle(restored?.title || '');
       setSlug(restored?.slug || '');
       setSlugManual(false);
-      setCategory(restored?.category || categories[0]?.name || 'Website Development');
-      setProjectType(restored?.projectType || 'Client Project');
+      setCategory(restored?.category || '');
+      setProjectType(restored?.projectType || '');
       setShortDescription(restored?.shortDescription || '');
       setDetailedDescription(restored?.detailedDescription || '');
-      setStatus('Draft');
+      setStatus(('' as any));
       setFeatured(Boolean(restored?.featured));
 
       setClientId(restored?.clientId || '');
@@ -294,7 +294,7 @@ export default function PortfolioProjectFormModal({
       setShowClientName(restored?.showClientName ?? true);
       setShowClientLogo(Boolean(restored?.showClientLogo));
       setShowProjectDetails(restored?.showProjectDetails ?? true);
-      setClientApprovalStatus(restored?.clientApprovalStatus || 'Approved');
+      setClientApprovalStatus((restored?.clientApprovalStatus || '') as any);
 
       setObjectives(restored?.objectives || '');
       setBusinessRequirements(restored?.businessRequirements || '');
@@ -310,9 +310,9 @@ export default function PortfolioProjectFormModal({
       setStartDate(restored?.startDate || '');
       setCompletionDate(restored?.completionDate || new Date().toISOString().slice(0, 10));
       setDuration(restored?.duration || '');
-      setDeliveryType(restored?.deliveryType || 'End-to-End Delivery');
+      setDeliveryType(restored?.deliveryType || '');
       setMilestonesText(restored?.milestonesText || '');
-      setCompletionStatus('Completed');
+      setCompletionStatus('');
 
       setTechStack(restored?.techStack || { Frontend: ['React', 'TypeScript'], Backend: ['Node.js'] });
       setThumbnail('');
@@ -407,13 +407,13 @@ export default function PortfolioProjectFormModal({
   };
 
   const buildPayload = (overrideStatus?: PortfolioStatus): Partial<PortfolioItem> => {
-    const finalStatus = overrideStatus || status;
+    const finalStatus = overrideStatus || (status || 'Draft');
     return {
       portfolioCode,
       slug: slug.trim() || slugifyPortfolio(title || portfolioCode),
       title: title.trim(),
-      projectType,
-      category,
+      projectType: projectType || 'Client Project',
+      category: category || categories[0]?.name || 'Website Development',
       shortDescription: shortDescription.trim(),
       detailedDescription: detailedDescription.trim(),
       description: shortDescription.trim() || detailedDescription.trim(),
@@ -430,7 +430,7 @@ export default function PortfolioProjectFormModal({
       showClientName,
       showClientLogo,
       showProjectDetails,
-      clientApprovalStatus,
+      clientApprovalStatus: clientApprovalStatus || 'Approved',
       objectives: objectives.trim(),
       businessRequirements: businessRequirements.trim(),
       scope: scope.trim(),
@@ -446,9 +446,9 @@ export default function PortfolioProjectFormModal({
       startDate,
       completionDate,
       duration: duration.trim(),
-      deliveryType,
+      deliveryType: deliveryType || 'End-to-End Delivery',
       milestones: splitLines(milestonesText),
-      completionStatus,
+      completionStatus: completionStatus || 'Completed',
       techStack,
       technologies: flatTechnologies,
       thumbnail,
@@ -695,7 +695,7 @@ export default function PortfolioProjectFormModal({
                         setTitle(e.target.value);
                         if (!slugManual) setSlug(slugifyPortfolio(e.target.value));
                       }}
-                      placeholder="e.g. Enterprise Logistics & Fleet Portal"
+                      placeholder="Enter project title"
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
                   </div>
@@ -721,10 +721,11 @@ export default function PortfolioProjectFormModal({
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
+                      <option value="">Select project category</option>
                       {categories.map((c) => (
                         <option key={c.id} value={c.name}>{c.name}</option>
                       ))}
-                      {!categories.some((c) => c.name === category) && <option value={category}>{category}</option>}
+                      {category && !categories.some((c) => c.name === category) && <option value={category}>{category}</option>}
                     </select>
                   </div>
                   <div>
@@ -734,6 +735,7 @@ export default function PortfolioProjectFormModal({
                       onChange={(e) => setProjectType(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
+                      <option value="">Select project type</option>
                       <option value="Client Project">Client Project</option>
                       <option value="Internal Product">Internal Product</option>
                       <option value="SaaS Platform">SaaS Platform</option>
@@ -747,6 +749,7 @@ export default function PortfolioProjectFormModal({
                       onChange={(e) => setStatus(e.target.value as PortfolioStatus)}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
+                      <option value="">Select workflow status</option>
                       <option value="Draft">Draft</option>
                       <option value="In Review">In Review</option>
                       <option value="Approved">Approved</option>
@@ -763,7 +766,7 @@ export default function PortfolioProjectFormModal({
                     rows={2}
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
-                    placeholder="Concise 1-2 sentence showcase summary shown on cards..."
+                    placeholder="Enter short description"
                     className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                   />
                 </div>
@@ -774,7 +777,7 @@ export default function PortfolioProjectFormModal({
                     rows={4}
                     value={detailedDescription}
                     onChange={(e) => setDetailedDescription(e.target.value)}
-                    placeholder="Comprehensive public-facing overview of architecture, user workflows, and scope..."
+                    placeholder="Enter detailed description"
                     className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                   />
                 </div>
@@ -785,7 +788,7 @@ export default function PortfolioProjectFormModal({
                     <input
                       value={thumbnail}
                       onChange={(e) => setThumbnail(e.target.value)}
-                      placeholder="/uploads/... or https://..."
+                      placeholder="Enter thumbnail URL"
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
                   </div>
@@ -820,7 +823,7 @@ export default function PortfolioProjectFormModal({
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
-                      <option value="">-- Enter manually or select client --</option>
+                      <option value="">Select existing BMS client</option>
                       {clients.map((c) => (
                         <option key={c.id} value={c.id}>{c.companyName || c.name} ({c.clientCode || 'Client'})</option>
                       ))}
@@ -828,33 +831,33 @@ export default function PortfolioProjectFormModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Industry</label>
-                    <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="e.g. Healthcare, FinTech, Logistics" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Enter industry" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Company Name</label>
-                    <input value={clientCompany || clientName} onChange={(e) => { setClientCompany(e.target.value); setClientName(e.target.value); }} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input placeholder="Enter client company name" value={clientCompany || clientName} onChange={(e) => { setClientCompany(e.target.value); setClientName(e.target.value); }} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Contact Person</label>
-                    <input value={clientContactPerson} onChange={(e) => setClientContactPerson(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input placeholder="Enter client contact person" value={clientContactPerson} onChange={(e) => setClientContactPerson(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Website</label>
-                    <input value={clientWebsite} onChange={(e) => setClientWebsite(e.target.value)} placeholder="https://..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={clientWebsite} onChange={(e) => setClientWebsite(e.target.value)} placeholder="Enter client website URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Logo URL (optional)</label>
-                  <input value={clientLogo} onChange={(e) => setClientLogo(e.target.value)} placeholder="https://... or /uploads/..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <input value={clientLogo} onChange={(e) => setClientLogo(e.target.value)} placeholder="Enter client logo URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Testimonial</label>
-                  <textarea rows={3} value={clientTestimonial} onChange={(e) => setClientTestimonial(e.target.value)} placeholder="Verified quote approved by client..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <textarea rows={3} value={clientTestimonial} onChange={(e) => setClientTestimonial(e.target.value)} placeholder="Enter client testimonial" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
 
                 {/* Privacy & Authorization Box */}
@@ -868,6 +871,7 @@ export default function PortfolioProjectFormModal({
                       onChange={(e) => setClientApprovalStatus(e.target.value as any)}
                       className="px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)]"
                     >
+                      <option value="">Select approval status</option>
                       <option value="Approved">Client Approval: Approved</option>
                       <option value="Pending">Client Approval: Pending</option>
                       <option value="Not Required">Client Approval: Not Required (NDA / Anonymized)</option>
@@ -897,50 +901,50 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Objectives</label>
-                    <textarea rows={2} value={objectives} onChange={(e) => setObjectives(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter project objectives" rows={2} value={objectives} onChange={(e) => setObjectives(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Business Requirements</label>
-                    <textarea rows={2} value={businessRequirements} onChange={(e) => setBusinessRequirements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter business requirements" rows={2} value={businessRequirements} onChange={(e) => setBusinessRequirements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Challenges / Problem Statement</label>
-                    <textarea rows={3} value={challenges} onChange={(e) => setChallenges(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter project challenges / problem statement" rows={3} value={challenges} onChange={(e) => setChallenges(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Solutions Provided</label>
-                    <textarea rows={3} value={solutionsProvided} onChange={(e) => setSolutionsProvided(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter solutions provided" rows={3} value={solutionsProvided} onChange={(e) => setSolutionsProvided(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Scope</label>
-                    <textarea rows={2} value={scope} onChange={(e) => setScope(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter project scope" rows={2} value={scope} onChange={(e) => setScope(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Development Approach</label>
-                    <textarea rows={2} value={developmentApproach} onChange={(e) => setDevelopmentApproach(e.target.value)} placeholder="Agile sprints, CI/CD, Automated QA..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea rows={2} value={developmentApproach} onChange={(e) => setDevelopmentApproach(e.target.value)} placeholder="Enter development approach" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Highlights (one per line)</label>
-                    <textarea rows={3} value={highlightsText} onChange={(e) => setHighlightsText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter project highlights" rows={3} value={highlightsText} onChange={(e) => setHighlightsText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Key Features (one per line)</label>
-                    <textarea rows={3} value={keyFeaturesText} onChange={(e) => setKeyFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter key features" rows={3} value={keyFeaturesText} onChange={(e) => setKeyFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Final Deliverables (one per line)</label>
-                    <textarea rows={3} value={deliverablesText} onChange={(e) => setDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter final deliverables" rows={3} value={deliverablesText} onChange={(e) => setDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Outcomes Summary</label>
-                  <textarea rows={2} value={outcomes} onChange={(e) => setOutcomes(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <textarea placeholder="Enter project outcomes summary" rows={2} value={outcomes} onChange={(e) => setOutcomes(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
               </div>
             )}
@@ -950,21 +954,22 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Start Date</label>
-                    <DatePickerField value={startDate} onChange={setStartDate} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <DatePickerField placeholder="Enter project start date" value={startDate} onChange={setStartDate} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Completion Date</label>
-                    <DatePickerField value={completionDate} onChange={setCompletionDate} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <DatePickerField placeholder="Enter completion date" value={completionDate} onChange={setCompletionDate} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Duration</label>
-                    <input value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 12 Weeks / 3 Months" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Enter project duration" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Project Delivery Type</label>
                     <select value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
+                      <option value="">Select delivery type</option>
                       <option value="End-to-End Delivery">End-to-End Delivery</option>
                       <option value="Milestone Sprint Delivery">Milestone Sprint Delivery</option>
                       <option value="Dedicated Engineering Pod">Dedicated Engineering Pod</option>
@@ -974,6 +979,7 @@ export default function PortfolioProjectFormModal({
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Completion Status</label>
                     <select value={completionStatus} onChange={(e) => setCompletionStatus(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]">
+                      <option value="">Select completion status</option>
                       <option value="Completed">Completed &amp; Handed Over</option>
                       <option value="Live in Production">Live in Production</option>
                       <option value="Phase 1 Launched">Phase 1 Launched</option>
@@ -982,7 +988,7 @@ export default function PortfolioProjectFormModal({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Major Milestones (one per line)</label>
-                  <textarea rows={4} value={milestonesText} onChange={(e) => setMilestonesText(e.target.value)} placeholder="Discovery & UI/UX Prototype&#10;Core API & Database Architecture&#10;UAT & Production Launch" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <textarea rows={4} value={milestonesText} onChange={(e) => setMilestonesText(e.target.value)} placeholder="Enter major milestones" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
               </div>
             )}
@@ -1003,7 +1009,7 @@ export default function PortfolioProjectFormModal({
                     value={customTechInput}
                     onChange={(e) => setCustomTechInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomTech(); } }}
-                    placeholder="Add custom technology name..."
+                    placeholder="Enter custom technology name"
                     className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                   />
                   <button type="button" onClick={addCustomTech} className="crm-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1">
@@ -1068,8 +1074,8 @@ export default function PortfolioProjectFormModal({
                       <option value="video">Demo Video (MP4/WebM)</option>
                       <option value="document">Project Documentation (PDF)</option>
                     </select>
-                    <input value={uploadCaption} onChange={(e) => setUploadCaption(e.target.value)} placeholder="Image Caption..." className="px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
-                    <input value={uploadAlt} onChange={(e) => setUploadAlt(e.target.value)} placeholder="Alt Text (for SEO & accessibility)..." className="px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={uploadCaption} onChange={(e) => setUploadCaption(e.target.value)} placeholder="Enter image caption" className="px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={uploadAlt} onChange={(e) => setUploadAlt(e.target.value)} placeholder="Enter alt text" className="px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <button type="button" onClick={() => fileInputRef.current?.click()} className="crm-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5">
@@ -1114,7 +1120,7 @@ export default function PortfolioProjectFormModal({
                             <input
                               value={m.caption || ''}
                               onChange={(e) => setMediaItems((prev) => prev.map((x, i) => (i === idx ? { ...x, caption: e.target.value } : x)))}
-                              placeholder="Caption..."
+                              placeholder="Enter caption"
                               className="w-full px-2 py-1 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-[11px]"
                             />
                             <div className="flex flex-wrap gap-1.5">
@@ -1168,11 +1174,11 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Demo Video URL (optional)</label>
-                    <input value={demoVideoUrl} onChange={(e) => setDemoVideoUrl(e.target.value)} placeholder="https://... or /uploads/demo.mp4" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={demoVideoUrl} onChange={(e) => setDemoVideoUrl(e.target.value)} placeholder="Enter demo video URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Documentation File / Link</label>
-                    <input value={documentationDocUrl} onChange={(e) => setDocumentationDocUrl(e.target.value)} placeholder="/uploads/..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={documentationDocUrl} onChange={(e) => setDocumentationDocUrl(e.target.value)} placeholder="Enter documentation file / link" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
               </div>
@@ -1183,19 +1189,19 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Live Project URL</label>
-                    <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://clientapp.com" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="Enter live project URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Interactive Demo URL</label>
-                    <input value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="https://demo.srwebworks.com" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} placeholder="Enter interactive demo URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GitHub Repository URL (Publicly Authorized Only)</label>
-                    <input value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://github.com/..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="Enter github repository URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Documentation URL</label>
-                    <input value={documentationUrl} onChange={(e) => setDocumentationUrl(e.target.value)} placeholder="https://docs..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={documentationUrl} onChange={(e) => setDocumentationUrl(e.target.value)} placeholder="Enter documentation URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
 
@@ -1211,7 +1217,7 @@ export default function PortfolioProjectFormModal({
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
-                      <option value="">-- Optional related service --</option>
+                      <option value="">Select related service offering</option>
                       {services.map((s) => (
                         <option key={s.id} value={s.id}>{s.name} ({s.category})</option>
                       ))}
@@ -1228,7 +1234,7 @@ export default function PortfolioProjectFormModal({
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     >
-                      <option value="">-- Optional internal execution project --</option>
+                      <option value="">Select related internal project</option>
                       {projects.map((p) => (
                         <option key={p.id} value={p.id}>{p.projectCode ? `${p.projectCode} — ` : ''}{p.name} ({p.status})</option>
                       ))}
@@ -1246,31 +1252,31 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Key Achievements (one per line)</label>
-                    <textarea rows={3} value={achievementsText} onChange={(e) => setAchievementsText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter key achievements" rows={3} value={achievementsText} onChange={(e) => setAchievementsText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Business Impact</label>
-                    <textarea rows={3} value={businessImpact} onChange={(e) => setBusinessImpact(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter business impact" rows={3} value={businessImpact} onChange={(e) => setBusinessImpact(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Performance Improvements</label>
-                    <textarea rows={2} value={performanceImprovements} onChange={(e) => setPerformanceImprovements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter performance improvements" rows={2} value={performanceImprovements} onChange={(e) => setPerformanceImprovements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Verified Measurable Results</label>
-                    <textarea rows={2} value={measurableResults} onChange={(e) => setMeasurableResults(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter verified measurable results" rows={2} value={measurableResults} onChange={(e) => setMeasurableResults(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Client Feedback Summary</label>
-                    <textarea rows={2} value={clientFeedback} onChange={(e) => setClientFeedback(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <textarea placeholder="Enter client feedback summary" rows={2} value={clientFeedback} onChange={(e) => setClientFeedback(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Awards or Recognition</label>
-                    <input value={awards} onChange={(e) => setAwards(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input placeholder="Enter awards or recognition" value={awards} onChange={(e) => setAwards(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
               </div>
@@ -1281,29 +1287,29 @@ export default function PortfolioProjectFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">SEO Title</label>
-                    <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder={`${title || 'Project'} | SR WEBWORKS`} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="Enter SEO title" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">SEO Keywords (comma separated)</label>
-                    <input value={seoKeywordsText} onChange={(e) => setSeoKeywordsText(e.target.value)} placeholder="React, SaaS, Enterprise BMS, SR WEBWORKS" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={seoKeywordsText} onChange={(e) => setSeoKeywordsText(e.target.value)} placeholder="Enter SEO keywords" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">SEO Meta Description</label>
-                  <textarea rows={2} value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <textarea placeholder="Enter SEO meta description" rows={2} value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Canonical URL</label>
-                    <input value={canonicalUrl} onChange={(e) => setCanonicalUrl(e.target.value)} placeholder="https://srwebworks.com/work/..." className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input value={canonicalUrl} onChange={(e) => setCanonicalUrl(e.target.value)} placeholder="Enter canonical URL" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Social Sharing Image URL</label>
-                    <input value={socialImage} onChange={(e) => setSocialImage(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input placeholder="Enter social sharing image URL" value={socialImage} onChange={(e) => setSocialImage(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Display Priority</label>
-                    <input type="number" value={displayPriority} onChange={(e) => setDisplayPriority(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                    <input placeholder="Enter display priority" type="number" value={displayPriority} onChange={(e) => setDisplayPriority(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-6 p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs">
@@ -1318,7 +1324,7 @@ export default function PortfolioProjectFormModal({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Quick Case Study Summary (Optional)</label>
-                  <textarea rows={3} value={caseStudy} onChange={(e) => setCaseStudy(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
+                  <textarea placeholder="Enter quick case study summary" rows={3} value={caseStudy} onChange={(e) => setCaseStudy(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]" />
                 </div>
               </div>
             )}

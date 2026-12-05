@@ -255,7 +255,7 @@ export default function PortfolioCaseStudiesView({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">1. Case Study Title *</label>
-                    <input value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <input placeholder="Enter case study title" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">Link Portfolio Project</label>
@@ -269,7 +269,7 @@ export default function PortfolioCaseStudiesView({
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                     >
-                      <option value="">-- Optional Linked Project --</option>
+                      <option value="">Select portfolio project</option>
                       {projects.map((p) => <option key={p.id} value={p.id}>{p.portfolioCode} — {p.title}</option>)}
                     </select>
                   </div>
@@ -278,59 +278,59 @@ export default function PortfolioCaseStudiesView({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">2. Project Overview</label>
-                    <textarea rows={3} value={projectOverview} onChange={(e) => setProjectOverview(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter project overview" rows={3} value={projectOverview} onChange={(e) => setProjectOverview(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">3. Client Background (Authorized Info Only)</label>
-                    <textarea rows={3} value={clientBackground} onChange={(e) => setClientBackground(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter client background" rows={3} value={clientBackground} onChange={(e) => setClientBackground(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">4. Business Problem</label>
-                    <textarea rows={3} value={businessProblem} onChange={(e) => setBusinessProblem(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter business problem" rows={3} value={businessProblem} onChange={(e) => setBusinessProblem(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">5. Project Objectives</label>
-                    <textarea rows={3} value={objectives} onChange={(e) => setObjectives(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter project objectives" rows={3} value={objectives} onChange={(e) => setObjectives(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">6. Technical &amp; Operational Challenges</label>
-                    <textarea rows={3} value={challenges} onChange={(e) => setChallenges(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter technical & operational challenges" rows={3} value={challenges} onChange={(e) => setChallenges(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">7. Proposed Solution</label>
-                    <textarea rows={3} value={proposedSolution} onChange={(e) => setProposedSolution(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter proposed solution" rows={3} value={proposedSolution} onChange={(e) => setProposedSolution(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">8. Development Process</label>
-                    <textarea rows={2} value={developmentProcess} onChange={(e) => setDevelopmentProcess(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter development process" rows={2} value={developmentProcess} onChange={(e) => setDevelopmentProcess(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">9. Technologies Used (comma separated)</label>
-                    <textarea rows={2} value={technologiesText} onChange={(e) => setTechnologiesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter technologies used" rows={2} value={technologiesText} onChange={(e) => setTechnologiesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">10. Key Features (one per line)</label>
-                    <textarea rows={3} value={keyFeaturesText} onChange={(e) => setKeyFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter key features" rows={3} value={keyFeaturesText} onChange={(e) => setKeyFeaturesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">11. Final Deliverables (one per line)</label>
-                    <textarea rows={3} value={finalDeliverablesText} onChange={(e) => setFinalDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter final deliverables" rows={3} value={finalDeliverablesText} onChange={(e) => setFinalDeliverablesText(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-[var(--text-secondary)] mb-1">12. Implementation Details</label>
-                  <textarea rows={3} value={implementationDetails} onChange={(e) => setImplementationDetails(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                  <textarea placeholder="Enter implementation details" rows={3} value={implementationDetails} onChange={(e) => setImplementationDetails(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">13. Results &amp; Achievements (Factual Only)</label>
-                    <textarea rows={2} value={resultsAchievements} onChange={(e) => setResultsAchievements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter results & achievements" rows={2} value={resultsAchievements} onChange={(e) => setResultsAchievements(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">14. Client Feedback</label>
-                    <textarea rows={2} value={clientFeedback} onChange={(e) => setClientFeedback(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
+                    <textarea placeholder="Enter client feedback" rows={2} value={clientFeedback} onChange={(e) => setClientFeedback(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]" />
                   </div>
                   <div>
                     <label className="block font-semibold text-[var(--text-secondary)] mb-1">15. Related Service</label>
@@ -343,7 +343,7 @@ export default function PortfolioCaseStudiesView({
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                     >
-                      <option value="">-- Optional Service --</option>
+                      <option value="">Select related service</option>
                       {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </select>
                   </div>

@@ -464,7 +464,7 @@ export default function TopNav({
               <input
                 value={newProjectTitle}
                 onChange={(e) => setNewProjectTitle(e.target.value)}
-                placeholder="e.g. SR Webworks Client Portal"
+                placeholder="Enter project title"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-primary)] text-sm"
               />
             </div>

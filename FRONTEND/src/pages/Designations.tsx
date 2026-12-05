@@ -34,11 +34,11 @@ export default function Designations() {
     const [editing, setEditing] = useState<DesignationItem | null>(null);
     const [formCode, setFormCode] = useState('');
     const [formName, setFormName] = useState('');
-    const [formDept, setFormDept] = useState('Development');
+    const [formDept, setFormDept] = useState('');
     const [formDesc, setFormDesc] = useState('');
     const [formReportingTo, setFormReportingTo] = useState('Project Manager');
-    const [formLevel, setFormLevel] = useState<LevelOption>('Mid-Level');
-    const [formStatus, setFormStatus] = useState<'Active' | 'Inactive'>('Active');
+    const [formLevel, setFormLevel] = useState<LevelOption | ''>('');
+    const [formStatus, setFormStatus] = useState<'Active' | 'Inactive' | ''>('');
     const [toast, setToast] = useState<string | null>(null);
 
     const showToast = (m: string) => {
@@ -78,11 +78,11 @@ export default function Designations() {
         setEditing(null);
         setFormCode(`DES-${Math.floor(100 + Math.random() * 900)}`);
         setFormName('');
-        setFormDept('Development');
+        setFormDept('');
         setFormDesc('');
         setFormReportingTo('Project Manager');
-        setFormLevel('Mid-Level');
-        setFormStatus('Active');
+        setFormLevel('');
+        setFormStatus('');
         setIsFormOpen(true);
     };
 
@@ -104,11 +104,11 @@ export default function Designations() {
         const payload = {
             designationCode: formCode,
             name: formName.trim(),
-            department: formDept,
+            department: formDept || 'Development',
             description: formDesc.trim(),
             reportingTo: formReportingTo,
-            level: formLevel,
-            status: formStatus
+            level: (formLevel || 'Mid-Level') as LevelOption,
+            status: (formStatus || 'Active') as 'Active' | 'Inactive'
         };
         if (editing) {
             await api.put(`/admin/designations/${editing.id}`, payload);
@@ -234,7 +234,7 @@ export default function Designations() {
                                 </div>
                                 <div className="col-span-2">
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Designation Name *</label>
-                                    <input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="e.g. Technical Lead" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Enter designation name" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
 
@@ -242,18 +242,21 @@ export default function Designations() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
                                     <select value={formDept} onChange={(e) => setFormDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select department</option>
                                         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Level</label>
-                                    <select value={formLevel} onChange={(e) => setFormLevel(e.target.value as LevelOption)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formLevel} onChange={(e) => setFormLevel(e.target.value as LevelOption | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select level</option>
                                         {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
-                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as 'Active' | 'Inactive')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                    <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as 'Active' | 'Inactive' | '')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select status</option>
                                         <option value="Active">Active</option>
                                         <option value="Inactive">Inactive</option>
                                     </select>
@@ -262,12 +265,12 @@ export default function Designations() {
 
                             <div>
                                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Reporting To</label>
-                                <input value={formReportingTo} onChange={(e) => setFormReportingTo(e.target.value)} placeholder="e.g. Project Manager" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                <input value={formReportingTo} onChange={(e) => setFormReportingTo(e.target.value)} placeholder="Enter reporting to" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                             </div>
 
                             <div>
                                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Description / Responsibilities</label>
-                                <textarea rows={3} value={formDesc} onChange={(e) => setFormDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                <textarea placeholder="Enter description / responsibilities" rows={3} value={formDesc} onChange={(e) => setFormDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                             </div>
 
                             <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border-color)]">

@@ -155,15 +155,15 @@ export default function SecuritySettingsTab() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Current Password *</label>
-                <input required type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
+                <input placeholder="Enter current password" required type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">New Password *</label>
-                <input required type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
+                <input placeholder="Enter new password" required type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
               <div>
                 <label className="block text-xs text-[var(--text-secondary)] mb-1">Confirm New Password *</label>
-                <input required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
+                <input placeholder="Enter confirm new password" required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] outline-none focus:border-[var(--color-primary)]" />
               </div>
             </div>
             {newPassword && (
@@ -238,7 +238,7 @@ export default function SecuritySettingsTab() {
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-[11px] text-[var(--text-tertiary)] mb-1">Minimum Length</label>
-                  <input
+                  <input placeholder="Enter minimum length"
                     type="number"
                     min={6}
                     max={32}
@@ -254,7 +254,7 @@ export default function SecuritySettingsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] text-[var(--text-tertiary)] mb-1">Expiry (Days)</label>
-                  <input
+                  <input placeholder="Enter expiry"
                     type="number"
                     min={30}
                     max={365}
@@ -279,7 +279,7 @@ export default function SecuritySettingsTab() {
               <input
                 value={newIp}
                 onChange={(e) => setNewIp(e.target.value)}
-                placeholder="e.g. 192.168.1.0/24 or 103.21.58.12"
+                placeholder="Enter 168.1.0/24 or 103.21.58.12"
                 className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-main)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
               />
               <button onClick={handleAddIp} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold border-none cursor-pointer">

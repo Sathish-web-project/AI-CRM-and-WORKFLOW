@@ -1148,7 +1148,7 @@ export default function Dashboard({
             <span className="text-[var(--text-secondary)] font-semibold">Custom Range:</span>
             <div className="flex items-center gap-2">
               <span className="text-[var(--text-tertiary)]">Start</span>
-              <DatePickerField
+              <DatePickerField placeholder="Enter date"
                 value={draftCustomFrom}
                 onChange={(val) => setDraftCustomFrom(val)}
                 className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap"
@@ -1156,7 +1156,7 @@ export default function Dashboard({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[var(--text-tertiary)]">End</span>
-              <DatePickerField
+              <DatePickerField placeholder="Enter date"
                 value={draftCustomTo}
                 onChange={(val) => setDraftCustomTo(val)}
                 className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap"

@@ -210,9 +210,9 @@ export default function Reports() {
 
             {dateRange === 'custom' && (
                 <div className="crm-card flex flex-wrap gap-3 p-3.5 text-xs items-center">
-                    <DatePickerField value={customFrom} onChange={(val) => setCustomFrom(val)} className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
+                    <DatePickerField placeholder="Enter date" value={customFrom} onChange={(val) => setCustomFrom(val)} className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
                     <span className="text-[var(--text-secondary)]">to</span>
-                    <DatePickerField value={customTo} onChange={(val) => setCustomTo(val)} className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
+                    <DatePickerField placeholder="Enter date" value={customTo} onChange={(val) => setCustomTo(val)} className="px-3 py-1.5 rounded-lg bg-[var(--bg-input)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] whitespace-nowrap" />
                 </div>
             )}
 

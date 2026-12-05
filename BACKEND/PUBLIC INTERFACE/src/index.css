@@ -34,6 +34,32 @@ html, body {
   color: #000;
 }
 
+/* Unique SR WEBWORKS Public Dropdown Styling */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  padding-right: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 14px 14px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+select:hover:not(:disabled),
+select:focus {
+  outline: none;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+}
+
+select option {
+  background-color: #111613;
+  color: #f3f5f2;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

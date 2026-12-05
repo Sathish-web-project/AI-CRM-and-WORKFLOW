@@ -68,6 +68,28 @@ function writeLocalLeads(rows: Record<string, any>[]) {
   }
 }
 
+function readLocalContacts(): Record<string, any>[] {
+  try {
+    if (!fs.existsSync(LOCAL_DB_DIR)) fs.mkdirSync(LOCAL_DB_DIR, { recursive: true });
+    const filePath = path.join(LOCAL_DB_DIR, 'contacts.json');
+    if (!fs.existsSync(filePath)) return [];
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalContacts(rows: Record<string, any>[]) {
+  try {
+    if (!fs.existsSync(LOCAL_DB_DIR)) fs.mkdirSync(LOCAL_DB_DIR, { recursive: true });
+    const filePath = path.join(LOCAL_DB_DIR, 'contacts.json');
+    fs.writeFileSync(filePath, JSON.stringify(rows, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to persist local contact metadata:', err);
+  }
+}
+
 export class CrmRepository {
   private async safeSelectOrg(table: string, orgId: string) {
     const first = await supabase.from(table).select('*').eq('organizationId', orgId);
@@ -394,6 +416,8 @@ export class CrmRepository {
   // --- CONTACTS ---
   async getContacts(orgId: string): Promise<Contact[]> {
     const dbContacts = await this.safeSelectOrg('contacts', orgId);
+    const localContacts = readLocalContacts();
+    const localById = new Map(localContacts.map((lc: any) => [String(lc.id), lc]));
     const leads = await this.getLeads(orgId).catch(() => []);
     const leadsByContactId = new Map<string, any>();
     const leadsByEmail = new Map<string, any>();
@@ -402,44 +426,80 @@ export class CrmRepository {
       if (l.email) leadsByEmail.set(String(l.email).trim().toLowerCase(), l);
     }
 
-    const enriched = (dbContacts || []).map((c: any) => {
-      const emailKey = String(c.email || '').trim().toLowerCase();
+    const seenIds = new Set<string>();
+    const buildContactRecord = (c: any, localMeta?: any) => {
+      const emailKey = String(c.email || localMeta?.email || '').trim().toLowerCase();
       const matchedLead = leadsByContactId.get(String(c.id)) || (emailKey ? leadsByEmail.get(emailKey) : undefined);
 
-      const firstName = c.firstName || c.first_name || matchedLead?.firstName || '';
-      const lastName = c.lastName ?? c.last_name ?? matchedLead?.lastName ?? '';
-      const fullName = `${firstName} ${lastName}`.trim() || matchedLead?.name || c.email || 'Unknown';
+      const firstName = c.firstName || c.first_name || localMeta?.firstName || matchedLead?.firstName || '';
+      const lastName = c.lastName ?? c.last_name ?? localMeta?.lastName ?? matchedLead?.lastName ?? '';
+      const fullName = `${firstName} ${lastName}`.trim() || localMeta?.name || matchedLead?.name || c.email || 'Unknown';
       const serviceDomain = normalizeProjectType(
-        matchedLead?.projectType || c.serviceDomain || c.job_title || c.company || ''
+        localMeta?.serviceDomain || matchedLead?.projectType || c.serviceDomain || c.job_title || c.company || ''
       );
-      const description = matchedLead?.message || c.message || c.title || '';
-      const rawDate = matchedLead?.next_follow_up || c.scheduledDate || c.created_at || c.createdAt || matchedLead?.createdAt || null;
+      const description =
+        localMeta?.message !== undefined
+          ? localMeta.message
+          : (matchedLead?.message || c.message || c.title || '');
+      const rawDate =
+        localMeta?.scheduledDate !== undefined
+          ? localMeta.scheduledDate
+          : (matchedLead?.next_follow_up || c.scheduledDate || c.created_at || c.createdAt || matchedLead?.createdAt || null);
 
       return {
+        ...localMeta,
         ...c,
         id: c.id,
         firstName: firstName || fullName.split(' ')[0] || '',
         lastName,
         name: fullName,
-        email: c.email || matchedLead?.email || '',
-        phone: c.phone || matchedLead?.phone || '',
+        email: c.email || localMeta?.email || matchedLead?.email || '',
+        phone: c.phone || localMeta?.phone || matchedLead?.phone || '',
+        alternatePhone: localMeta?.alternatePhone || c.alternatePhone || '',
+        company: localMeta?.company || c.company || matchedLead?.company || '',
         serviceDomain: serviceDomain || '-',
+        domain: localMeta?.domain || c.domain || '',
+        category: localMeta?.category || c.category || (matchedLead ? 'Lead Prospect' : 'Client Inquiry'),
         message: description || '-',
+        requirements: localMeta?.requirements || matchedLead?.requirements || '',
+        notes: localMeta?.notes || c.notes || '',
         scheduledDate: rawDate,
-        budget: matchedLead?.budget || '',
-        source: matchedLead?.source || 'CRM',
-        documentName: matchedLead?.documentName || '',
-        documentUrl: matchedLead?.documentUrl || '',
-        status: c.status || 'Active',
-        createdAt: c.created_at || c.createdAt || matchedLead?.createdAt
+        followUpDate: localMeta?.followUpDate || '',
+        followUpTime: localMeta?.followUpTime || '',
+        followUpNotes: localMeta?.followUpNotes || '',
+        followUpStatus: localMeta?.followUpStatus || undefined,
+        followUpHistory: Array.isArray(localMeta?.followUpHistory) ? localMeta.followUpHistory : [],
+        assigned: localMeta?.assigned || matchedLead?.assigned || '',
+        budget: matchedLead?.budget || localMeta?.budget || '',
+        source: localMeta?.source || matchedLead?.source || 'CRM',
+        documentName: matchedLead?.documentName || localMeta?.documentName || '',
+        documentUrl: matchedLead?.documentUrl || localMeta?.documentUrl || '',
+        status: localMeta?.status || c.status || 'Active',
+        history: Array.isArray(localMeta?.history) ? localMeta.history : [],
+        convertedClientId: localMeta?.convertedClientId || undefined,
+        convertedLeadId: localMeta?.convertedLeadId || matchedLead?.id || undefined,
+        createdAt: c.created_at || c.createdAt || localMeta?.createdAt || matchedLead?.createdAt
       };
-    });
+    };
+
+    const enriched: any[] = [];
+    for (const c of dbContacts || []) {
+      seenIds.add(String(c.id));
+      enriched.push(buildContactRecord(c, localById.get(String(c.id))));
+    }
+
+    for (const lc of localContacts) {
+      if (!seenIds.has(String(lc.id)) && (!lc.organizationId || lc.organizationId === orgId)) {
+        enriched.push(buildContactRecord(lc, lc));
+      }
+    }
 
     enriched.sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
     return enriched as Contact[];
   }
   
   async createContact(data: any): Promise<Contact> {
+    const now = new Date().toISOString();
     const firstName = data.firstName || data.first_name || String(data.name || '').trim().split(/\s+/)[0] || 'Unknown';
     const lastName = data.lastName ?? data.last_name ?? String(data.name || '').trim().split(/\s+/).slice(1).join(' ');
     const payload: Record<string, any> = {
@@ -450,14 +510,56 @@ export class CrmRepository {
       job_title: data.serviceDomain || data.title || data.job_title || null,
       status: data.status || 'Active',
     };
-    const created = await this.safeInsertRow('contacts', payload);
-    return {
-      ...created,
+    let created: any = null;
+    try {
+      created = await this.safeInsertRow('contacts', payload);
+    } catch (err) {
+      console.warn('Supabase contacts insert fallback to local:', err);
+    }
+    const id = created?.id || crypto.randomUUID();
+    const localRecord: Record<string, any> = {
+      id,
+      organizationId: data.organizationId || 'default_org',
       firstName,
       lastName,
       name: `${firstName} ${lastName}`.trim(),
-      serviceDomain: created?.job_title || '-',
-      message: data.message || '-',
+      email: payload.email || '',
+      phone: data.phone || '',
+      alternatePhone: data.alternatePhone || '',
+      company: data.company || '',
+      serviceDomain: normalizeProjectType(data.serviceDomain || data.title || data.job_title || '') || '-',
+      domain: data.domain || '',
+      category: data.category || 'Client Inquiry',
+      message: data.message || '',
+      requirements: data.requirements || '',
+      notes: data.notes || '',
+      scheduledDate: data.scheduledDate || null,
+      followUpDate: data.followUpDate || '',
+      followUpTime: data.followUpTime || '',
+      followUpNotes: data.followUpNotes || '',
+      followUpStatus: data.followUpStatus || undefined,
+      followUpHistory: Array.isArray(data.followUpHistory) ? data.followUpHistory : [],
+      assigned: data.assigned || '',
+      source: data.source || 'BMS',
+      status: payload.status,
+      history: Array.isArray(data.history)
+        ? data.history
+        : [{ id: `ch-${Date.now()}`, action: 'Contact Created', details: `Created contact "${firstName} ${lastName}".`.trim(), timestamp: now }],
+      createdAt: created?.created_at || created?.createdAt || now,
+    };
+    const localContacts = readLocalContacts();
+    localContacts.unshift(localRecord);
+    writeLocalContacts(localContacts);
+
+    return {
+      ...localRecord,
+      ...(created || {}),
+      id,
+      firstName,
+      lastName,
+      name: localRecord.name,
+      serviceDomain: localRecord.serviceDomain,
+      message: localRecord.message || '-',
     } as Contact;
   }
   
@@ -472,7 +574,32 @@ export class CrmRepository {
     }
     if (data.status !== undefined) payload.status = data.status;
 
-    await this.safeUpdateRow('contacts', id, orgId, payload);
+    if (Object.keys(payload).length > 0) {
+      try {
+        await this.safeUpdateRow('contacts', id, orgId, payload);
+      } catch (err) {
+        console.warn('Supabase contacts update fallback to local:', err);
+      }
+    }
+
+    const localContacts = readLocalContacts();
+    const idx = localContacts.findIndex((c: any) => String(c.id) === String(id));
+    const existing = idx >= 0 ? localContacts[idx] : { id, organizationId: orgId };
+    const updatedMeta: Record<string, any> = {
+      ...existing,
+      ...data,
+      id,
+      updatedAt: new Date().toISOString(),
+    };
+    if (updatedMeta.serviceDomain) {
+      updatedMeta.serviceDomain = normalizeProjectType(updatedMeta.serviceDomain);
+    }
+    if (idx >= 0) {
+      localContacts[idx] = updatedMeta;
+    } else {
+      localContacts.unshift(updatedMeta);
+    }
+    writeLocalContacts(localContacts);
   }
   
   async deleteContact(id: string, orgId: string): Promise<void> {
@@ -491,6 +618,9 @@ export class CrmRepository {
     } else if (first.error) {
       throw first.error;
     }
+
+    const localContacts = readLocalContacts().filter((c: any) => String(c.id) !== String(id));
+    writeLocalContacts(localContacts);
   }
 
   // --- DEALS ---

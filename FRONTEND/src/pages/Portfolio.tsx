@@ -697,7 +697,7 @@ export default function Portfolio() {
                     mode="month"
                     value={dateFilter}
                     onChange={setDateFilter}
-                    placeholder="Completion month..."
+                    placeholder="Enter completion month"
                     className="w-full px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                   />
                 </div>

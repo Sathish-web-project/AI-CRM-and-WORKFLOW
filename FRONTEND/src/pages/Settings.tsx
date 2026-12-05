@@ -170,7 +170,7 @@ function ProfileForm() {
             >
               {field.label}
             </label>
-            <input
+            <input placeholder={`Enter ${field.label.toLowerCase()}`}
               value={profile[field.key as keyof typeof profile] || ''}
               onChange={(e) => setProfile({ ...profile, [field.key]: e.target.value })}
               style={{

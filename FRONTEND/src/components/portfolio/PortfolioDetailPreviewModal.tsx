@@ -172,7 +172,7 @@ export default function PortfolioDetailPreviewModal({
                     <input
                       value={reviewNote}
                       onChange={(e) => setReviewNote(e.target.value)}
-                      placeholder="Optional review comment or change request note..."
+                      placeholder="Enter optional review comment or change request note"
                       className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                     />
                     {item.status === 'Draft' && (
@@ -339,7 +339,7 @@ export default function PortfolioDetailPreviewModal({
                     <option value="lead">Sales Lead</option>
                   </select>
                   <select value={shareTargetId} onChange={(e) => setShareTargetId(e.target.value)} className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
-                    <option value="">-- Select {shareType === 'deal' ? 'Pipeline Deal' : 'Lead'} --</option>
+                    <option value="">Select linked deal or lead</option>
                     {(shareType === 'deal' ? deals : leads).map((x) => (
                       <option key={x.id} value={x.id}>{x.title || x.name} ({x.clientName || x.company || x.email || ''})</option>
                     ))}

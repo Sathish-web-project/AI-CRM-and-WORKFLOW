@@ -226,27 +226,27 @@ export default function CompanySettingsTab() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Company Name *</label>
-              <input disabled={!isEditing} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} className={inputCls} />
+              <input placeholder="Enter company name" disabled={!isEditing} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Company Email</label>
-              <input disabled={!isEditing} type="email" value={form.companyEmail} onChange={(e) => setForm({ ...form, companyEmail: e.target.value })} className={inputCls} />
+              <input placeholder="Enter company email" disabled={!isEditing} type="email" value={form.companyEmail} onChange={(e) => setForm({ ...form, companyEmail: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Phone Number</label>
-              <input disabled={!isEditing} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} placeholder="+91 98765 43210" className={inputCls} />
+              <input disabled={!isEditing} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} placeholder="Enter phone number" className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Website</label>
-              <input disabled={!isEditing} value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} placeholder="https://srwebworks.com" className={inputCls} />
+              <input disabled={!isEditing} value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} placeholder="Enter website URL" className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Industry</label>
-              <input disabled={!isEditing} value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className={inputCls} />
+              <input placeholder="Enter industry" disabled={!isEditing} value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Registration Number</label>
-              <input disabled={!isEditing} value={form.registrationNumber} onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })} placeholder="CIN / GST / UDYAM Number" className={inputCls} />
+              <input disabled={!isEditing} value={form.registrationNumber} onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })} placeholder="Enter registration number" className={inputCls} />
             </div>
           </div>
         </div>
@@ -260,23 +260,23 @@ export default function CompanySettingsTab() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Country</label>
-            <input disabled={!isEditing} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className={inputCls} />
+            <input placeholder="Enter country" disabled={!isEditing} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className={inputCls} />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">State</label>
-            <input disabled={!isEditing} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className={inputCls} />
+            <input placeholder="Enter state" disabled={!isEditing} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className={inputCls} />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">City</label>
-            <input disabled={!isEditing} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={inputCls} />
+            <input placeholder="Enter city" disabled={!isEditing} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={inputCls} />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">PIN Code</label>
-            <input disabled={!isEditing} value={form.pinCode} onChange={(e) => setForm({ ...form, pinCode: e.target.value })} className={inputCls} />
+            <input placeholder="Enter PIN code" disabled={!isEditing} value={form.pinCode} onChange={(e) => setForm({ ...form, pinCode: e.target.value })} className={inputCls} />
           </div>
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Full Address</label>
-            <textarea disabled={!isEditing} rows={2} value={form.fullAddress} onChange={(e) => setForm({ ...form, fullAddress: e.target.value })} placeholder="Street, Building, Landmark..." className={`${inputCls} resize-y`} />
+            <textarea disabled={!isEditing} rows={2} value={form.fullAddress} onChange={(e) => setForm({ ...form, fullAddress: e.target.value })} placeholder="Enter full address" className={`${inputCls} resize-y`} />
           </div>
         </div>
       </div>

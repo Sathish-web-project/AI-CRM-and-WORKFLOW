@@ -57,10 +57,10 @@ export default function UsersManagement() {
     const [formUsername, setFormUsername] = useState('');
     const [formEmail, setFormEmail] = useState('');
     const [formPassword, setFormPassword] = useState('Nexora@123');
-    const [formRole, setFormRole] = useState('EMPLOYEE');
-    const [formDept, setFormDept] = useState('Development');
-    const [formDesig, setFormDesig] = useState('Developer');
-    const [formStatus, setFormStatus] = useState<'Active' | 'Inactive' | 'Suspended'>('Active');
+    const [formRole, setFormRole] = useState('');
+    const [formDept, setFormDept] = useState('');
+    const [formDesig, setFormDesig] = useState('');
+    const [formStatus, setFormStatus] = useState<'Active' | 'Inactive' | 'Suspended' | ''>('');
     const [formSendInvite, setFormSendInvite] = useState(true);
 
     // Modals: Reset Password + Login History
@@ -152,10 +152,10 @@ export default function UsersManagement() {
                 username: formUsername || formEmail.split('@')[0],
                 email: formEmail.trim(),
                 password: formPassword,
-                role: formRole,
-                department: formDept,
-                designation: formDesig,
-                status: formStatus,
+                role: formRole || 'EMPLOYEE',
+                department: formDept || 'Development',
+                designation: formDesig || 'Developer',
+                status: formStatus || 'Active',
                 sendInvitation: formSendInvite
             });
             setIsFormOpen(false);
@@ -358,28 +358,29 @@ export default function UsersManagement() {
                             <div>
                                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Link Existing Employee (Optional)</label>
                                 <select value={formEmployeeId} onChange={(e) => handleSelectEmployee(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
-                                    <option value="">Standalone user or select employee...</option>
+                                    <option value="">Select linked employee</option>
                                     {employees.map((emp) => <option key={emp.id} value={emp.id}>{emp.fullName} ({emp.employeeCode})</option>)}
                                 </select>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Username</label>
-                                    <input value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="alex.rivera" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input value={formUsername} onChange={(e) => setFormUsername(e.target.value)} placeholder="Enter username" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Login Email *</label>
-                                    <input required type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="user@company.com" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input required type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder="Enter login email" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Initial Password *</label>
-                                    <input required value={formPassword} onChange={(e) => setFormPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input placeholder="Enter initial password" required value={formPassword} onChange={(e) => setFormPassword(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Assign Role</label>
                                     <select value={formRole} onChange={(e) => setFormRole(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select role</option>
                                         {roles.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}
                                     </select>
                                 </div>
@@ -388,18 +389,21 @@ export default function UsersManagement() {
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Department</label>
                                     <select value={formDept} onChange={(e) => setFormDept(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select department</option>
                                         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Designation</label>
                                     <select value={formDesig} onChange={(e) => setFormDesig(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select designation</option>
                                         {designations.map((d) => <option key={d.id || d.name} value={d.name}>{d.name}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Account Status</label>
                                     <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as any)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select account status</option>
                                         <option value="Active">Active</option>
                                         <option value="Inactive">Inactive</option>
                                         <option value="Suspended">Suspended</option>
@@ -426,7 +430,7 @@ export default function UsersManagement() {
                 <div {...backdropCloseProps(() => setResetTarget(null))} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
                     <div className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-6 space-y-4">
                         <h3 className="text-base font-bold text-[var(--text-primary)]">Reset Password: {resetTarget.email}</h3>
-                        <input value={resetNewPass} onChange={(e) => setResetNewPass(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                        <input placeholder="Enter new password" value={resetNewPass} onChange={(e) => setResetNewPass(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                         <div className="flex justify-end gap-2">
                             <button onClick={() => setResetTarget(null)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-xs text-[var(--text-secondary)]">Cancel</button>
                             <button

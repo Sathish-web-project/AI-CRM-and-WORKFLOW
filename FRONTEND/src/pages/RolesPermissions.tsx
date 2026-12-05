@@ -102,7 +102,7 @@ export default function RolesPermissions() {
         setFormName('');
         setFormDesc('');
         setFormType('Custom');
-        setFormStatus('Active');
+        setFormStatus('' as any);
         setFormPermissions(buildEmptyMatrix(false));
         setFormAssignedUsers([]);
         setIsFormOpen(true);
@@ -126,7 +126,7 @@ export default function RolesPermissions() {
             name: formName.trim(),
             description: formDesc.trim(),
             roleType: formType,
-            status: formStatus,
+            status: formStatus || 'Active',
             permissions: formPermissions,
             assignedUsers: formAssignedUsers
         };
@@ -355,11 +355,12 @@ export default function RolesPermissions() {
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div className="md:col-span-2">
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Role Name *</label>
-                                    <input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="e.g. Regional Operations Lead" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                    <input required value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Enter role name" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Status</label>
                                     <select value={formStatus} onChange={(e) => setFormStatus(e.target.value as 'Active' | 'Inactive')} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]">
+                                        <option value="">Select status</option>
                                         <option value="Active">Active</option>
                                         <option value="Inactive">Inactive</option>
                                     </select>
@@ -368,7 +369,7 @@ export default function RolesPermissions() {
 
                             <div>
                                 <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Role Description</label>
-                                <textarea rows={2} value={formDesc} onChange={(e) => setFormDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
+                                <textarea placeholder="Enter role description" rows={2} value={formDesc} onChange={(e) => setFormDesc(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]" />
                             </div>
 
                             <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4">

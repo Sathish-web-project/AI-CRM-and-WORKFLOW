@@ -55,7 +55,7 @@ export default function DatePickerField({
   className = '',
   style,
 }: DatePickerFieldProps) {
-  const effectivePlaceholder = placeholder ?? (mode === 'month' ? 'Select month...' : 'Select date...');
+  const effectivePlaceholder = placeholder ?? (mode === 'month' ? 'Enter month' : 'Enter date');
   const defaultPanelMode = mode === 'month' ? 'months' : 'days';
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);

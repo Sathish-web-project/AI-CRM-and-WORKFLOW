@@ -291,16 +291,16 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
     const [formProjectCode, setFormProjectCode] = useState(generateProjectCode());
     const [formName, setFormName] = useState('');
     const [formClient, setFormClient] = useState('');
-    const [formManager, setFormManager] = useState(currentUserName);
+    const [formManager, setFormManager] = useState('');
     const [formTeamMembers, setFormTeamMembers] = useState<string[]>([currentUserName]);
     const [formDescription, setFormDescription] = useState('');
     const [formStartDate, setFormStartDate] = useState(toDateInput(new Date()));
     const [formDueDate, setFormDueDate] = useState(toDateInput(new Date(Date.now() + 86400000 * 30)));
-    const [formPriority, setFormPriority] = useState<ProjectPriority>('Medium');
+    const [formPriority, setFormPriority] = useState<ProjectPriority | ''>('');
     const [formBudget, setFormBudget] = useState('50000');
-    const [formStatus, setFormStatus] = useState<ProjectStatus>('Active');
+    const [formStatus, setFormStatus] = useState<ProjectStatus | ''>('');
     const [formProgress, setFormProgress] = useState<number>(0);
-    const [formPhase, setFormPhase] = useState<string>('DESIGN');
+    const [formPhase, setFormPhase] = useState<string>('');
     const [formTechnologies, setFormTechnologies] = useState<string[]>(['React', 'Node.js']);
     const [customTechInput, setCustomTechInput] = useState('');
     const [formAttachments, setFormAttachments] = useState<ProjectAttachment[]>([]);
@@ -525,16 +525,16 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
         setFormProjectCode(generateProjectCode());
         setFormName('');
         setFormClient('');
-        setFormManager(currentUserName);
+        setFormManager('');
         setFormTeamMembers([currentUserName]);
         setFormDescription('');
         setFormStartDate(toDateInput(new Date()));
         setFormDueDate(toDateInput(new Date(Date.now() + 86400000 * 30)));
-        setFormPriority('Medium');
+        setFormPriority('');
         setFormBudget('50000');
-        setFormStatus(activeCategory === 'completed' ? 'Completed' : 'Active');
+        setFormStatus(activeCategory === 'completed' ? 'Completed' : '');
         setFormProgress(activeCategory === 'completed' ? 100 : 0);
-        setFormPhase('DESIGN');
+        setFormPhase('');
         setFormTechnologies(['React', 'Node.js']);
         setCustomTechInput('');
         setFormAttachments([]);
@@ -598,16 +598,16 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                 projectCode: formProjectCode,
                 name: formName.trim(),
                 client: formClient.trim() || 'Internal',
-                projectManager: formManager,
-                teamMembers: formTeamMembers.length ? formTeamMembers : [formManager],
+                projectManager: formManager || currentUserName,
+                teamMembers: formTeamMembers.length ? formTeamMembers : [formManager || currentUserName],
                 description: formDescription.trim(),
                 startDate: formStartDate,
                 dueDate: formDueDate,
-                priority: formPriority,
+                priority: (formPriority || 'Medium') as ProjectPriority,
                 budget: Number(formBudget) || 0,
-                status: formStatus,
+                status: (formStatus || 'Active') as ProjectStatus,
                 progress: normalizedProgress,
-                phase: formPhase,
+                phase: formPhase || 'DESIGN',
                 technologies: formTechnologies,
                 attachments: formAttachments,
                 actor: currentUserName
@@ -1270,7 +1270,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         handleAddProjectTask(project);
                                     }
                                 }}
-                                placeholder={`Add a task for ${project.name}...`}
+                                placeholder={`Enter task for ${project.name}`}
                                 className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
                             <select
@@ -1427,10 +1427,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         handleAddMilestone(project);
                                     }
                                 }}
-                                placeholder="e.g. Phase 1 UAT Sign-off"
+                                placeholder="Enter phase 1 UAT sign-off"
                                 className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
-                            <DatePickerField
+                            <DatePickerField placeholder="Enter date"
                                 value={newMilestoneDate}
                                 onChange={(val) => setNewMilestoneDate(val)}
                                 className="px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
@@ -1560,7 +1560,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         handleAddDiscussion(project);
                                     }
                                 }}
-                                placeholder="Post an update, blocker, or question for the project team..."
+                                placeholder="Enter an update, blocker, or question for the project team"
                                 className="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                             />
                             <button
@@ -1658,7 +1658,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 type="text"
                                 value={newExpenseTitle}
                                 onChange={(e) => setNewExpenseTitle(e.target.value)}
-                                placeholder="Expense description (e.g. Cloud Hosting, License)"
+                                placeholder="Enter expense description"
                                 className="flex-1 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             />
                             <select
@@ -1677,7 +1677,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                 min="0"
                                 value={newExpenseAmount}
                                 onChange={(e) => setNewExpenseAmount(e.target.value)}
-                                placeholder="Amount (INR)"
+                                placeholder="Enter amount"
                                 className="w-36 px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                             />
                             <button
@@ -2049,7 +2049,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         required
                                         value={formName}
                                         onChange={(e) => setFormName(e.target.value)}
-                                        placeholder="e.g. Enterprise AI Portal Revamp"
+                                        placeholder="Enter project name"
                                         className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     />
                                 </div>
@@ -2078,7 +2078,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         onChange={(e) => setFormClient(e.target.value)}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
-                                        <option value="">Select client...</option>
+                                        <option value="">Select client</option>
                                         <option value="Internal">Internal</option>
                                         {clients.map((c) => (
                                             <option key={c.id} value={c.label}>
@@ -2102,6 +2102,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         onChange={(e) => setFormManager(e.target.value)}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                     >
+                                        <option value="">Select project manager</option>
                                         {employeeOptions.map((emp) => (
                                             <option key={emp} value={emp}>
                                                 {emp}
@@ -2143,7 +2144,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     rows={3}
                                     value={formDescription}
                                     onChange={(e) => setFormDescription(e.target.value)}
-                                    placeholder="Project goals, deliverables, architecture notes..."
+                                    placeholder="Enter project description"
                                     className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
                                 />
                             </div>
@@ -2154,7 +2155,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Start Date
                                     </label>
-                                    <DatePickerField
+                                    <DatePickerField placeholder="Enter start date"
                                         value={formStartDate}
                                         onChange={(val) => setFormStartDate(val)}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
@@ -2164,7 +2165,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Deadline
                                     </label>
-                                    <DatePickerField
+                                    <DatePickerField placeholder="Enter deadline"
                                         value={formDueDate}
                                         onChange={(val) => setFormDueDate(val)}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
@@ -2176,9 +2177,10 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     </label>
                                     <select
                                         value={formPriority}
-                                        onChange={(e) => setFormPriority(e.target.value as ProjectPriority)}
+                                        onChange={(e) => setFormPriority(e.target.value as ProjectPriority | '')}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select priority</option>
                                         {PRIORITIES.map((p) => (
                                             <option key={p} value={p}>
                                                 {p}
@@ -2190,7 +2192,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                                         Budget (INR)
                                     </label>
-                                    <input
+                                    <input placeholder="Enter budget"
                                         type="number"
                                         min="0"
                                         value={formBudget}
@@ -2209,13 +2211,14 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                     <select
                                         value={formStatus}
                                         onChange={(e) => {
-                                            const val = e.target.value as ProjectStatus;
+                                            const val = e.target.value as ProjectStatus | '';
                                             setFormStatus(val);
                                             if (val === 'Completed') setFormProgress(100);
                                             else if (val === 'Not Started') setFormProgress(0);
                                         }}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select project status</option>
                                         {PROJECT_STATUSES.map((s) => (
                                             <option key={s} value={s}>
                                                 {s}
@@ -2233,6 +2236,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                         onChange={(e) => setFormPhase(e.target.value)}
                                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]"
                                     >
+                                        <option value="">Select lifecycle phase</option>
                                         {PHASES.map((ph) => (
                                             <option key={ph} value={ph}>
                                                 {ph}
@@ -2258,7 +2262,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                             }}
                                             className="flex-1 accent-[var(--color-primary)]"
                                         />
-                                        <input
+                                        <input placeholder="Enter progress (%)"
                                             type="number"
                                             min={0}
                                             max={100}
@@ -2314,7 +2318,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                                                 addCustomTechnology();
                                             }
                                         }}
-                                        placeholder="Add custom technology (e.g. GraphQL, Flutter)..."
+                                        placeholder="Enter custom technology"
                                         className="flex-1 px-3 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
                                     />
                                     <button
