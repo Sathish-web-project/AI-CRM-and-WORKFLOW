@@ -26,8 +26,17 @@ app.use((0, helmet_1.default)({
     crossOriginResourcePolicy: false,
     xFrameOptions: false,
 }));
+const rawCorsOrigin = process.env.CORS_ORIGIN || '*';
+const allowedOrigins = rawCorsOrigin === '*'
+    ? null
+    : rawCorsOrigin.split(',').map((o) => o.trim()).filter(Boolean);
 app.use((0, cors_1.default)({
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: (origin, callback) => {
+        if (!origin || !allowedOrigins || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true
 }));
 // Rate Limiter

@@ -35,10 +35,11 @@ function writeLocalProfiles(profiles) {
 }
 class UserRepository {
     async findByEmail(email) {
+        const normalized = email.trim().toLowerCase();
         const { data, error } = await database_1.supabase
             .from('users')
             .select('*')
-            .eq('email', email.trim().toLowerCase())
+            .ilike('email', normalized)
             .limit(1)
             .maybeSingle();
         if (error)
@@ -46,7 +47,14 @@ class UserRepository {
         if (!data)
             return null;
         const extra = readLocalProfiles()[data.id] || {};
-        return { ...data, ...extra, id: data.id };
+        return {
+            ...data,
+            phone: data.phone || extra.phone || '',
+            timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
+            displayRole: extra.displayRole || data.displayRole,
+            avatar: data.avatar || extra.avatar || null,
+            id: data.id
+        };
     }
     async findById(id) {
         const { data, error } = await database_1.supabase
@@ -60,7 +68,14 @@ class UserRepository {
         if (!data)
             return null;
         const extra = readLocalProfiles()[data.id] || {};
-        return { ...data, ...extra, id: data.id };
+        return {
+            ...data,
+            phone: data.phone || extra.phone || '',
+            timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
+            displayRole: extra.displayRole || data.displayRole,
+            avatar: data.avatar || extra.avatar || null,
+            id: data.id
+        };
     }
     async update(id, data) {
         const cleanPayload = {
@@ -92,19 +107,30 @@ class UserRepository {
         writeLocalProfiles(profiles);
     }
     async create(user) {
-        const newUser = {
+        const cleanPayload = {
             ...user,
+            email: String(user.email || '').trim().toLowerCase(),
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
         };
-        const { data, error } = await database_1.supabase
-            .from('users')
-            .insert([newUser])
-            .select()
-            .single();
-        if (error)
+        for (let attempt = 0; attempt < 15; attempt++) {
+            const { data, error } = await database_1.supabase
+                .from('users')
+                .insert([cleanPayload])
+                .select()
+                .single();
+            if (!error)
+                return data;
+            if (error.code === 'PGRST204' && error.message) {
+                const match = error.message.match(/Could not find the '([^']+)' column/);
+                if (match && match[1] && match[1] in cleanPayload) {
+                    delete cleanPayload[match[1]];
+                    continue;
+                }
+            }
             throw error;
-        return data;
+        }
+        throw new Error('Failed to create user record in database');
     }
 }
 exports.UserRepository = UserRepository;

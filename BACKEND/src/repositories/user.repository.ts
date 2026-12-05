@@ -29,17 +29,25 @@ function writeLocalProfiles(profiles: Record<string, any>) {
 
 export class UserRepository {
   async findByEmail(email: string): Promise<User | null> {
+    const normalized = email.trim().toLowerCase();
     const { data, error } = await supabase
       .from('users')
       .select('*')
-      .eq('email', email.trim().toLowerCase())
+      .ilike('email', normalized)
       .limit(1)
       .maybeSingle();
-      
+
     if (error) throw error;
     if (!data) return null;
     const extra = readLocalProfiles()[data.id] || {};
-    return { ...data, ...extra, id: data.id } as User;
+    return {
+      ...data,
+      phone: data.phone || extra.phone || '',
+      timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
+      displayRole: extra.displayRole || data.displayRole,
+      avatar: data.avatar || extra.avatar || null,
+      id: data.id
+    } as User;
   }
 
   async findById(id: string): Promise<User | null> {
@@ -49,11 +57,18 @@ export class UserRepository {
       .eq('id', id)
       .limit(1)
       .maybeSingle();
-      
+
     if (error) throw error;
     if (!data) return null;
     const extra = readLocalProfiles()[data.id] || {};
-    return { ...data, ...extra, id: data.id } as User;
+    return {
+      ...data,
+      phone: data.phone || extra.phone || '',
+      timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
+      displayRole: extra.displayRole || data.displayRole,
+      avatar: data.avatar || extra.avatar || null,
+      id: data.id
+    } as User;
   }
 
   async update(id: string, data: Partial<User> & Record<string, any>): Promise<void> {
@@ -88,19 +103,30 @@ export class UserRepository {
   }
 
   async create(user: Omit<User, 'id' | 'createdAt' | 'updatedAt'>): Promise<User> {
-    const newUser = {
+    const cleanPayload: Record<string, any> = {
       ...user,
+      email: String(user.email || '').trim().toLowerCase(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    const { data, error } = await supabase
-      .from('users')
-      .insert([newUser])
-      .select()
-      .single();
-      
-    if (error) throw error;
-    return data as User;
+
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const { data, error } = await supabase
+        .from('users')
+        .insert([cleanPayload])
+        .select()
+        .single();
+      if (!error) return data as User;
+      if (error.code === 'PGRST204' && error.message) {
+        const match = error.message.match(/Could not find the '([^']+)' column/);
+        if (match && match[1] && match[1] in cleanPayload) {
+          delete cleanPayload[match[1]];
+          continue;
+        }
+      }
+      throw error;
+    }
+    throw new Error('Failed to create user record in database');
   }
 }
 

@@ -133,7 +133,7 @@ export const Leads: React.FC<LeadsProps> = ({
 
   // Pagination
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const pageSize = 10;
 
   // Modals & Drawers
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
@@ -1860,15 +1860,6 @@ export const Leads: React.FC<LeadsProps> = ({
                     </strong>{' '}
                     of <strong className="text-[var(--text-primary)]">{filteredLeads.length}</strong> leads
                   </span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="px-2 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-primary)] text-xs cursor-pointer"
-                  >
-                    <option value={10}>10 / page</option>
-                    <option value={25}>25 / page</option>
-                    <option value={50}>50 / page</option>
-                  </select>
                 </div>
 
                 <div className="flex items-center gap-1.5">

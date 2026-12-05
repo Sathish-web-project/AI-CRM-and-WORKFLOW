@@ -24,7 +24,7 @@ import Clients from './pages/Clients'
 import Notifications from './pages/Notifications'
 import Login from './pages/Login'
 
-import api from './utils/api'
+import api, { clearAuthStorage, getStoredToken } from './utils/api'
 import { hasModulePermission, isAdminRole, RolePermissionMatrix } from './utils/rbac'
 import { UserProvider } from './UserContext'
 
@@ -67,7 +67,7 @@ export type Page =
   | 'services'
   | 'portfolio'
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('accessToken')))
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getStoredToken('accessToken')))
   const [activePage, setActivePage] = useState<Page>('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true))
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -115,9 +115,10 @@ export default function App() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
-    localStorage.removeItem('user')
+    api.post('/auth/logout', { refreshToken: getStoredToken('refreshToken') }).catch(() => {})
+    clearAuthStorage()
+    window.dispatchEvent(new Event('auth:logout'))
+    setRbacPermissions(null)
     setIsAuthenticated(false)
     setActivePage('dashboard')
   }

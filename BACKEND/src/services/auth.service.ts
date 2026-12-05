@@ -98,7 +98,9 @@ export class AuthService {
       throw new AppError('Account is temporarily locked due to multiple failed login attempts.', 403);
     }
 
-    const isValidPassword = await bcrypt.compare(passwordStr, user.passwordHash);
+    const isValidPassword = user.passwordHash
+      ? await bcrypt.compare(passwordStr, user.passwordHash).catch(() => false)
+      : false;
 
     if (!isValidPassword) {
       const failedAttempts = (user.failedLoginAttempts || 0) + 1;

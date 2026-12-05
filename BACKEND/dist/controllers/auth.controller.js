@@ -10,10 +10,32 @@ const path_1 = __importDefault(require("path"));
 const auth_service_1 = require("../services/auth.service");
 const user_repository_1 = require("../repositories/user.repository");
 const enterprise_repository_1 = require("../repositories/enterprise.repository");
+const getCookieOptions = (req, maxAgeMs) => ({
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production' || req.secure,
+    maxAge: maxAgeMs,
+    path: '/',
+});
+const parseCookieToken = (cookieHeader, key) => {
+    if (!cookieHeader)
+        return undefined;
+    for (const part of cookieHeader.split(';')) {
+        const idx = part.indexOf('=');
+        if (idx === -1)
+            continue;
+        if (part.slice(0, idx).trim() === key) {
+            return decodeURIComponent(part.slice(idx + 1).trim());
+        }
+    }
+    return undefined;
+};
 class AuthController {
     async register(req, res, next) {
         try {
             const result = await auth_service_1.authService.register(req.body);
+            res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
+            res.cookie('refreshToken', result.refreshToken, getCookieOptions(req, 30 * 24 * 60 * 60 * 1000));
             res.status(201).json({
                 success: true,
                 message: 'Registration successful',
@@ -30,6 +52,8 @@ class AuthController {
             const ipAddress = req.ip || req.socket?.remoteAddress;
             const userAgent = req.headers['user-agent'];
             const result = await auth_service_1.authService.login(email, password, ipAddress, userAgent);
+            res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
+            res.cookie('refreshToken', result.refreshToken, getCookieOptions(req, 30 * 24 * 60 * 60 * 1000));
             res.status(200).json({
                 success: true,
                 message: 'Login successful',
@@ -42,11 +66,13 @@ class AuthController {
     }
     async logout(req, res, next) {
         try {
-            const { refreshToken } = req.body;
+            const refreshToken = req.body?.refreshToken || parseCookieToken(req.headers.cookie, 'refreshToken');
             const userId = req.user?.id;
             if (userId) {
                 await auth_service_1.authService.logout(userId, refreshToken);
             }
+            res.clearCookie('accessToken', { path: '/' });
+            res.clearCookie('refreshToken', { path: '/' });
             res.status(200).json({
                 success: true,
                 message: 'Logged out successfully'
@@ -58,11 +84,12 @@ class AuthController {
     }
     async refreshToken(req, res, next) {
         try {
-            const { refreshToken } = req.body;
+            const refreshToken = req.body?.refreshToken || parseCookieToken(req.headers.cookie, 'refreshToken');
             if (!refreshToken) {
                 return res.status(400).json({ success: false, message: 'Refresh token is required' });
             }
             const result = await auth_service_1.authService.refreshToken(refreshToken);
+            res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
             res.status(200).json({
                 success: true,
                 message: 'Token refreshed successfully',
@@ -83,11 +110,11 @@ class AuthController {
                 message: 'User profile retrieved',
                 data: {
                     id: source.id,
-                    firstName: source.firstName || 'Sathishkumar',
+                    firstName: source.firstName || 'User',
                     lastName: source.lastName || '',
                     email: source.email || '',
                     phone: source.phone || '',
-                    role: source.displayRole || source.role || 'Super Admin',
+                    role: source.displayRole || source.role || 'Staff',
                     timezone: source.timezone || 'Indian Standard Time (IST)',
                     avatar: source.avatar || null,
                     organizationId: source.organizationId || 'default_org'

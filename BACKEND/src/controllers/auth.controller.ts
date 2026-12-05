@@ -7,10 +7,32 @@ import { AuthRequest } from '../middleware/auth.middleware';
 import { userRepository } from '../repositories/user.repository';
 import { enterpriseRepository } from '../repositories/enterprise.repository';
 
+const getCookieOptions = (req: Request, maxAgeMs: number) => ({
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: process.env.NODE_ENV === 'production' || req.secure,
+  maxAge: maxAgeMs,
+  path: '/',
+});
+
+const parseCookieToken = (cookieHeader: string | undefined, key: string): string | undefined => {
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === key) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return undefined;
+};
+
 export class AuthController {
   async register(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await authService.register(req.body);
+      res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
+      res.cookie('refreshToken', result.refreshToken, getCookieOptions(req, 30 * 24 * 60 * 60 * 1000));
       res.status(201).json({
         success: true,
         message: 'Registration successful',
@@ -29,6 +51,9 @@ export class AuthController {
 
       const result = await authService.login(email, password, ipAddress, userAgent);
 
+      res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
+      res.cookie('refreshToken', result.refreshToken, getCookieOptions(req, 30 * 24 * 60 * 60 * 1000));
+
       res.status(200).json({
         success: true,
         message: 'Login successful',
@@ -41,12 +66,15 @@ export class AuthController {
 
   async logout(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const { refreshToken } = req.body;
+      const refreshToken = req.body?.refreshToken || parseCookieToken(req.headers.cookie, 'refreshToken');
       const userId = req.user?.id;
       
       if (userId) {
         await authService.logout(userId, refreshToken);
       }
+
+      res.clearCookie('accessToken', { path: '/' });
+      res.clearCookie('refreshToken', { path: '/' });
 
       res.status(200).json({
         success: true,
@@ -59,12 +87,13 @@ export class AuthController {
 
   async refreshToken(req: Request, res: Response, next: NextFunction) {
     try {
-      const { refreshToken } = req.body;
+      const refreshToken = req.body?.refreshToken || parseCookieToken(req.headers.cookie, 'refreshToken');
       if (!refreshToken) {
         return res.status(400).json({ success: false, message: 'Refresh token is required' });
       }
 
       const result = await authService.refreshToken(refreshToken);
+      res.cookie('accessToken', result.accessToken, getCookieOptions(req, 15 * 60 * 1000));
       res.status(200).json({
         success: true,
         message: 'Token refreshed successfully',
@@ -85,11 +114,11 @@ export class AuthController {
         message: 'User profile retrieved',
         data: {
           id: source.id,
-          firstName: source.firstName || 'Sathishkumar',
+          firstName: source.firstName || 'User',
           lastName: source.lastName || '',
           email: source.email || '',
           phone: source.phone || '',
-          role: source.displayRole || source.role || 'Super Admin',
+          role: source.displayRole || source.role || 'Staff',
           timezone: source.timezone || 'Indian Standard Time (IST)',
           avatar: source.avatar || null,
           organizationId: source.organizationId || 'default_org'

@@ -17,7 +17,13 @@ import {
     FileText,
     BarChart3,
     Check,
-    Wallet
+    Wallet,
+    Eye,
+    Building2,
+    User,
+    Calendar,
+    History,
+    AlertCircle
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from 'recharts';
 import api from '../utils/api';
@@ -158,6 +164,8 @@ export default function Expenses() {
     const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod | ''>('');
     const [partialPayTarget, setPartialPayTarget] = useState<ExpenseItem | null>(null);
     const [partialPayInput, setPartialPayInput] = useState('');
+    const [selectedExpense, setSelectedExpense] = useState<ExpenseItem | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<ExpenseItem | null>(null);
     const [formVendor, setFormVendor] = useState('');
     const [formDescription, setFormDescription] = useState('');
     const [formApprovalBy, setFormApprovalBy] = useState('');
@@ -284,6 +292,30 @@ export default function Expenses() {
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([period, total]) => ({ period, total }));
     }, [filteredExpenses, reportPeriod]);
+
+    const employeeAnalytics = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const e of filteredExpenses) {
+            const emp = e.employee || 'Unassigned';
+            map.set(emp, (map.get(emp) || 0) + getExpenseAmounts(e).total);
+        }
+        return Array.from(map.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([name, total]) => ({ name, total }));
+    }, [filteredExpenses]);
+
+    const projectAnalytics = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const e of filteredExpenses) {
+            const proj = e.project || 'General';
+            map.set(proj, (map.get(proj) || 0) + getExpenseAmounts(e).total);
+        }
+        return Array.from(map.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 6)
+            .map(([name, total]) => ({ name, total }));
+    }, [filteredExpenses]);
 
     const openCreateModal = () => {
         setEditingExpense(null);
@@ -495,242 +527,407 @@ export default function Expenses() {
                 </div>
             )}
 
-            {/* Header */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
-                        <Receipt className="w-5 h-5 text-[var(--text-primary)]" />
+            {/* Enterprise Header */}
+            <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/30 flex items-center justify-center shrink-0">
+                        <Receipt className="w-5 h-5 text-[var(--color-primary)]" />
                     </div>
-                    <div>
-                        <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">Expenses & Reimbursements</h1>
-                        <p className="text-sm text-[var(--text-secondary)]">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="text-xl font-bold text-[var(--text-primary)] tracking-tight m-0">
+                                Expenses & Reimbursements
+                            </h1>
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--color-primary-soft)] text-[var(--color-primary)] border border-[var(--color-primary)]/25">
+                                {filteredExpenses.length} Records
+                            </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-secondary)] mt-0.5 m-0 truncate">
                             Expense tracking, multi-stage approvals, project cost tracking & PDF/Excel exports
                         </p>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1">
+                <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 shrink-0">
+                    <div className="flex items-center bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1 shrink-0">
                         <button
+                            type="button"
                             onClick={() => setViewMode('list')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${ viewMode === 'list' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                                viewMode === 'list'
+                                    ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
                         >
                             Records
                         </button>
                         <button
+                            type="button"
                             onClick={() => setViewMode('analytics')}
-                            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold ${ viewMode === 'analytics' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]' }`}
+                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                                viewMode === 'analytics'
+                                    ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
                         >
                             <BarChart3 className="w-3.5 h-3.5" /> Reports & Analytics
                         </button>
                     </div>
 
                     <button
+                        type="button"
                         onClick={handleExportCSV}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-color)]"
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--hover-bg)] whitespace-nowrap cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5 text-emerald-400" /> Excel/CSV
                     </button>
                     <button
+                        type="button"
                         onClick={handleExportPDF}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-color)]"
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--hover-bg)] whitespace-nowrap cursor-pointer"
                     >
                         <Printer className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Export PDF
                     </button>
                     <button
+                        type="button"
                         onClick={openCreateModal}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15"
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-xs font-bold shadow-sm whitespace-nowrap transition-colors cursor-pointer"
                     >
                         <Plus className="w-4 h-4" /> Add Expense
                     </button>
                 </div>
             </div>
 
-            {/* Summary KPIs */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
-                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
+            {/* Financial Summary KPIs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('all')}
+                    className="text-left rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-[var(--color-primary)]/45 p-4 transition-all cursor-pointer"
+                >
+                    <div className="text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Total Amount</span>
-                        <DollarSign className="w-4 h-4 text-[var(--color-primary)]" />
+                        <div className="w-8 h-8 rounded-lg bg-[var(--color-primary-soft)] flex items-center justify-center">
+                            <DollarSign className="w-4 h-4 text-[var(--color-primary)]" />
+                        </div>
                     </div>
-                    <div className="text-2xl font-bold text-[var(--text-primary)] mt-1">{formatINR(totalAmountSum)}</div>
-                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">{filteredExpenses.length} expense record(s)</div>
-                </div>
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
-                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                    <div className="text-2xl font-bold text-[var(--text-primary)] mt-2 tabular-nums">
+                        {formatINR(totalAmountSum)}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">
+                        {filteredExpenses.length} expense record(s)
+                    </div>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('fully_paid')}
+                    className="text-left rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-emerald-500/45 p-4 transition-all cursor-pointer"
+                >
+                    <div className="text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Paid / Partially Paid</span>
-                        <Wallet className="w-4 h-4 text-emerald-400" />
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                            <Wallet className="w-4 h-4 text-emerald-400" />
+                        </div>
                     </div>
-                    <div className="text-2xl font-bold text-emerald-400 mt-1">{formatINR(totalPaidSum)}</div>
+                    <div className="text-2xl font-bold text-emerald-400 mt-2 tabular-nums">
+                        {formatINR(totalPaidSum)}
+                    </div>
                     <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                         Fully Paid: {tabCounts.fully_paid} • Partial: {tabCounts.partially_paid}
                     </div>
-                </div>
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
-                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('partially_paid')}
+                    className="text-left rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-amber-500/45 p-4 transition-all cursor-pointer"
+                >
+                    <div className="text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Balance Amount</span>
-                        <Clock className="w-4 h-4 text-amber-400" />
+                        <div className="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center">
+                            <Clock className="w-4 h-4 text-amber-400" />
+                        </div>
                     </div>
-                    <div className="text-2xl font-bold text-amber-400 mt-1">{formatINR(totalBalanceSum)}</div>
-                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Remaining payable balance</div>
-                </div>
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
-                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between">
+                    <div className="text-2xl font-bold text-amber-400 mt-2 tabular-nums">
+                        {formatINR(totalBalanceSum)}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-tertiary)] mt-1">
+                        Remaining payable balance
+                    </div>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('pending')}
+                    className="text-left rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] hover:border-sky-500/45 p-4 transition-all cursor-pointer"
+                >
+                    <div className="text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
                         <span>Approvals Queue</span>
-                        <CheckCircle2 className="w-4 h-4 text-sky-400" />
+                        <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center">
+                            <CheckCircle2 className="w-4 h-4 text-sky-400" />
+                        </div>
                     </div>
-                    <div className="text-2xl font-bold text-sky-400 mt-1">{tabCounts.approved}</div>
+                    <div className="text-2xl font-bold text-sky-400 mt-2 tabular-nums">
+                        {tabCounts.approved}
+                    </div>
                     <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                         Approved • Pending: {tabCounts.pending}
                     </div>
-                </div>
+                </button>
             </div>
 
-            {/* 7 Main Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-color)] pb-3">
+            {/* Segmented Category Tabs */}
+            <div className="flex items-center md:flex-wrap gap-1.5 overflow-x-auto pb-1">
                 {tabsList.map((tab) => {
                     const active = activeTab === tab.id;
                     return (
                         <button
                             key={tab.id}
+                            type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${ active ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/35' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
+                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border whitespace-nowrap transition-all cursor-pointer ${
+                                active
+                                    ? 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]'
+                                    : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]'
+                            }`}
                         >
                             <span>{tab.label}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[11px]">{tab.count}</span>
+                            <span
+                                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                                    active
+                                        ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]'
+                                        : 'bg-[var(--bg-elevated)] text-[var(--text-tertiary)]'
+                                }`}
+                            >
+                                {tab.count}
+                            </span>
                         </button>
                     );
                 })}
             </div>
 
-            {/* Search & Filters */}
-            <div className="flex flex-col md:flex-row gap-3">
+            {/* Search & Filters Toolbar */}
+            <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] p-3.5 flex flex-col lg:flex-row gap-2.5">
                 <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by ID, title, vendor, employee or project..."
-                        className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
+                        placeholder="Enter ID, title, vendor, employee, or project to search..."
+                        className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--color-primary)]"
                     />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+                    )}
                 </div>
-                <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                >
-                    <option value="All">Category: All</option>
-                    {CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                            {c}
-                        </option>
-                    ))}
-                </select>
-                <select
-                    value={employeeFilter}
-                    onChange={(e) => setEmployeeFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                >
-                    <option value="All">Employee: All</option>
-                    {employees.map((emp) => (
-                        <option key={emp} value={emp}>
-                            {emp}
-                        </option>
-                    ))}
-                </select>
-                <select
-                    value={projectFilter}
-                    onChange={(e) => setProjectFilter(e.target.value)}
-                    className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
-                >
-                    <option value="All">Project: All</option>
-                    {projects.map((p) => (
-                        <option key={p} value={p}>
-                            {p}
-                        </option>
-                    ))}
-                </select>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value)}
+                        aria-label="Filter by category"
+                        className="px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                    >
+                        <option value="All">Select Category (All)</option>
+                        {CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                                {c}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={employeeFilter}
+                        onChange={(e) => setEmployeeFilter(e.target.value)}
+                        aria-label="Filter by employee"
+                        className="px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                    >
+                        <option value="All">Select Employee (All)</option>
+                        {employees.map((emp) => (
+                            <option key={emp} value={emp}>
+                                {emp}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={projectFilter}
+                        onChange={(e) => setProjectFilter(e.target.value)}
+                        aria-label="Filter by project"
+                        className="px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                    >
+                        <option value="All">Select Project (All)</option>
+                        {projects.map((p) => (
+                            <option key={p} value={p}>
+                                {p}
+                            </option>
+                        ))}
+                    </select>
+                    {(searchQuery || categoryFilter !== 'All' || employeeFilter !== 'All' || projectFilter !== 'All') && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setCategoryFilter('All');
+                                setEmployeeFilter('All');
+                                setProjectFilter('All');
+                            }}
+                            className="px-3 py-2.5 rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-xs font-semibold cursor-pointer"
+                        >
+                            Reset
+                        </button>
+                    )}
+                </div>
             </div>
 
             {loading ? (
-                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">
-                    Loading expenses...
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-3">
+                    {[1, 2, 3, 4].map((n) => (
+                        <div key={n} className="h-12 rounded-xl bg-[var(--bg-elevated)] animate-pulse" />
+                    ))}
                 </div>
             ) : viewMode === 'analytics' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                                {reportPeriod === 'monthly' ? 'Monthly Expense Trend' : 'Yearly Expense Summary'}
-                            </h3>
-                            <div className="flex bg-[var(--bg-elevated)] rounded-lg p-0.5 border border-[var(--border-color)]">
-                                <button
-                                    onClick={() => setReportPeriod('monthly')}
-                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${ reportPeriod === 'monthly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
-                                >
-                                    Monthly
-                                </button>
-                                <button
-                                    onClick={() => setReportPeriod('yearly')}
-                                    className={`px-2.5 py-1 rounded text-[11px] font-semibold ${ reportPeriod === 'yearly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
-                                >
-                                    Yearly
-                                </button>
+                <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">Paid vs Unpaid Ratio</div>
+                            <div className="text-xl font-bold text-emerald-400 mt-1">
+                                {totalAmountSum > 0 ? Math.round((totalPaidSum / totalAmountSum) * 100) : 0}% Settled
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] mt-2.5 overflow-hidden">
+                                <div
+                                    className="h-full bg-emerald-500 rounded-full"
+                                    style={{ width: `${totalAmountSum > 0 ? Math.min(100, Math.round((totalPaidSum / totalAmountSum) * 100)) : 0}%` }}
+                                />
                             </div>
                         </div>
-                        <div className="h-64">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={periodAnalytics}>
-                                    <XAxis dataKey="period" stroke="#94a3b8" fontSize={11} />
-                                    <YAxis stroke="#94a3b8" fontSize={11} />
-                                    <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
-                                    <Bar dataKey="total" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">Reimbursement Claims</div>
+                            <div className="text-xl font-bold text-[var(--text-primary)] mt-1">{tabCounts.reimbursement}</div>
+                            <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Cash / UPI out-of-pocket claims</div>
+                        </div>
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
+                            <div className="text-[11px] font-semibold text-[var(--text-secondary)]">Active Departments & Projects</div>
+                            <div className="text-xl font-bold text-[var(--color-primary)] mt-1">
+                                {projectAnalytics.length} Projects • {employeeAnalytics.length} Staff
+                            </div>
+                            <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Based on current filtered scope</div>
                         </div>
                     </div>
 
-                    <div className="crm-card p-5 space-y-4">
-                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Category-wise Expense Breakdown</h3>
-                        <div className="h-64 flex items-center">
-                            <ResponsiveContainer width="60%" height="100%">
-                                <PieChart>
-                                    <Pie data={categoryAnalytics} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80}>
-                                        {categoryAnalytics.map((_, idx) => (
-                                            <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
-                                </PieChart>
-                            </ResponsiveContainer>
-                            <div className="flex-1 space-y-1.5 text-xs">
-                                {categoryAnalytics.map((c, idx) => (
-                                    <div key={c.name} className="flex items-center justify-between text-[var(--text-secondary)]">
-                                        <span className="flex items-center gap-1.5">
-                                            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
-                                            {c.name}
-                                        </span>
-                                        <span className="font-semibold text-[var(--text-primary)]">{formatINR(c.value)}</span>
-                                    </div>
-                                ))}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                                    {reportPeriod === 'monthly' ? 'Monthly Expense Trend' : 'Yearly Expense Summary'}
+                                </h3>
+                                <div className="flex bg-[var(--bg-elevated)] rounded-lg p-0.5 border border-[var(--border-color)]">
+                                    <button
+                                        onClick={() => setReportPeriod('monthly')}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${ reportPeriod === 'monthly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
+                                    >
+                                        Monthly
+                                    </button>
+                                    <button
+                                        onClick={() => setReportPeriod('yearly')}
+                                        className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${ reportPeriod === 'yearly' ? 'bg-[var(--color-primary)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]' }`}
+                                    >
+                                        Yearly
+                                    </button>
+                                </div>
                             </div>
+                            <div className="h-64">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={periodAnalytics}>
+                                        <XAxis dataKey="period" stroke="#94a3b8" fontSize={11} />
+                                        <YAxis stroke="#94a3b8" fontSize={11} />
+                                        <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
+                                        <Bar dataKey="total" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Category-wise Expense Breakdown</h3>
+                            <div className="h-64 flex items-center">
+                                <ResponsiveContainer width="55%" height="100%">
+                                    <PieChart>
+                                        <Pie data={categoryAnalytics} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80}>
+                                            {categoryAnalytics.map((_, idx) => (
+                                                <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip contentStyle={{ backgroundColor: 'var(--chart-tooltip-bg)', borderColor: 'var(--border-color)', color: 'var(--text-primary)', borderRadius: 12 }} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                                <div className="flex-1 space-y-1.5 text-xs">
+                                    {categoryAnalytics.map((c, idx) => (
+                                        <div key={c.name} className="flex items-center justify-between text-[var(--text-secondary)]">
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }} />
+                                                {c.name}
+                                            </span>
+                                            <span className="font-semibold text-[var(--text-primary)]">{formatINR(c.value)}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-3">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Employee-wise Expenditure</h3>
+                            {employeeAnalytics.length === 0 ? (
+                                <p className="text-xs text-[var(--text-secondary)]">No employee expense records available.</p>
+                            ) : (
+                                <div className="space-y-2.5 text-xs">
+                                    {employeeAnalytics.map((row) => (
+                                        <div key={row.name} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                            <span className="font-medium text-[var(--text-primary)]">{row.name}</span>
+                                            <span className="font-bold text-[var(--color-primary)] tabular-nums">{formatINR(row.total)}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-3">
+                            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Project-wise Cost Allocation</h3>
+                            {projectAnalytics.length === 0 ? (
+                                <p className="text-xs text-[var(--text-secondary)]">No project expense records available.</p>
+                            ) : (
+                                <div className="space-y-2.5 text-xs">
+                                    {projectAnalytics.map((row) => (
+                                        <div key={row.name} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
+                                            <span className="font-medium text-[var(--text-primary)]">{row.name}</span>
+                                            <span className="font-bold text-emerald-400 tabular-nums">{formatINR(row.total)}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
             ) : (
                 <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
-                    <div className="overflow-x-auto">
+                    {/* Desktop Table */}
+                    <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-[var(--border-color)] text-[11px] uppercase text-[var(--text-secondary)] bg-[var(--bg-elevated)]">
+                                <tr className="border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-tertiary)] bg-[var(--bg-elevated)]">
                                     <th className="py-3.5 px-4">ID & Title</th>
-                                    <th className="py-3.5 px-4">Category</th>
-                                    <th className="py-3.5 px-4">Employee / Dept</th>
-                                    <th className="py-3.5 px-4">Project & Vendor</th>
-                                    <th className="py-3.5 px-4">Date & Method</th>
-                                    <th className="py-3.5 px-4">Total / Paid / Balance</th>
-                                    <th className="py-3.5 px-4">Status</th>
+                                    <th className="py-3.5 px-3">Category</th>
+                                    <th className="py-3.5 px-3">Employee / Dept</th>
+                                    <th className="py-3.5 px-3">Project & Vendor</th>
+                                    <th className="py-3.5 px-3">Date & Method</th>
+                                    <th className="py-3.5 px-3">Total / Paid / Balance</th>
+                                    <th className="py-3.5 px-3">Status</th>
                                     <th className="py-3.5 px-4 text-right">Workflow Actions</th>
                                 </tr>
                             </thead>
@@ -744,122 +941,160 @@ export default function Expenses() {
                                 ) : (
                                     filteredExpenses.map((exp) => {
                                         const { total, paid, balance, paymentStatus } = getExpenseAmounts(exp);
+                                        const paidPct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
                                         return (
-                                        <tr key={exp.id} className="hover:bg-[var(--bg-elevated)]/40">
-                                            <td className="py-3.5 px-4">
+                                        <tr
+                                            key={exp.id}
+                                            onClick={() => setSelectedExpense(exp)}
+                                            className="hover:bg-[var(--hover-bg)] transition-colors cursor-pointer"
+                                        >
+                                            <td className="py-3.5 px-4 align-top">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-mono text-[var(--color-primary)]">{exp.expenseCode}</span>
+                                                    <span className="font-mono text-[11px] font-semibold text-[var(--color-primary)]">
+                                                        {exp.expenseCode}
+                                                    </span>
                                                     {exp.aiExtracted && (
                                                         <span className="px-1.5 py-0.5 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[10px] font-semibold">
                                                             AI Receipt
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">{exp.title}</div>
-                                            </td>
-                                            <td className="py-3.5 px-4 text-[var(--text-primary)]">{exp.category}</td>
-                                            <td className="py-3.5 px-4">
-                                                <div className="text-[var(--text-primary)] font-medium">{exp.employee}</div>
-                                                <div className="text-[var(--text-secondary)]">{exp.department}</div>
-                                            </td>
-                                            <td className="py-3.5 px-4">
-                                                <div className="text-[var(--text-primary)]">{exp.vendorName}</div>
-                                                <div className="text-[var(--color-primary)]">{exp.project || 'General'}</div>
-                                            </td>
-                                            <td className="py-3.5 px-4 text-[var(--text-secondary)]">
-                                                <div>{exp.expenseDate}</div>
-                                                <div className="text-[var(--text-secondary)]">{exp.paymentMethod}</div>
-                                            </td>
-                                            <td className="py-3.5 px-4">
-                                                <div className="font-bold text-[var(--text-primary)]">{formatINR(total)}</div>
-                                                <div className="text-[11px] text-emerald-400 mt-0.5">
-                                                    Paid: {formatINR(paid)}
+                                                <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5 max-w-[190px] truncate">
+                                                    {exp.title}
                                                 </div>
-                                                <div className="text-[11px] text-amber-300">
-                                                    Balance: {formatINR(balance)}
-                                                </div>
-                                                <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${paymentBadgeStyle(paymentStatus)}`}>
-                                                    {paymentStatus}
+                                            </td>
+                                            <td className="py-3.5 px-3 align-top">
+                                                <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] font-medium text-[var(--text-primary)]">
+                                                    {exp.category}
                                                 </span>
                                             </td>
-                                            <td className="py-3.5 px-4">
-                                                <span className={`px-2 py-0.5 rounded-md font-semibold border ${statusStyle(exp.status)}`}>
+                                            <td className="py-3.5 px-3 align-top">
+                                                <div className="text-[var(--text-primary)] font-semibold">{exp.employee}</div>
+                                                <div className="text-[11px] text-[var(--text-secondary)]">{exp.department}</div>
+                                            </td>
+                                            <td className="py-3.5 px-3 align-top">
+                                                <div className="text-[var(--text-primary)] font-medium">{exp.vendorName}</div>
+                                                <div className="text-[11px] text-[var(--color-primary)]">{exp.project || 'General'}</div>
+                                            </td>
+                                            <td className="py-3.5 px-3 align-top text-[var(--text-secondary)] whitespace-nowrap">
+                                                <div className="text-[var(--text-primary)] font-medium">{exp.expenseDate}</div>
+                                                <div className="text-[11px] text-[var(--text-secondary)]">{exp.paymentMethod}</div>
+                                            </td>
+                                            <td className="py-3.5 px-3 align-top min-w-[165px]">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-bold text-[var(--text-primary)] tabular-nums">{formatINR(total)}</span>
+                                                    <span className="text-[10px] font-semibold text-[var(--text-tertiary)]">{paidPct}%</span>
+                                                </div>
+                                                <div className="h-1.5 w-full rounded-full bg-[var(--bg-elevated)] my-1 overflow-hidden">
+                                                    <div
+                                                        className={`h-full rounded-full ${
+                                                            paymentStatus === 'Fully Paid' ? 'bg-emerald-500' : 'bg-amber-400'
+                                                        }`}
+                                                        style={{ width: `${paidPct}%` }}
+                                                    />
+                                                </div>
+                                                <div className="flex items-center justify-between text-[10px]">
+                                                    <span className="text-emerald-400">Paid: {formatINR(paid)}</span>
+                                                    <span className="text-amber-300">Bal: {formatINR(balance)}</span>
+                                                </div>
+                                            </td>
+                                            <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusStyle(exp.status)}`}>
                                                     {exp.status}
                                                 </span>
-                                                <div className="text-[10px] text-[var(--text-secondary)] mt-1">
+                                                <div className="text-[10px] text-[var(--text-secondary)] mt-1 max-w-[115px] truncate" title={exp.approvalBy}>
                                                     Approver: {exp.approvalBy}
                                                 </div>
                                             </td>
-                                            <td className="py-3.5 px-4 text-right">
-                                                <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+                                            <td
+                                                className="py-3.5 px-4 align-top text-right whitespace-nowrap"
+                                                onClick={(e) => e.stopPropagation()}
+                                            >
+                                                <div className="inline-flex items-center gap-1 justify-end flex-nowrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedExpense(exp)}
+                                                        className="p-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] cursor-pointer"
+                                                        title="View Expense Details"
+                                                    >
+                                                        <Eye className="w-3.5 h-3.5" />
+                                                    </button>
                                                     {exp.receipt?.url && (
                                                         <a
                                                             href={resolveMediaUrl(exp.receipt.url)}
                                                             target="_blank"
                                                             rel="noreferrer"
-                                                            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                                            className="p-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                                             title="View Receipt"
                                                         >
-                                                            <FileText className="w-4 h-4" />
+                                                            <FileText className="w-3.5 h-3.5" />
                                                         </a>
                                                     )}
                                                     {exp.status === 'Pending' && (
                                                         <>
                                                             <button
+                                                                type="button"
                                                                 onClick={() => handleApproveAction(exp, 'Approved')}
-                                                                className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10"
+                                                                className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 cursor-pointer"
                                                                 title="Approve"
                                                             >
-                                                                <Check className="w-4 h-4" />
+                                                                <Check className="w-3.5 h-3.5" />
                                                             </button>
                                                             <button
+                                                                type="button"
                                                                 onClick={() => handleApproveAction(exp, 'Rejected')}
-                                                                className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10"
+                                                                className="p-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 cursor-pointer"
                                                                 title="Reject"
                                                             >
-                                                                <XCircle className="w-4 h-4" />
+                                                                <XCircle className="w-3.5 h-3.5" />
                                                             </button>
                                                         </>
                                                     )}
                                                     {exp.status !== 'Rejected' && paymentStatus === 'Partially Paid' && (
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 setPartialPayTarget(exp);
                                                                 setPartialPayInput(String(paid || ''));
                                                             }}
-                                                            className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30 hover:bg-amber-500/30"
+                                                            className="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-semibold border border-amber-500/30 hover:bg-amber-500/30 cursor-pointer"
                                                             title="Update payment or pay remaining balance"
                                                         >
                                                             Partially Paid
                                                         </button>
                                                     )}
                                                     {exp.status !== 'Rejected' && paymentStatus === 'Fully Paid' && (
-                                                        <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30">
+                                                        <span className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30">
                                                             Fully Paid
                                                         </span>
                                                     )}
                                                     {exp.status !== 'Rejected' && paymentStatus === 'Unpaid' && (
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 setPartialPayTarget(exp);
                                                                 setPartialPayInput('');
                                                             }}
-                                                            className="px-2.5 py-1 rounded bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-semibold border border-[var(--color-primary)]/35 hover:bg-[var(--color-primary-soft)]"
+                                                            className="px-2 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[11px] font-semibold border border-[var(--color-primary)]/35 cursor-pointer"
                                                         >
-                                                            Record Payment
+                                                            Pay
                                                         </button>
                                                     )}
                                                     <button
+                                                        type="button"
                                                         onClick={() => openEditModal(exp)}
-                                                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--color-primary)]"
+                                                        className="p-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] cursor-pointer"
+                                                        title="Edit Expense"
                                                     >
-                                                        <Edit3 className="w-4 h-4" />
+                                                        <Edit3 className="w-3.5 h-3.5" />
                                                     </button>
                                                     <button
-                                                        onClick={() => handleDelete(exp)}
-                                                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-400"
+                                                        type="button"
+                                                        onClick={() => setDeleteTarget(exp)}
+                                                        className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                                                        title="Delete Expense"
                                                     >
-                                                        <Trash2 className="w-4 h-4" />
+                                                        <Trash2 className="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
                                             </td>
@@ -869,6 +1104,77 @@ export default function Expenses() {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Mobile / Tablet Responsive Cards */}
+                    <div className="md:hidden divide-y divide-[var(--border-color)]">
+                        {filteredExpenses.length === 0 ? (
+                            <div className="p-8 text-center text-xs text-[var(--text-secondary)]">
+                                No expense claims found for this tab/filter.
+                            </div>
+                        ) : (
+                            filteredExpenses.map((exp) => {
+                                const { total, paid, balance, paymentStatus } = getExpenseAmounts(exp);
+                                return (
+                                    <div
+                                        key={exp.id}
+                                        onClick={() => setSelectedExpense(exp)}
+                                        className="p-4 space-y-2.5 hover:bg-[var(--hover-bg)] cursor-pointer"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <span className="font-mono text-[10px] font-bold text-[var(--color-primary)]">
+                                                    {exp.expenseCode}
+                                                </span>
+                                                <div className="font-bold text-sm text-[var(--text-primary)]">{exp.title}</div>
+                                                <div className="text-[11px] text-[var(--text-secondary)]">
+                                                    {exp.employee} • {exp.category}
+                                                </div>
+                                            </div>
+                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${statusStyle(exp.status)}`}>
+                                                {exp.status}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between text-xs pt-1">
+                                            <span className="font-bold text-[var(--text-primary)]">{formatINR(total)}</span>
+                                            <span className="text-emerald-400">Paid: {formatINR(paid)}</span>
+                                            <span className="text-amber-300">Bal: {formatINR(balance)}</span>
+                                        </div>
+                                        <div
+                                            className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-color)]"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            {exp.status !== 'Rejected' && paymentStatus !== 'Fully Paid' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPartialPayTarget(exp);
+                                                        setPartialPayInput(String(paid || ''));
+                                                    }}
+                                                    className="px-2.5 py-1 rounded-lg bg-[var(--color-primary-soft)] text-[var(--color-primary)] text-[11px] font-semibold"
+                                                >
+                                                    Record Pay
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => openEditModal(exp)}
+                                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] font-semibold text-[var(--text-primary)]"
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget(exp)}
+                                                className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-400 text-[11px] font-semibold"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        )}
                     </div>
                 </div>
             )}
@@ -890,12 +1196,16 @@ export default function Expenses() {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+                        <form onSubmit={handleSubmit} className="p-6 space-y-5">
                             {formReceipt && (
                                 <div className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 rounded-lg">
                                     Attached Receipt: {formReceipt.name}
                                 </div>
                             )}
+
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-primary)]">
+                                1. Expense Overview
+                            </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
@@ -1007,6 +1317,10 @@ export default function Expenses() {
                                 </div>
                             </div>
 
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-primary)] pt-2 border-t border-[var(--border-color)]">
+                                2. Payment Settlement & Balance Tracking
+                            </div>
+
                             {/* Payment Tracking: Payment Status, Partially Paid Amount, Balance Amount */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4">
                                 <div>
@@ -1079,6 +1393,10 @@ export default function Expenses() {
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-primary)] pt-2 border-t border-[var(--border-color)]">
+                                3. Vendor, Approval & Notes
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
@@ -1255,6 +1573,208 @@ export default function Expenses() {
                     </ModalPortal>
                 );
             })()}
+
+            {/* EXPENSE DETAIL DRAWER */}
+            {selectedExpense && (() => {
+                const { total, paid, balance, paymentStatus } = getExpenseAmounts(selectedExpense);
+                return (
+                    <ModalPortal>
+                        <div
+                            {...backdropCloseProps(() => setSelectedExpense(null))}
+                            className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-[2px] flex justify-end"
+                        >
+                            <div
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full max-w-xl h-full bg-[var(--bg-card)] border-l border-[var(--border-color)] shadow-2xl flex flex-col overflow-hidden"
+                            >
+                                <div className="px-6 py-4 bg-[var(--bg-elevated)] border-b border-[var(--border-color)] flex items-start justify-between gap-3">
+                                    <div>
+                                        <span className="font-mono text-xs font-bold text-[var(--color-primary)]">
+                                            {selectedExpense.expenseCode}
+                                        </span>
+                                        <h3 className="text-lg font-bold text-[var(--text-primary)] m-0">
+                                            {selectedExpense.title}
+                                        </h3>
+                                        <p className="text-xs text-[var(--text-secondary)] mt-0.5 m-0">
+                                            {selectedExpense.category} • {selectedExpense.expenseDate}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedExpense(null)}
+                                        className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Total Amount</div>
+                                            <div className="text-base font-bold text-[var(--text-primary)] mt-1">{formatINR(total)}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Paid</div>
+                                            <div className="text-base font-bold text-emerald-400 mt-1">{formatINR(paid)}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Balance</div>
+                                            <div className="text-base font-bold text-amber-300 mt-1">{formatINR(balance)}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)] flex items-center gap-1">
+                                                <User className="w-3 h-3" /> Employee & Dept
+                                            </div>
+                                            <div className="font-semibold text-[var(--text-primary)] mt-1">{selectedExpense.employee}</div>
+                                            <div className="text-[var(--text-secondary)]">{selectedExpense.department}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)] flex items-center gap-1">
+                                                <Building2 className="w-3 h-3" /> Vendor & Project
+                                            </div>
+                                            <div className="font-semibold text-[var(--text-primary)] mt-1">{selectedExpense.vendorName}</div>
+                                            <div className="text-[var(--color-primary)]">{selectedExpense.project || 'General'}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)] flex items-center gap-1">
+                                                <Calendar className="w-3 h-3" /> Payment Method
+                                            </div>
+                                            <div className="font-semibold text-[var(--text-primary)] mt-1">{selectedExpense.paymentMethod}</div>
+                                            <div className="text-[var(--text-secondary)]">{paymentStatus}</div>
+                                        </div>
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5">
+                                            <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Approval Status</div>
+                                            <div className="font-semibold text-[var(--text-primary)] mt-1">{selectedExpense.status}</div>
+                                            <div className="text-[var(--text-secondary)]">Approver: {selectedExpense.approvalBy}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-4">
+                                        <div className="text-[10px] uppercase text-[var(--text-tertiary)] mb-1">Description</div>
+                                        <p className="text-[var(--text-primary)] m-0 leading-relaxed">
+                                            {selectedExpense.description || 'No description notes recorded.'}
+                                        </p>
+                                    </div>
+
+                                    {selectedExpense.receipt?.url && (
+                                        <div className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3.5 flex items-center justify-between">
+                                            <span className="font-semibold text-[var(--text-primary)]">{selectedExpense.receipt.name || 'Expense Receipt'}</span>
+                                            <a
+                                                href={resolveMediaUrl(selectedExpense.receipt.url)}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold no-underline"
+                                            >
+                                                Open Receipt
+                                            </a>
+                                        </div>
+                                    )}
+
+                                    {Array.isArray(selectedExpense.history) && selectedExpense.history.length > 0 && (
+                                        <div className="space-y-2">
+                                            <div className="text-[11px] font-bold uppercase text-[var(--text-tertiary)] flex items-center gap-1.5">
+                                                <History className="w-3.5 h-3.5" /> Approval & Payment History
+                                            </div>
+                                            {selectedExpense.history.map((h, i) => (
+                                                <div key={h.id || i} className="rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] p-3">
+                                                    <div className="font-semibold text-[var(--text-primary)]">{h.action}</div>
+                                                    <div className="text-[var(--text-secondary)] mt-0.5">{h.details}</div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="px-6 py-3.5 bg-[var(--bg-elevated)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 text-xs">
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const target = selectedExpense;
+                                                setSelectedExpense(null);
+                                                openEditModal(target);
+                                            }}
+                                            className="px-3.5 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-semibold text-[var(--text-primary)] cursor-pointer"
+                                        >
+                                            Edit
+                                        </button>
+                                        {selectedExpense.status !== 'Rejected' && paymentStatus !== 'Fully Paid' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPartialPayTarget(selectedExpense);
+                                                    setPartialPayInput(String(paid || ''));
+                                                }}
+                                                className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] font-bold cursor-pointer"
+                                            >
+                                                Record Payment
+                                            </button>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedExpense(null)}
+                                        className="px-4 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-semibold text-[var(--text-secondary)] cursor-pointer"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </ModalPortal>
+                );
+            })()}
+
+            {/* DELETE CONFIRMATION MODAL */}
+            {deleteTarget && (
+                <ModalPortal>
+                    <div
+                        {...backdropCloseProps(() => setDeleteTarget(null))}
+                        className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-5 space-y-4"
+                        >
+                            <div className="flex items-start gap-3">
+                                <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-400 shrink-0">
+                                    <AlertCircle className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Delete Expense Record?</h3>
+                                    <p className="text-xs text-[var(--text-secondary)] mt-1 m-0">
+                                        Remove <strong className="text-[var(--text-primary)]">{deleteTarget.title}</strong> ({deleteTarget.expenseCode})? This cannot be undone.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleteTarget(null)}
+                                    className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const target = deleteTarget;
+                                        setDeleteTarget(null);
+                                        handleDelete(target);
+                                    }}
+                                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                                >
+                                    Delete Expense
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </ModalPortal>
+            )}
         </div>
     );
 }

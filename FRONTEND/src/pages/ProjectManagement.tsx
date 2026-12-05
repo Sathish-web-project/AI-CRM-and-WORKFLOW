@@ -31,6 +31,11 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useUser } from '../UserContext';
+import {
+    ProjectDashboardViews,
+    ProjectSortOption,
+    ProjectViewMode
+} from '../components/projects/ProjectDashboardViews';
 
 export type ProjectCategory = 'all' | 'active' | 'completed';
 type SecondaryStatusFilter = 'None' | 'Not Started' | 'On Hold' | 'Delayed' | 'Cancelled';
@@ -276,6 +281,9 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
     const [activeCategory, setActiveCategory] = useState<ProjectCategory>(defaultCategory);
     const [statusFilter, setStatusFilter] = useState<SecondaryStatusFilter>('None');
     const [priorityFilter, setPriorityFilter] = useState<string>('All');
+    const [managerFilter, setManagerFilter] = useState<string>('All');
+    const [sortOption, setSortOption] = useState<ProjectSortOption>('newest');
+    const [viewMode, setViewMode] = useState<ProjectViewMode>('grid');
     const [searchQuery, setSearchQuery] = useState('');
 
     // Selected Project Detail View
@@ -479,7 +487,7 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
 
     // Filtered Projects list
     const filteredProjects = useMemo(() => {
-        return projects.filter((p) => {
+        const list = projects.filter((p) => {
             if (activeCategory === 'active' && p.status !== 'Active') return false;
             if (activeCategory === 'completed' && p.status !== 'Completed' && p.progress < 100) return false;
 
@@ -489,12 +497,13 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
             if (statusFilter === 'Cancelled' && p.status !== 'Cancelled') return false;
 
             if (priorityFilter !== 'All' && p.priority !== priorityFilter) return false;
+            if (managerFilter !== 'All' && p.projectManager !== managerFilter) return false;
 
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase();
                 const hay = [
-                    p.name,
                     p.projectCode,
+                    p.name,
                     p.client,
                     p.projectManager,
                     p.description,
@@ -505,9 +514,63 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
                     .toLowerCase();
                 if (!hay.includes(q)) return false;
             }
+
             return true;
         });
-    }, [projects, activeCategory, statusFilter, priorityFilter, searchQuery]);
+
+        const prioWeight: Record<string, number> = { Urgent: 4, High: 3, Medium: 2, Low: 1 };
+        const sorted = [...list];
+        sorted.sort((a, b) => {
+            if (sortOption === 'newest') {
+                return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+            }
+            if (sortOption === 'oldest') {
+                return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+            }
+            if (sortOption === 'priority') {
+                return (prioWeight[b.priority] || 0) - (prioWeight[a.priority] || 0);
+            }
+            if (sortOption === 'progress_desc') {
+                return (b.progress || 0) - (a.progress || 0);
+            }
+            return 0;
+        });
+        return sorted;
+    }, [projects, activeCategory, statusFilter, priorityFilter, managerFilter, searchQuery, sortOption]);
+
+    const handleDuplicateProject = async (project: ProjectItem) => {
+        try {
+            const res = await api.post('/work/projects', {
+                name: `${project.name} (Copy)`,
+                client: project.client,
+                projectManager: project.projectManager,
+                teamMembers: project.teamMembers,
+                description: project.description,
+                startDate: project.startDate,
+                dueDate: project.dueDate,
+                priority: project.priority,
+                budget: project.budget,
+                status: 'Not Started',
+                progress: 0,
+                phase: 'Planning',
+                technologies: project.technologies,
+            });
+            if (res.data?.success && res.data.data) {
+                await fetchAllData();
+                setToasts((prev) => [
+                    ...prev.slice(-2),
+                    {
+                        id: Date.now().toString(),
+                        title: 'Duplicate Created',
+                        message: `Project "${project.name}" duplicated`,
+                        type: 'success'
+                    }
+                ]);
+            }
+        } catch (err) {
+            console.error('Failed to duplicate project:', err);
+        }
+    };
 
     // Upload attachments helper
     const uploadFilesForProject = async (projectId: string | number, files: File[]) => {
@@ -1750,274 +1813,54 @@ export default function ProjectManagement({ defaultCategory = 'all' }: ProjectMa
             {selectedProject ? (
                 renderProjectDetail(selectedProject)
             ) : (
-                <div className="space-y-6 animate-slide-up pb-12">
-                    {/* Header */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] flex items-center justify-center shadow-lg shadow-black/15">
-                                <FolderKanban className="w-5 h-5 text-[var(--text-primary)]" />
-                            </div>
-                            <div>
-                                <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
-                                    {categoryMeta[activeCategory].title}
-                                </h1>
-                                <p className="text-sm text-[var(--text-secondary)]">
-                                    {categoryMeta[activeCategory].subtitle}
-                                </p>
-                            </div>
-                        </div>
-
-                        <button
-                            onClick={openCreateModal}
-                            className="self-start lg:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--text-on-primary)] text-sm font-semibold shadow-lg shadow-black/15 transition-all"
-                        >
-                            <Plus className="w-4 h-4" />
-                            Add Project
-                        </button>
-                    </div>
-
-                    {/* Main Project Categories Cards / Tabs */}
-                    <div
-                        className={
-                            defaultCategory === 'all'
-                                ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
-                                : 'grid grid-cols-1 max-w-md gap-4'
-                        }
-                    >
-                        {[
-                            {
-                                id: 'all' as ProjectCategory,
-                                title: 'All Projects',
-                                badge: 'All records',
-                                count: categoryCounts.all,
-                                desc: 'Every BMS project: active, completed, on-hold and cancelled.'
-                            },
-                            {
-                                id: 'active' as ProjectCategory,
-                                title: 'Active Projects',
-                                badge: 'In progress',
-                                count: categoryCounts.active,
-                                desc: 'Projects currently being worked on by the team.'
-                            },
-                            {
-                                id: 'completed' as ProjectCategory,
-                                title: 'Completed Projects',
-                                badge: 'Finished',
-                                count: categoryCounts.completed,
-                                desc: 'Projects that have reached 100% completion.'
-                            }
-                        ]
-                            .filter((cat) => defaultCategory === 'all' || cat.id === defaultCategory)
-                            .map((cat) => {
-                                const active = activeCategory === cat.id;
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        onClick={() => {
-                                            setActiveCategory(cat.id);
-                                            setStatusFilter('None');
-                                        }}
-                                        className={`text-left p-4 rounded-2xl border transition-all ${ active ? 'bg-[var(--color-primary-soft)] border-[var(--color-primary)]/35 shadow-lg shadow-black/15' : 'bg-[var(--bg-card)] border-[var(--border-color)] hover:border-[var(--border-color)]' }`}
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-sm font-bold text-[var(--text-primary)]">{cat.title}</span>
-                                            <span className="px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--color-primary)]">
-                                                {cat.badge} • {cat.count}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-[var(--text-secondary)] mt-1.5">{cat.desc}</p>
-                                    </button>
-                                );
-                            })}
-                    </div>
-
-                    {/* Other Useful Filters + Search */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                        {defaultCategory === 'all' ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-semibold text-[var(--text-secondary)] mr-1">Filters:</span>
-                                {(
-                                    [
-                                        { label: 'Not Started', count: categoryCounts.notStarted },
-                                        { label: 'On Hold', count: categoryCounts.onHold },
-                                        { label: 'Delayed', count: categoryCounts.delayed },
-                                        { label: 'Cancelled', count: categoryCounts.cancelled }
-                                    ] as Array<{ label: SecondaryStatusFilter; count: number }>
-                                ).map((f) => {
-                                    const selected = statusFilter === f.label;
-                                    return (
-                                        <button
-                                            key={f.label}
-                                            onClick={() => setStatusFilter(selected ? 'None' : f.label)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${ selected ? f.label === 'Delayed' || f.label === 'Cancelled' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]' }`}
-                                        >
-                                            {f.label} ({f.count})
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        ) : (
-                            <div />
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="relative flex-1 sm:w-64">
-                                <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search project, ID, client, tech..."
-                                    className="w-full pl-10 pr-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] placeholder-slate-500 focus:outline-none focus:border-[var(--color-primary)]"
-                                />
-                            </div>
-
-                            <select
-                                value={priorityFilter}
-                                onChange={(e) => setPriorityFilter(e.target.value)}
-                                className="px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
-                            >
-                                <option value="All">Priority: All</option>
-                                {PRIORITIES.map((p) => (
-                                    <option key={p} value={p}>
-                                        {p}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Projects Grid */}
-                    {loading ? (
-                        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-12 text-center text-[var(--text-secondary)]">
-                            Loading projects workspace...
-                        </div>
-                    ) : filteredProjects.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)]/60 p-12 text-center space-y-3">
-                            <FolderKanban className="w-9 h-9 text-[var(--color-primary)] mx-auto opacity-80" />
-                            <h3 className="text-base font-semibold text-[var(--text-primary)]">No projects match this filter</h3>
-                            <p className="text-xs text-[var(--text-secondary)]">
-                                Create a new project or switch category/status filters above.
-                            </p>
-                            <button
-                                onClick={openCreateModal}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] text-xs font-semibold hover:bg-[var(--color-primary)]"
-                            >
-                                <Plus className="w-4 h-4" />
-                                Add Project
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                            {filteredProjects.map((project) => {
-                                const linkedTasks = getProjectTasks(project);
-                                const completedCount = linkedTasks.filter((t) => t.status === 'Completed').length;
-                                return (
-                                    <div
-                                        key={project.id}
-                                        onClick={() => {
-                                            setSelectedProjectId(project.id);
-                                            setDetailTab('overview');
-                                        }}
-                                        className="group cursor-pointer rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 hover:border-[var(--color-primary)]/45 transition-all flex flex-col justify-between gap-4 shadow-sm"
-                                    >
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[11px] font-mono text-[var(--color-primary)]">
-                                                    {project.projectCode}
-                                                </span>
-                                                <div className="flex items-center gap-1.5">
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${priorityBadge( project.priority )}`}
-                                                    >
-                                                        {project.priority}
-                                                    </span>
-                                                    <span
-                                                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadge( project.status )}`}
-                                                    >
-                                                        {project.status}
-                                                    </span>
-                                                    {project.isDelayed && (
-                                                        <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                                            Delayed
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <h3 className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
-                                                    {project.name}
-                                                </h3>
-                                                <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] mt-1">
-                                                    <Building2 className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
-                                                    <span>{project.client}</span>
-                                                    <span>•</span>
-                                                    <span>PM: {project.projectManager}</span>
-                                                </div>
-                                            </div>
-
-                                            {project.technologies.length > 0 && (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {project.technologies.slice(0, 4).map((tech) => (
-                                                        <span
-                                                            key={tech}
-                                                            className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[10px] text-[var(--text-secondary)]"
-                                                        >
-                                                            {tech}
-                                                        </span>
-                                                    ))}
-                                                    {project.technologies.length > 4 && (
-                                                        <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[10px] text-[var(--text-secondary)]">
-                                                            +{project.technologies.length - 4}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="space-y-3 pt-2 border-t border-[var(--border-color)]">
-                                            <div>
-                                                <div className="flex items-center justify-between text-xs mb-1.5">
-                                                    <span className="text-[var(--text-secondary)]">Progress</span>
-                                                    <span className="font-bold text-[var(--text-primary)]">{project.progress}%</span>
-                                                </div>
-                                                <div className="h-2 w-full rounded-full bg-[var(--bg-elevated)] overflow-hidden">
-                                                    <div
-                                                        className={`h-full transition-all ${ project.status === 'Completed' ? 'bg-emerald-500' : 'bg-[var(--color-primary)]' }`}
-                                                        style={{ width: `${project.progress}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                                                <div className="flex items-center gap-3">
-                                                    <span className="flex items-center gap-1">
-                                                        <Users className="w-3.5 h-3.5" />
-                                                        {project.teamMembers.length}
-                                                    </span>
-                                                    <span className="flex items-center gap-1">
-                                                        <ListTodo className="w-3.5 h-3.5" />
-                                                        {completedCount}/{linkedTasks.length}
-                                                    </span>
-                                                    <span className="text-emerald-400 font-semibold">
-                                                        {formatCurrency(project.budget)}
-                                                    </span>
-                                                </div>
-                                                <span
-                                                    className={`flex items-center gap-1 ${ project.isDelayed ? 'text-rose-400 font-semibold' : '' }`}
-                                                >
-                                                    <Calendar className="w-3.5 h-3.5" />
-                                                    {formatDateShort(project.dueDate)}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
+                <ProjectDashboardViews
+                    defaultCategory={defaultCategory}
+                    activeCategory={activeCategory}
+                    onCategoryChange={(cat) => setActiveCategory(cat)}
+                    projects={projects}
+                    filteredProjects={filteredProjects}
+                    loading={loading}
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    priorityFilter={priorityFilter}
+                    onPriorityFilterChange={setPriorityFilter}
+                    statusFilter={statusFilter}
+                    onStatusFilterChange={(s) => setStatusFilter(s as SecondaryStatusFilter)}
+                    managerFilter={managerFilter}
+                    onManagerFilterChange={setManagerFilter}
+                    sortOption={sortOption}
+                    onSortOptionChange={setSortOption}
+                    viewMode={viewMode}
+                    onViewModeChange={setViewMode}
+                    onClearAllFilters={() => {
+                        setSearchQuery('');
+                        setPriorityFilter('All');
+                        setStatusFilter('None');
+                        setManagerFilter('All');
+                    }}
+                    onOpenCreate={openCreateModal}
+                    onViewProject={(project, initialTab = 'overview') => {
+                        setSelectedProjectId(project.id);
+                        setDetailTab(initialTab);
+                    }}
+                    onEditProject={openEditModal}
+                    onDeleteProject={handleDeleteProject}
+                    onDuplicateProject={handleDuplicateProject}
+                    onArchiveProject={(project) =>
+                        handleProjectUpdate(
+                            project,
+                            { status: 'On Hold' },
+                            'Status Changed',
+                            'Archived / moved from Completed to On Hold',
+                            'Project Updated'
+                        )
+                    }
+                    getProjectTasks={getProjectTasks}
+                    formatCurrency={formatCurrency}
+                    formatDateShort={formatDateShort}
+                    priorityBadge={priorityBadge}
+                    statusBadge={statusBadge}
+                />
             )}
 
             {/* ADD / EDIT PROJECT MODAL */}

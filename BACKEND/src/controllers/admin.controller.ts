@@ -292,7 +292,7 @@ export class AdminController {
       const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
       if (!normalizedEmail) return res.status(400).json({ success: false, message: 'Email is required' });
 
-      const { data: existing } = await supabase.from('users').select('id').eq('email', normalizedEmail).maybeSingle();
+      const { data: existing } = await supabase.from('users').select('id').ilike('email', normalizedEmail).limit(1).maybeSingle();
       if (existing) {
         return res.status(409).json({ success: false, message: 'A CRM user with this email already exists.' });
       }

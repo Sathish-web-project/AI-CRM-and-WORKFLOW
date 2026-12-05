@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, Sun, Moon, ArrowRight, User, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
 import LegalDocumentModal, { LegalDocType } from '../components/LegalDocumentModal';
+import { clearAuthStorage } from '../utils/api';
 
 interface LoginProps {
   onLogin: () => void;
@@ -47,15 +48,17 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
 
     setIsLoading(true);
     try {
+      const apiBase = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5001/api/v1';
       const endpoint = mode === 'register'
-        ? 'http://localhost:5001/api/v1/auth/register'
-        : 'http://localhost:5001/api/v1/auth/login';
+        ? `${apiBase}/auth/register`
+        : `${apiBase}/auth/login`;
       const payload = mode === 'register'
-        ? { name: fullName.trim(), email: trimmedEmail, password }
-        : { email: trimmedEmail, password };
+        ? { name: fullName.trim(), email: trimmedEmail, password, rememberMe }
+        : { email: trimmedEmail, password, rememberMe };
 
       const response = await fetch(endpoint, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         },
@@ -65,24 +68,27 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
       const data = await response.json();
 
       if (response.ok && data.success && data.data?.accessToken) {
-        localStorage.setItem('accessToken', data.data.accessToken);
+        clearAuthStorage();
+        const storage = rememberMe ? localStorage : sessionStorage;
+        storage.setItem('accessToken', data.data.accessToken);
         if (data.data.refreshToken) {
-          localStorage.setItem('refreshToken', data.data.refreshToken);
+          storage.setItem('refreshToken', data.data.refreshToken);
         }
         if (data.data.user) {
           const rawAvatar = data.data.user.avatar || null;
           const avatarUrl = rawAvatar && rawAvatar.startsWith('/uploads/') ? `http://localhost:5001${rawAvatar}` : rawAvatar;
-          localStorage.setItem('user', JSON.stringify(data.data.user));
-          localStorage.setItem('nexus_user_profile', JSON.stringify({
+          storage.setItem('user', JSON.stringify(data.data.user));
+          storage.setItem('nexus_user_profile', JSON.stringify({
             firstName: data.data.user.firstName || 'User',
             lastName: data.data.user.lastName || '',
             email: data.data.user.email,
             phone: data.data.user.phone || '',
-            role: data.data.user.role || 'ADMIN',
+            role: data.data.user.role || 'Staff',
             timezone: data.data.user.timezone || 'Indian Standard Time (IST)',
             avatar: avatarUrl,
           }));
         }
+        window.dispatchEvent(new Event('auth:login'));
         onLogin();
       } else {
         setErrorMsg(data.message || 'Authentication failed. Please check your credentials.');
