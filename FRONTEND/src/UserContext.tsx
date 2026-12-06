@@ -1,13 +1,31 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api, { getStoredToken } from './utils/api';
 
+export interface NotificationPrefsMap {
+  newLead: boolean;
+  dealStage: boolean;
+  meetingReminder: boolean;
+  aiInsights: boolean;
+  teamActivity: boolean;
+}
+
 export interface UserProfile {
   firstName: string;
   lastName: string;
+  displayName?: string;
   email: string;
   phone: string;
+  username?: string;
+  jobTitle?: string;
+  department?: string;
   role: string;
   timezone: string;
+  language?: string;
+  dateFormat?: string;
+  timeFormat?: string;
+  preferredCurrency?: string;
+  defaultLandingPage?: string;
+  notificationPrefs?: NotificationPrefsMap;
   avatar: string | null;
 }
 
@@ -17,13 +35,31 @@ interface UserContextType {
   saveProfile: (profile: UserProfile) => Promise<UserProfile>;
 }
 
+const DEFAULT_NOTIF_PREFS: NotificationPrefsMap = {
+  newLead: true,
+  dealStage: true,
+  meetingReminder: true,
+  aiInsights: false,
+  teamActivity: false,
+};
+
 const DEFAULT_NEUTRAL_PROFILE: UserProfile = {
   firstName: 'User',
   lastName: '',
+  displayName: 'User',
   email: '',
   phone: '',
+  username: '',
+  jobTitle: '',
+  department: '',
   role: 'Staff',
-  timezone: 'Indian Standard Time (IST)',
+  timezone: 'Asia/Kolkata (IST)',
+  language: 'English (US)',
+  dateFormat: 'DD/MM/YYYY',
+  timeFormat: '12-hour (AM/PM)',
+  preferredCurrency: 'INR (₹)',
+  defaultLandingPage: 'dashboard',
+  notificationPrefs: DEFAULT_NOTIF_PREFS,
   avatar: null,
 };
 
@@ -41,13 +77,25 @@ function resolveAvatarUrl(avatar?: string | null): string | null {
 }
 
 function normalizeProfile(raw: any): UserProfile {
+  const firstName = raw?.firstName || 'User';
+  const lastName = raw?.lastName ?? '';
   return {
-    firstName: raw?.firstName || 'User',
-    lastName: raw?.lastName ?? '',
+    firstName,
+    lastName,
+    displayName: raw?.displayName || `${firstName} ${lastName}`.trim(),
     email: raw?.email || '',
     phone: raw?.phone || '',
+    username: raw?.username || (raw?.email ? String(raw.email).split('@')[0] : ''),
+    jobTitle: raw?.jobTitle || raw?.designation || '',
+    department: raw?.department || '',
     role: raw?.role || 'Staff',
-    timezone: raw?.timezone || 'Indian Standard Time (IST)',
+    timezone: raw?.timezone || 'Asia/Kolkata (IST)',
+    language: raw?.language || 'English (US)',
+    dateFormat: raw?.dateFormat || 'DD/MM/YYYY',
+    timeFormat: raw?.timeFormat || '12-hour (AM/PM)',
+    preferredCurrency: raw?.preferredCurrency || 'INR (₹)',
+    defaultLandingPage: raw?.defaultLandingPage || 'dashboard',
+    notificationPrefs: { ...DEFAULT_NOTIF_PREFS, ...(raw?.notificationPrefs || {}) },
     avatar: resolveAvatarUrl(raw?.avatar || null),
   };
 }

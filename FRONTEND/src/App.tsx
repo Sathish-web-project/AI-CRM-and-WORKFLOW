@@ -143,19 +143,24 @@ export default function App() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    api.get('/admin/roles/my-permissions')
-      .then((res) => {
-        if (res.data?.success && res.data?.data) {
-          setRbacPermissions(res.data.data.permissions || null);
-          const resolvedRole = res.data.data.rawRole || res.data.data.role || 'ADMIN';
-          setUserRole(resolvedRole);
-          if (!isAdminRole(resolvedRole) && activePage === 'dashboard') {
-            setActivePage('tasks');
+    const fetchMyPerms = () => {
+      api.get('/admin/roles/my-permissions')
+        .then((res) => {
+          if (res.data?.success && res.data?.data) {
+            setRbacPermissions(res.data.data.permissions || null);
+            const resolvedRole = res.data.data.rawRole || res.data.data.role || 'ADMIN';
+            setUserRole(resolvedRole);
+            if (!isAdminRole(resolvedRole) && activePage === 'dashboard') {
+              setActivePage('tasks');
+            }
           }
-        }
-      })
-      .catch(() => { /* fallback to open defaults */ });
+        })
+        .catch(() => { /* fallback to open defaults */ });
+    };
+    fetchMyPerms();
     refreshUnreadNotifications();
+    window.addEventListener('rbac:updated', fetchMyPerms);
+    return () => window.removeEventListener('rbac:updated', fetchMyPerms);
   }, [isAuthenticated, activePage]);
 
   useEffect(() => {
@@ -174,7 +179,7 @@ export default function App() {
   const pageModuleMap: Partial<Record<Page, string>> = {
     leads: 'Leads',
     contacts: 'Contacts',
-    clients: 'Contacts',
+    clients: 'Client Management',
     meetings: 'Meetings',
     tasks: 'Tasks',
     projects: 'Projects',
@@ -184,6 +189,11 @@ export default function App() {
     expenses: 'Expenses',
     invoice: 'Invoice',
     payment: 'Payment',
+    ai: 'AI Assistant',
+    notifications: 'Notifications',
+    reports: 'Analytics Dashboard',
+    services: 'Services',
+    portfolio: 'Portfolio',
     'team-management': 'Team Management',
     designation: 'Designation',
     'roles-permissions': 'Roles & Permission',
@@ -199,21 +209,21 @@ export default function App() {
     meetings: <Meetings onNavigate={setActivePage} />,
     tasks: <Tasks onNavigate={setActivePage} />,
     projects: <ProjectManagement defaultCategory="all" onNavigate={setActivePage} />,
-    ai: <AIAssistant />,
-    notifications: <Notifications onNavigate={setActivePage} />,
-    reports: <Reports />,
-    settings: <Settings onLogout={handleLogout} />,
-    'agent-requirements': <AIAssistant />,
-    'agent-scoring': <AIAssistant />,
-    'agent-meetings': <AIAssistant />,
-    'agent-negotiation': <AIAssistant />,
-    'agent-proposals': <AIAssistant />,
-    'agent-planning': <AIAssistant />,
-    'agent-tasks': <AIAssistant />,
-    'agent-team': <AIAssistant />,
-    'agent-progress': <AIAssistant />,
-    'agent-deployment': <AIAssistant />,
-    'agent-maintenance': <AIAssistant />,
+    ai: <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
+    notifications: <Notifications onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
+    reports: <Reports onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
+    settings: <Settings onLogout={handleLogout} themeMode={themeMode} onSetThemeMode={setThemeMode} />,
+    'agent-requirements': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="CRM Intelligence" />,
+    'agent-scoring': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="CRM Intelligence" />,
+    'agent-meetings': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Meeting Intelligence" />,
+    'agent-negotiation': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Business Recommendations" />,
+    'agent-proposals': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Business Recommendations" />,
+    'agent-planning': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Project Intelligence" />,
+    'agent-tasks': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Project Intelligence" />,
+    'agent-team': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Project Intelligence" />,
+    'agent-progress': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Business Intelligence" />,
+    'agent-deployment': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Project Intelligence" />,
+    'agent-maintenance': <AIAssistant onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} initialCategory="Business Recommendations" />,
     'clients': <Clients onNavigate={setActivePage} rbacPermissions={rbacPermissions} userRole={userRole} />,
     'projects-all': <ProjectManagement defaultCategory="all" onNavigate={setActivePage} />,
     'projects-active': <ProjectManagement defaultCategory="active" onNavigate={setActivePage} />,
@@ -221,10 +231,10 @@ export default function App() {
     'expenses': <Expenses />,
     'invoice': <Invoices />,
     'payment': <Payments />,
-    'team-management': <TeamManagement />,
-    'designation': <Designations />,
+    'team-management': <TeamManagement rbacPermissions={rbacPermissions} userRole={userRole} />,
+    'designation': <Designations rbacPermissions={rbacPermissions} userRole={userRole} onNavigate={setActivePage} />,
     'roles-permissions': <RolesPermissions />,
-    'users': <UsersManagement />,
+    'users': <UsersManagement rbacPermissions={rbacPermissions} userRole={userRole} />,
     'services': <Services onNavigate={setActivePage} />,
     'portfolio': <Portfolio />,
   }

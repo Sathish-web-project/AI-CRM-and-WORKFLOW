@@ -5,7 +5,7 @@ import { User, Role } from '../types/auth.types';
 
 const LOCAL_DB_DIR = path.join(process.cwd(), '.local-db');
 
-function readLocalProfiles(): Record<string, any> {
+export function readLocalProfiles(): Record<string, any> {
   try {
     if (!fs.existsSync(LOCAL_DB_DIR)) fs.mkdirSync(LOCAL_DB_DIR, { recursive: true });
     const filePath = path.join(LOCAL_DB_DIR, 'user_profiles.json');
@@ -17,13 +17,35 @@ function readLocalProfiles(): Record<string, any> {
   }
 }
 
-function writeLocalProfiles(profiles: Record<string, any>) {
+export function writeLocalProfiles(profiles: Record<string, any>) {
   try {
     if (!fs.existsSync(LOCAL_DB_DIR)) fs.mkdirSync(LOCAL_DB_DIR, { recursive: true });
     const filePath = path.join(LOCAL_DB_DIR, 'user_profiles.json');
     fs.writeFileSync(filePath, JSON.stringify(profiles, null, 2), 'utf-8');
   } catch (err) {
     console.error('Failed to persist local user profiles:', err);
+  }
+}
+
+export function setLocalProfileExtra(id: string, patch: Record<string, any>) {
+  const safePatch = { ...patch };
+  delete safePatch.password;
+  delete safePatch.passwordHash;
+  delete safePatch.passwordResetToken;
+  const profiles = readLocalProfiles();
+  profiles[id] = {
+    ...(profiles[id] || {}),
+    ...safePatch,
+    updatedAt: new Date().toISOString(),
+  };
+  writeLocalProfiles(profiles);
+}
+
+export function deleteLocalProfileExtra(id: string) {
+  const profiles = readLocalProfiles();
+  if (id in profiles) {
+    delete profiles[id];
+    writeLocalProfiles(profiles);
   }
 }
 
@@ -41,6 +63,7 @@ export class UserRepository {
     if (!data) return null;
     const extra = readLocalProfiles()[data.id] || {};
     return {
+      ...extra,
       ...data,
       phone: data.phone || extra.phone || '',
       timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
@@ -62,6 +85,7 @@ export class UserRepository {
     if (!data) return null;
     const extra = readLocalProfiles()[data.id] || {};
     return {
+      ...extra,
       ...data,
       phone: data.phone || extra.phone || '',
       timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',

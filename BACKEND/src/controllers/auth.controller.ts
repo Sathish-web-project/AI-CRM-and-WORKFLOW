@@ -116,10 +116,26 @@ export class AuthController {
           id: source.id,
           firstName: source.firstName || 'User',
           lastName: source.lastName || '',
+          displayName: source.displayName || `${source.firstName || 'User'} ${source.lastName || ''}`.trim(),
           email: source.email || '',
           phone: source.phone || '',
+          username: source.username || (source.email ? String(source.email).split('@')[0] : ''),
+          jobTitle: source.jobTitle || source.designation || '',
+          department: source.department || '',
           role: source.displayRole || source.role || 'Staff',
-          timezone: source.timezone || 'Indian Standard Time (IST)',
+          timezone: source.timezone || 'Asia/Kolkata (IST)',
+          language: source.language || 'English (US)',
+          dateFormat: source.dateFormat || 'DD/MM/YYYY',
+          timeFormat: source.timeFormat || '12-hour (AM/PM)',
+          preferredCurrency: source.preferredCurrency || 'INR (₹)',
+          defaultLandingPage: source.defaultLandingPage || 'dashboard',
+          notificationPrefs: source.notificationPrefs || {
+            newLead: true,
+            dealStage: true,
+            meetingReminder: true,
+            aiInsights: false,
+            teamActivity: false
+          },
           avatar: source.avatar || null,
           organizationId: source.organizationId || 'default_org'
         }
@@ -156,9 +172,19 @@ export class AuthController {
       const updatePayload: Record<string, any> = {};
       if (typeof body.firstName === 'string') updatePayload.firstName = body.firstName.trim();
       if (typeof body.lastName === 'string') updatePayload.lastName = body.lastName.trim();
+      if (typeof body.displayName === 'string') updatePayload.displayName = body.displayName.trim();
       if (typeof body.email === 'string' && body.email.trim()) updatePayload.email = body.email.trim().toLowerCase();
       if (typeof body.phone === 'string') updatePayload.phone = body.phone.trim();
+      if (typeof body.username === 'string') updatePayload.username = body.username.trim();
+      if (typeof body.jobTitle === 'string') updatePayload.jobTitle = body.jobTitle.trim();
+      if (typeof body.department === 'string') updatePayload.department = body.department.trim();
       if (typeof body.timezone === 'string') updatePayload.timezone = body.timezone.trim();
+      if (typeof body.language === 'string') updatePayload.language = body.language.trim();
+      if (typeof body.dateFormat === 'string') updatePayload.dateFormat = body.dateFormat.trim();
+      if (typeof body.timeFormat === 'string') updatePayload.timeFormat = body.timeFormat.trim();
+      if (typeof body.preferredCurrency === 'string') updatePayload.preferredCurrency = body.preferredCurrency.trim();
+      if (typeof body.defaultLandingPage === 'string') updatePayload.defaultLandingPage = body.defaultLandingPage.trim();
+      if (body.notificationPrefs && typeof body.notificationPrefs === 'object') updatePayload.notificationPrefs = body.notificationPrefs;
       if (typeof body.role === 'string' && body.role.trim()) updatePayload.displayRole = body.role.trim();
       if (avatarUrl !== undefined) updatePayload.avatar = avatarUrl;
 
@@ -172,11 +198,27 @@ export class AuthController {
           id: updatedUser?.id || userId,
           firstName: updatedUser?.firstName || body.firstName || '',
           lastName: updatedUser?.lastName ?? body.lastName ?? '',
+          displayName: updatedUser?.displayName || body.displayName || `${updatedUser?.firstName || ''} ${updatedUser?.lastName || ''}`.trim(),
           email: updatedUser?.email || body.email || '',
           phone: updatedUser?.phone ?? body.phone ?? '',
+          username: updatedUser?.username ?? body.username ?? '',
+          jobTitle: updatedUser?.jobTitle ?? body.jobTitle ?? '',
+          department: updatedUser?.department ?? body.department ?? '',
           role: updatedUser?.displayRole || body.role || updatedUser?.role || 'Super Admin',
-          timezone: updatedUser?.timezone || body.timezone || 'Indian Standard Time (IST)',
-          avatar: updatedUser?.avatar ?? avatarUrl ?? null,
+          timezone: updatedUser?.timezone || body.timezone || 'Asia/Kolkata (IST)',
+          language: updatedUser?.language || body.language || 'English (US)',
+          dateFormat: updatedUser?.dateFormat || body.dateFormat || 'DD/MM/YYYY',
+          timeFormat: updatedUser?.timeFormat || body.timeFormat || '12-hour (AM/PM)',
+          preferredCurrency: updatedUser?.preferredCurrency || body.preferredCurrency || 'INR (₹)',
+          defaultLandingPage: updatedUser?.defaultLandingPage || body.defaultLandingPage || 'dashboard',
+          notificationPrefs: updatedUser?.notificationPrefs || body.notificationPrefs || {
+            newLead: true,
+            dealStage: true,
+            meetingReminder: true,
+            aiInsights: false,
+            teamActivity: false
+          },
+          avatar: avatarUrl === null ? null : (updatedUser?.avatar ?? avatarUrl ?? null),
           organizationId: updatedUser?.organizationId || req.user?.organizationId || 'default_org'
         }
       });

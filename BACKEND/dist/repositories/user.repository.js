@@ -4,6 +4,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.userRepository = exports.UserRepository = void 0;
+exports.readLocalProfiles = readLocalProfiles;
+exports.writeLocalProfiles = writeLocalProfiles;
+exports.setLocalProfileExtra = setLocalProfileExtra;
+exports.deleteLocalProfileExtra = deleteLocalProfileExtra;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const database_1 = require("../config/database");
@@ -33,6 +37,26 @@ function writeLocalProfiles(profiles) {
         console.error('Failed to persist local user profiles:', err);
     }
 }
+function setLocalProfileExtra(id, patch) {
+    const safePatch = { ...patch };
+    delete safePatch.password;
+    delete safePatch.passwordHash;
+    delete safePatch.passwordResetToken;
+    const profiles = readLocalProfiles();
+    profiles[id] = {
+        ...(profiles[id] || {}),
+        ...safePatch,
+        updatedAt: new Date().toISOString(),
+    };
+    writeLocalProfiles(profiles);
+}
+function deleteLocalProfileExtra(id) {
+    const profiles = readLocalProfiles();
+    if (id in profiles) {
+        delete profiles[id];
+        writeLocalProfiles(profiles);
+    }
+}
 class UserRepository {
     async findByEmail(email) {
         const normalized = email.trim().toLowerCase();
@@ -48,6 +72,7 @@ class UserRepository {
             return null;
         const extra = readLocalProfiles()[data.id] || {};
         return {
+            ...extra,
             ...data,
             phone: data.phone || extra.phone || '',
             timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',
@@ -69,6 +94,7 @@ class UserRepository {
             return null;
         const extra = readLocalProfiles()[data.id] || {};
         return {
+            ...extra,
             ...data,
             phone: data.phone || extra.phone || '',
             timezone: data.timezone || extra.timezone || 'Indian Standard Time (IST)',

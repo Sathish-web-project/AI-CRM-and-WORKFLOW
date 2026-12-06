@@ -9,20 +9,29 @@ class NotificationRepository {
             .select('*')
             .eq('organizationId', orgId)
             .order('createdAt', { ascending: false })
-            .limit(20);
+            .limit(50);
         if (!first.error)
             return (first.data || []);
         if (first.error.code === '42703') {
-            const fallback = await database_1.supabase.from('notifications').select('*').limit(20);
+            const fallback = await database_1.supabase.from('notifications').select('*').limit(50);
             if (!fallback.error)
                 return (fallback.data || []);
         }
         return [];
     }
-    async markAsRead(id, orgId) {
+    async markAsRead(id, orgId, read = true) {
         const { error } = await database_1.supabase
             .from('notifications')
-            .update({ read: true })
+            .update({ read })
+            .eq('id', id)
+            .eq('organizationId', orgId);
+        if (error)
+            throw error;
+    }
+    async deleteNotification(id, orgId) {
+        const { error } = await database_1.supabase
+            .from('notifications')
+            .delete()
             .eq('id', id)
             .eq('organizationId', orgId);
         if (error)

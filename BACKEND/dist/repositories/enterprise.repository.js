@@ -8,6 +8,7 @@ const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const crypto_1 = __importDefault(require("crypto"));
 const database_1 = require("../config/database");
+const rbacCatalog_1 = require("../utils/rbacCatalog");
 const LOCAL_DB_DIR = path_1.default.join(process.cwd(), '.local-db');
 function ensureLocalDir() {
     if (!fs_1.default.existsSync(LOCAL_DB_DIR)) {
@@ -44,197 +45,7 @@ function isMissingTableError(error) {
         msg.includes('could not find the table') ||
         msg.includes('schema cache'));
 }
-exports.DEFAULT_ROLE_MATRIX_SEED = [
-    {
-        name: 'Super Admin',
-        description: 'Complete system access across all CRM, Finance, HR and Security modules',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: true, create: true, edit: true, delete: true, approve: true },
-            Contacts: { view: true, create: true, edit: true, delete: true, approve: true },
-            Meetings: { view: true, create: true, edit: true, delete: true, approve: true },
-            Tasks: { view: true, create: true, edit: true, delete: true, approve: true },
-            Projects: { view: true, create: true, edit: true, delete: true, approve: true },
-            Expenses: { view: true, create: true, edit: true, delete: true, approve: true },
-            Invoice: { view: true, create: true, edit: true, delete: true, approve: true },
-            Payment: { view: true, create: true, edit: true, delete: true, approve: true },
-            'Team Management': { view: true, create: true, edit: true, delete: true, approve: true },
-            Designation: { view: true, create: true, edit: true, delete: true, approve: true },
-            'Roles & Permission': { view: true, create: true, edit: true, delete: true, approve: true },
-            Users: { view: true, create: true, edit: true, delete: true, approve: true },
-            Settings: { view: true, create: true, edit: true, delete: true, approve: true }
-        }
-    },
-    {
-        name: 'Admin',
-        description: 'Manage CRM operations, finances, teams and user accounts',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: true, create: true, edit: true, delete: true, approve: false },
-            Contacts: { view: true, create: true, edit: true, delete: true, approve: false },
-            Meetings: { view: true, create: true, edit: true, delete: true, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: true, approve: false },
-            Projects: { view: true, create: true, edit: true, delete: true, approve: false },
-            Expenses: { view: true, create: true, edit: true, delete: false, approve: true },
-            Invoice: { view: true, create: true, edit: true, delete: false, approve: true },
-            Payment: { view: true, create: true, edit: true, delete: false, approve: true },
-            'Team Management': { view: true, create: true, edit: true, delete: false, approve: false },
-            Designation: { view: true, create: true, edit: true, delete: false, approve: false },
-            'Roles & Permission': { view: true, create: true, edit: true, delete: false, approve: false },
-            Users: { view: true, create: true, edit: true, delete: true, approve: false },
-            Settings: { view: true, create: false, edit: true, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Manager',
-        description: 'Manage team and projects with expense approval',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: true, create: true, edit: true, delete: false, approve: false },
-            Contacts: { view: true, create: true, edit: true, delete: false, approve: false },
-            Meetings: { view: true, create: true, edit: true, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: true, approve: true },
-            Projects: { view: true, create: true, edit: true, delete: false, approve: true },
-            Expenses: { view: true, create: true, edit: true, delete: false, approve: true },
-            Invoice: { view: true, create: false, edit: false, delete: false, approve: false },
-            Payment: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: true, create: false, edit: true, delete: false, approve: false },
-            Designation: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: true, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: true, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Sales Executive',
-        description: 'Manage leads, contacts, meetings and proposals',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: true, create: true, edit: true, delete: false, approve: false },
-            Contacts: { view: true, create: true, edit: true, delete: false, approve: false },
-            Meetings: { view: true, create: true, edit: true, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: false, approve: false },
-            Projects: { view: true, create: false, edit: false, delete: false, approve: false },
-            Expenses: { view: true, create: true, edit: false, delete: false, approve: false },
-            Invoice: { view: true, create: true, edit: false, delete: false, approve: false },
-            Payment: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: false, create: false, edit: false, delete: false, approve: false },
-            Designation: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: false, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Project Manager',
-        description: 'Manage assigned projects, milestones and team tasks',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: true, create: false, edit: false, delete: false, approve: false },
-            Contacts: { view: true, create: true, edit: true, delete: false, approve: false },
-            Meetings: { view: true, create: true, edit: true, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: true, approve: true },
-            Projects: { view: true, create: true, edit: true, delete: false, approve: true },
-            Expenses: { view: true, create: true, edit: true, delete: false, approve: true },
-            Invoice: { view: true, create: true, edit: false, delete: false, approve: false },
-            Payment: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: true, create: false, edit: false, delete: false, approve: false },
-            Designation: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: false, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Developer',
-        description: 'Manage assigned tasks and project engineering deliverables',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: false, create: false, edit: false, delete: false, approve: false },
-            Contacts: { view: false, create: false, edit: false, delete: false, approve: false },
-            Meetings: { view: true, create: false, edit: false, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: false, approve: false },
-            Projects: { view: true, create: false, edit: true, delete: false, approve: false },
-            Expenses: { view: true, create: true, edit: false, delete: false, approve: false },
-            Invoice: { view: false, create: false, edit: false, delete: false, approve: false },
-            Payment: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: true, create: false, edit: false, delete: false, approve: false },
-            Designation: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: false, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Accountant',
-        description: 'Manage expenses, invoices and client payments',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: false, create: false, edit: false, delete: false, approve: false },
-            Contacts: { view: true, create: false, edit: false, delete: false, approve: false },
-            Meetings: { view: true, create: false, edit: false, delete: false, approve: false },
-            Tasks: { view: true, create: false, edit: false, delete: false, approve: false },
-            Projects: { view: true, create: false, edit: false, delete: false, approve: false },
-            Expenses: { view: true, create: true, edit: true, delete: false, approve: true },
-            Invoice: { view: true, create: true, edit: true, delete: false, approve: true },
-            Payment: { view: true, create: true, edit: true, delete: false, approve: true },
-            'Team Management': { view: true, create: false, edit: false, delete: false, approve: false },
-            Designation: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: false, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'HR Manager',
-        description: 'Manage employee profiles, designations, attendance and leave',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: false, create: false, edit: false, delete: false, approve: false },
-            Contacts: { view: false, create: false, edit: false, delete: false, approve: false },
-            Meetings: { view: true, create: true, edit: true, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: false, approve: false },
-            Projects: { view: true, create: false, edit: false, delete: false, approve: false },
-            Expenses: { view: true, create: true, edit: false, delete: false, approve: true },
-            Invoice: { view: false, create: false, edit: false, delete: false, approve: false },
-            Payment: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: true, create: true, edit: true, delete: true, approve: true },
-            Designation: { view: true, create: true, edit: true, delete: true, approve: false },
-            'Roles & Permission': { view: true, create: false, edit: false, delete: false, approve: false },
-            Users: { view: true, create: true, edit: true, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    },
-    {
-        name: 'Employee',
-        description: 'Access assigned work, meetings and personal expense claims',
-        roleType: 'System',
-        status: 'Active',
-        permissions: {
-            Leads: { view: false, create: false, edit: false, delete: false, approve: false },
-            Contacts: { view: true, create: false, edit: false, delete: false, approve: false },
-            Meetings: { view: true, create: true, edit: false, delete: false, approve: false },
-            Tasks: { view: true, create: true, edit: true, delete: false, approve: false },
-            Projects: { view: true, create: false, edit: false, delete: false, approve: false },
-            Expenses: { view: true, create: true, edit: false, delete: false, approve: false },
-            Invoice: { view: false, create: false, edit: false, delete: false, approve: false },
-            Payment: { view: false, create: false, edit: false, delete: false, approve: false },
-            'Team Management': { view: true, create: false, edit: false, delete: false, approve: false },
-            Designation: { view: true, create: false, edit: false, delete: false, approve: false },
-            'Roles & Permission': { view: false, create: false, edit: false, delete: false, approve: false },
-            Users: { view: false, create: false, edit: false, delete: false, approve: false },
-            Settings: { view: false, create: false, edit: false, delete: false, approve: false }
-        }
-    }
-];
+exports.DEFAULT_ROLE_MATRIX_SEED = rbacCatalog_1.PREDEFINED_SYSTEM_ROLES;
 exports.DEFAULT_DESIGNATIONS_SEED = [
     { designationCode: 'DES-101', name: 'Junior Developer', department: 'Development', description: 'Implements UI and API features under technical guidance', reportingTo: 'Senior Developer', level: 'Junior', status: 'Active' },
     { designationCode: 'DES-102', name: 'Senior Developer', department: 'Development', description: 'Designs scalable services, mentors juniors, reviews code', reportingTo: 'Technical Lead', level: 'Senior', status: 'Active' },
@@ -412,17 +223,102 @@ class EnterpriseRepository {
     }
     async ensureSeededRoles() {
         let existing = await this.list('roles');
-        if (existing.length === 0) {
-            for (const roleSeed of exports.DEFAULT_ROLE_MATRIX_SEED) {
-                await this.insert('roles', {
+        const byName = new Map();
+        for (const r of existing) {
+            byName.set(String(r.name || '').trim().toLowerCase(), r);
+        }
+        let nextCodeNum = existing.length + 1;
+        // 1. Insert only missing predefined system roles without duplicating existing ones
+        for (const roleSeed of rbacCatalog_1.PREDEFINED_SYSTEM_ROLES) {
+            const key = roleSeed.name.trim().toLowerCase();
+            if (!byName.has(key)) {
+                const created = await this.insert('roles', {
                     ...roleSeed,
                     assignedUsers: [],
-                    history: [{ id: `hist-${Date.now()}`, action: 'System Role Initialized', details: roleSeed.name, actor: 'System', timestamp: new Date().toISOString() }]
+                    createdBy: 'System',
+                    history: [
+                        {
+                            id: `hist-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                            action: 'System Role Initialized',
+                            details: `${roleSeed.name} (${roleSeed.category})`,
+                            actor: 'System',
+                            timestamp: new Date().toISOString(),
+                        },
+                    ],
                 });
+                byName.set(key, created);
             }
-            existing = await this.list('roles');
         }
-        return existing;
+        // 2. Non-destructive enrichment for existing roles (preserves existing IDs, assignments & custom toggles)
+        existing = await this.list('roles');
+        for (const role of existing) {
+            const nameStr = String(role.name || '').trim();
+            const seedMatch = rbacCatalog_1.PREDEFINED_SYSTEM_ROLES.find((s) => s.name.toLowerCase() === nameStr.toLowerCase()) ||
+                rbacCatalog_1.LEGACY_ROLE_FALLBACKS[nameStr];
+            let changed = false;
+            const patch = {};
+            if (!role.roleCode) {
+                patch.roleCode = seedMatch?.roleCode || `ROLE-${String(nextCodeNum++).padStart(3, '0')}`;
+                changed = true;
+            }
+            if (!role.category) {
+                patch.category = seedMatch?.category || (role.roleType === 'System' ? 'Management' : 'Custom');
+                changed = true;
+            }
+            if (role.priority === undefined || role.priority === null) {
+                patch.priority = seedMatch?.priority ?? (role.roleType === 'System' ? 60 : 40);
+                changed = true;
+            }
+            if (role.reportingLevel === undefined) {
+                patch.reportingLevel = seedMatch?.reportingLevel || 'Standard';
+                changed = true;
+            }
+            if (role.department === undefined) {
+                patch.department = seedMatch?.department || '';
+                changed = true;
+            }
+            if (!role.financialPermissions) {
+                patch.financialPermissions = (0, rbacCatalog_1.normalizeFinancialPerms)(undefined, nameStr, role.permissions);
+                changed = true;
+            }
+            // Expand module matrix to include any newly added modules/actions without overwriting existing explicit keys
+            const currentPerms = role.permissions && typeof role.permissions === 'object' ? role.permissions : {};
+            const nextPerms = { ...currentPerms };
+            let permsChanged = false;
+            for (const mod of rbacCatalog_1.BMS_MODULE_CATALOG) {
+                const existingMod = currentPerms[mod.id];
+                const seedMod = seedMatch?.permissions?.[mod.id];
+                if (!existingMod) {
+                    nextPerms[mod.id] = seedMod
+                        ? { ...seedMod }
+                        : (0, rbacCatalog_1.normalizeModuleMatrix)({})[mod.id];
+                    permsChanged = true;
+                }
+                else {
+                    const updatedMod = { ...existingMod };
+                    let modChanged = false;
+                    for (const act of mod.applicableActions) {
+                        if (updatedMod[act] === undefined) {
+                            updatedMod[act] = Boolean(seedMod?.[act]);
+                            modChanged = true;
+                        }
+                    }
+                    if (modChanged) {
+                        nextPerms[mod.id] = updatedMod;
+                        permsChanged = true;
+                    }
+                }
+            }
+            if (permsChanged) {
+                patch.permissions = nextPerms;
+                changed = true;
+            }
+            if (changed) {
+                await this.update('roles', role.id, patch);
+            }
+        }
+        const finalRoles = await this.list('roles');
+        return finalRoles.sort((a, b) => (Number(b.priority ?? 50) - Number(a.priority ?? 50)) || String(a.name || '').localeCompare(String(b.name || '')));
     }
     async ensureSeededDesignations() {
         let existing = await this.list('designations');
@@ -440,12 +336,19 @@ class EnterpriseRepository {
     async logAccess(entry) {
         try {
             await this.insert('access_logs', {
+                activityCode: `ACT-${Math.floor(100000 + Math.random() * 900000)}`,
                 actor: entry.actor || 'System',
+                performedBy: entry.performedBy || entry.actor || 'System',
+                affectedEmployee: entry.affectedEmployee || '',
                 role: entry.role || 'ADMIN',
                 module: entry.module,
                 action: entry.action,
+                actionType: entry.actionType || (entry.status === 'Denied' ? 'Access Denied' : 'Authorization'),
                 target: entry.target || '',
+                previousValue: entry.previousValue || '',
+                newValue: entry.newValue || '',
                 details: entry.details || '',
+                ipAddress: entry.ipAddress || '',
                 status: entry.status || 'Allowed',
                 organizationId: entry.organizationId || 'default_org'
             });

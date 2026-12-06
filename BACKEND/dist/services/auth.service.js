@@ -79,9 +79,21 @@ class AuthService {
             await safeRecordLoginHistory({ emailAttempt: normalizedEmail, success: false, reason: 'User not found', ipAddress, userAgent });
             throw new error_middleware_1.AppError('Invalid email or password', 401);
         }
-        if (!user.isActive) {
+        if (!user.isActive || user.status === 'Inactive') {
             await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account deactivated', ipAddress, userAgent });
             throw new error_middleware_1.AppError('Your account is deactivated. Please contact an admin.', 403);
+        }
+        if (user.status === 'Suspended') {
+            await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account suspended', ipAddress, userAgent });
+            throw new error_middleware_1.AppError('Your account is suspended. Contact your administrator.', 403);
+        }
+        if (user.loginAccess === false) {
+            await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Login access disabled', ipAddress, userAgent });
+            throw new error_middleware_1.AppError('BMS login access is disabled for this account.', 403);
+        }
+        if (user.accountExpiresAt && new Date(user.accountExpiresAt) < new Date()) {
+            await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account expired', ipAddress, userAgent });
+            throw new error_middleware_1.AppError('Your user account has expired. Contact an administrator to renew access.', 403);
         }
         if (user.lockedUntil && new Date() < new Date(user.lockedUntil)) {
             await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account locked', ipAddress, userAgent });
@@ -101,7 +113,8 @@ class AuthService {
             throw new error_middleware_1.AppError('Invalid email or password', 401);
         }
         // Success login
-        await user_repository_1.userRepository.update(user.id, { failedLoginAttempts: 0, lockedUntil: null });
+        const nowIso = new Date().toISOString();
+        await user_repository_1.userRepository.update(user.id, { failedLoginAttempts: 0, lockedUntil: null, lastLogin: nowIso });
         await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: true, ipAddress, userAgent });
         const accessToken = jsonwebtoken_1.default.sign({ id: user.id, role: user.role, organizationId: user.organizationId }, JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRATION });
         const refreshTokenString = crypto_1.default.randomBytes(40).toString('hex');

@@ -128,7 +128,7 @@ export default function TopNav({
         const key = `${n.title}-${n.message || ''}`
         if (seen.has(key)) continue
         seen.add(key)
-        if (!n.read) {
+        if (!n.read && !n.archived) {
           unread.push({
             id: n.id,
             title: n.title,

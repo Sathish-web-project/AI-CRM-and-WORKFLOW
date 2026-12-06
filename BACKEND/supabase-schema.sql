@@ -288,12 +288,21 @@ CREATE TABLE IF NOT EXISTS public.designations (
 
 CREATE TABLE IF NOT EXISTS public.roles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "roleCode" text UNIQUE,
   name text UNIQUE NOT NULL,
   description text,
+  category text DEFAULT 'Custom',
   "roleType" text DEFAULT 'Custom',
+  priority integer DEFAULT 50,
+  department text DEFAULT '',
+  "associatedDesignation" text DEFAULT '',
+  "reportingLevel" text DEFAULT 'Standard',
+  "templateId" text DEFAULT '',
   permissions jsonb DEFAULT '{}'::jsonb,
+  "financialPermissions" jsonb DEFAULT '{}'::jsonb,
   "assignedUsers" jsonb DEFAULT '[]'::jsonb,
   status text DEFAULT 'Active',
+  "createdBy" text DEFAULT 'System',
   history jsonb DEFAULT '[]'::jsonb,
   "organizationId" text NOT NULL DEFAULT 'default_org',
   "createdAt" timestamptz NOT NULL DEFAULT now(),
@@ -302,16 +311,82 @@ CREATE TABLE IF NOT EXISTS public.roles (
 
 CREATE TABLE IF NOT EXISTS public.access_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "activityCode" text,
   actor text,
+  "performedBy" text,
+  "affectedEmployee" text,
   role text,
   module text,
   action text,
+  "actionType" text DEFAULT 'Authorization',
   target text,
+  "previousValue" text,
+  "newValue" text,
   details text,
+  "ipAddress" text,
   status text DEFAULT 'Allowed',
   "organizationId" text NOT NULL DEFAULT 'default_org',
   "createdAt" timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS public.rbac_modules (
+  id text PRIMARY KEY,
+  section text NOT NULL,
+  description text,
+  "applicableActions" jsonb DEFAULT '[]'::jsonb,
+  sensitive boolean DEFAULT false,
+  "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.role_templates (
+  id text PRIMARY KEY,
+  name text UNIQUE NOT NULL,
+  category text NOT NULL,
+  description text,
+  "reportingLevel" text,
+  permissions jsonb DEFAULT '{}'::jsonb,
+  "financialPermissions" jsonb DEFAULT '{}'::jsonb,
+  "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.role_permissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "roleId" uuid REFERENCES public.roles(id) ON DELETE CASCADE,
+  "moduleId" text REFERENCES public.rbac_modules(id) ON DELETE CASCADE,
+  action text NOT NULL,
+  allowed boolean NOT NULL DEFAULT false,
+  "updatedAt" timestamptz NOT NULL DEFAULT now(),
+  UNIQUE ("roleId", "moduleId", action)
+);
+
+CREATE TABLE IF NOT EXISTS public.user_roles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "userId" uuid REFERENCES public.users(id) ON DELETE CASCADE,
+  "roleId" uuid REFERENCES public.roles(id) ON DELETE CASCADE,
+  "assignedBy" text DEFAULT 'System',
+  "assignedAt" timestamptz NOT NULL DEFAULT now(),
+  UNIQUE ("userId", "roleId")
+);
+
+ALTER TABLE public.roles
+  ADD COLUMN IF NOT EXISTS "roleCode" text,
+  ADD COLUMN IF NOT EXISTS category text DEFAULT 'Custom',
+  ADD COLUMN IF NOT EXISTS priority integer DEFAULT 50,
+  ADD COLUMN IF NOT EXISTS department text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "associatedDesignation" text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "reportingLevel" text DEFAULT 'Standard',
+  ADD COLUMN IF NOT EXISTS "templateId" text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "financialPermissions" jsonb DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS "createdBy" text DEFAULT 'System';
+
+ALTER TABLE public.access_logs
+  ADD COLUMN IF NOT EXISTS "activityCode" text,
+  ADD COLUMN IF NOT EXISTS "performedBy" text,
+  ADD COLUMN IF NOT EXISTS "affectedEmployee" text,
+  ADD COLUMN IF NOT EXISTS "actionType" text DEFAULT 'Authorization',
+  ADD COLUMN IF NOT EXISTS "previousValue" text,
+  ADD COLUMN IF NOT EXISTS "newValue" text,
+  ADD COLUMN IF NOT EXISTS "ipAddress" text;
 
 ALTER TABLE public.expenses DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoices DISABLE ROW LEVEL SECURITY;
@@ -320,6 +395,10 @@ ALTER TABLE public.employees DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.designations DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.roles DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.access_logs DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rbac_modules DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.role_templates DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.role_permissions DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_roles DISABLE ROW LEVEL SECURITY;
 
 -- 8. Services, Portfolio, Clients, Pipeline Deals & Notification Preferences
 CREATE TABLE IF NOT EXISTS public.services (
@@ -613,6 +692,16 @@ ALTER TABLE public.leads
   ADD COLUMN IF NOT EXISTS "aiAnalysis" jsonb,
   ADD COLUMN IF NOT EXISTS "organizationId" text DEFAULT 'default_org',
   ADD COLUMN IF NOT EXISTS "updatedAt" timestamptz DEFAULT now();
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS username text,
+  ADD COLUMN IF NOT EXISTS "employeeId" text,
+  ADD COLUMN IF NOT EXISTS department text,
+  ADD COLUMN IF NOT EXISTS designation text,
+  ADD COLUMN IF NOT EXISTS "twoFactorEnabled" boolean DEFAULT false,
+  ADD COLUMN IF NOT EXISTS status text DEFAULT 'Active',
+  ADD COLUMN IF NOT EXISTS "invitationSent" boolean DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "lastLogin" timestamptz;
 
 -- 5. Seed the initial user (email: sathishideal11@gmail.com, password: Sathish@123)
 INSERT INTO public.users (email, "passwordHash", "firstName", "lastName", role, "isActive", "organizationId")

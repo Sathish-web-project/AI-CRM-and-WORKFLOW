@@ -775,13 +775,28 @@ class CrmModulesController {
     async getAllNotifications(req, res, next) {
         try {
             const orgId = req.user?.organizationId || 'default_org';
-            const dbNotifs = await notification_repository_1.notificationRepository.getNotifications(orgId);
+            let dbNotifs = [];
+            try {
+                dbNotifs = await notification_repository_1.notificationRepository.getNotifications(orgId);
+            }
+            catch {
+                dbNotifs = [];
+            }
             const localNotifs = await enterprise_repository_1.enterpriseRepository.list('notifications_local');
-            res.json({ success: true, data: [...localNotifs, ...(dbNotifs || [])] });
+            const byId = new Map();
+            dbNotifs.forEach((n) => byId.set(String(n.id), n));
+            localNotifs.forEach((n) => {
+                const key = String(n.id);
+                const existing = byId.get(key);
+                byId.set(key, existing ? { ...existing, ...n } : n);
+            });
+            const merged = Array.from(byId.values())
+                .filter((n) => !n.organizationId || n.organizationId === orgId)
+                .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+            res.json({ success: true, data: merged });
         }
-        catch {
-            const localNotifs = await enterprise_repository_1.enterpriseRepository.list('notifications_local');
-            res.json({ success: true, data: localNotifs });
+        catch (err) {
+            next(err);
         }
     }
     async createNotificationItem(req, res, next) {
@@ -789,6 +804,7 @@ class CrmModulesController {
             const saved = await enterprise_repository_1.enterpriseRepository.insert('notifications_local', {
                 ...req.body,
                 read: false,
+                archived: false,
                 category: req.body.category || 'System',
                 priority: req.body.priority || 'Medium',
                 organizationId: req.user?.organizationId || 'default_org'
@@ -802,11 +818,67 @@ class CrmModulesController {
     async updateNotificationStatus(req, res, next) {
         try {
             const id = String(req.params.id);
-            const read = Boolean(req.body.read);
-            await enterprise_repository_1.enterpriseRepository.update('notifications_local', id, { read });
+            const orgId = req.user?.organizationId || 'default_org';
+            const patch = {};
+            if (req.body.read !== undefined)
+                patch.read = Boolean(req.body.read);
+            if (req.body.archived !== undefined)
+                patch.archived = Boolean(req.body.archived);
+            const updatedLocal = await enterprise_repository_1.enterpriseRepository.update('notifications_local', id, patch);
+            if (!updatedLocal) {
+                // Persist overlay for remote notification rows if not yet in local table
+                await enterprise_repository_1.enterpriseRepository.insert('notifications_local', {
+                    id,
+                    ...patch,
+                    organizationId: orgId
+                });
+            }
+            if (patch.read !== undefined) {
+                try {
+                    await notification_repository_1.notificationRepository.markAsRead(id, orgId, patch.read);
+                }
+                catch { /* ignore */ }
+            }
+            res.json({ success: true });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async bulkUpdateNotificationStatus(req, res, next) {
+        try {
+            const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+            const orgId = req.user?.organizationId || 'default_org';
+            const patch = {};
+            if (req.body.read !== undefined)
+                patch.read = Boolean(req.body.read);
+            if (req.body.archived !== undefined)
+                patch.archived = Boolean(req.body.archived);
+            await Promise.all(ids.map(async (id) => {
+                const updated = await enterprise_repository_1.enterpriseRepository.update('notifications_local', id, patch);
+                if (!updated) {
+                    await enterprise_repository_1.enterpriseRepository.insert('notifications_local', { id, ...patch, organizationId: orgId });
+                }
+                if (patch.read !== undefined) {
+                    try {
+                        await notification_repository_1.notificationRepository.markAsRead(id, orgId, patch.read);
+                    }
+                    catch { /* ignore */ }
+                }
+            }));
+            res.json({ success: true, count: ids.length });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async deleteNotificationItem(req, res, next) {
+        try {
+            const id = String(req.params.id);
+            const orgId = req.user?.organizationId || 'default_org';
+            await enterprise_repository_1.enterpriseRepository.remove('notifications_local', id);
             try {
-                if (read)
-                    await notification_repository_1.notificationRepository.markAsRead(id, req.user?.organizationId || 'default_org');
+                await notification_repository_1.notificationRepository.deleteNotification(id, orgId);
             }
             catch { /* ignore */ }
             res.json({ success: true });
@@ -815,10 +887,18 @@ class CrmModulesController {
             next(err);
         }
     }
-    async deleteNotificationItem(req, res, next) {
+    async bulkDeleteNotifications(req, res, next) {
         try {
-            await enterprise_repository_1.enterpriseRepository.remove('notifications_local', String(req.params.id));
-            res.json({ success: true });
+            const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+            const orgId = req.user?.organizationId || 'default_org';
+            await Promise.all(ids.map(async (id) => {
+                await enterprise_repository_1.enterpriseRepository.remove('notifications_local', id);
+                try {
+                    await notification_repository_1.notificationRepository.deleteNotification(id, orgId);
+                }
+                catch { /* ignore */ }
+            }));
+            res.json({ success: true, count: ids.length });
         }
         catch (err) {
             next(err);
@@ -826,19 +906,31 @@ class CrmModulesController {
     }
     async getNotificationPreferences(req, res, next) {
         try {
+            const orgId = req.user?.organizationId || 'default_org';
+            const userId = req.user?.id || '';
             const list = await enterprise_repository_1.enterpriseRepository.list('notification_preferences');
-            const pref = list[0] || {
+            const existing = list.find((p) => (userId && p.userId === userId) || p.organizationId === orgId) || list[0];
+            const defaults = {
+                systemAlerts: true,
+                taskUpdates: true,
+                projectUpdates: true,
+                meetingReminders: true,
+                financeNotifications: true,
+                employeeNotifications: true,
                 emailNotifications: true,
                 inAppNotifications: true,
                 pushNotifications: false,
-                meetingReminders: true,
                 taskDeadlineReminders: true,
                 paymentReminders: true,
                 projectDeadlineAlerts: true,
                 dailySummary: true,
-                weeklySummary: true
+                weeklySummary: true,
+                quietHoursEnabled: false,
+                quietHoursStart: '22:00',
+                quietHoursEnd: '08:00',
+                soundEnabled: true
             };
-            res.json({ success: true, data: pref });
+            res.json({ success: true, data: existing ? { ...defaults, ...existing } : defaults });
         }
         catch (err) {
             next(err);
@@ -846,12 +938,16 @@ class CrmModulesController {
     }
     async saveNotificationPreferences(req, res, next) {
         try {
+            const orgId = req.user?.organizationId || 'default_org';
+            const userId = req.user?.id || '';
             const list = await enterprise_repository_1.enterpriseRepository.list('notification_preferences');
-            if (list[0]) {
-                const updated = await enterprise_repository_1.enterpriseRepository.update('notification_preferences', String(list[0].id), req.body);
+            const existing = list.find((p) => (userId && p.userId === userId) || p.organizationId === orgId) || list[0];
+            const payload = { ...req.body, organizationId: orgId, userId };
+            if (existing) {
+                const updated = await enterprise_repository_1.enterpriseRepository.update('notification_preferences', String(existing.id), payload);
                 return res.json({ success: true, data: updated });
             }
-            const saved = await enterprise_repository_1.enterpriseRepository.insert('notification_preferences', req.body);
+            const saved = await enterprise_repository_1.enterpriseRepository.insert('notification_preferences', payload);
             res.json({ success: true, data: saved });
         }
         catch (err) {

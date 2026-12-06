@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { crmController } from '../controllers/crm.controller';
 import { authenticateJWT } from '../middleware/auth.middleware';
+import { authorizePermission, authorizeAnyPermission } from '../middleware/rbac.middleware';
 import { validate } from '../middleware/validate.middleware';
 import { leadSchema, companySchema, contactSchema, dealSchema } from '../validations/crm.validation';
 import multer from 'multer';
@@ -59,33 +60,33 @@ router.use(authenticateJWT);
 router.get('/dashboard', crmController.getDashboard);
 
 // Reports
-router.get('/reports', crmController.getReports);
+router.get('/reports', authorizeAnyPermission(['Business Reports', 'Analytics Dashboard'], 'view'), crmController.getReports);
 
 // Leads
-router.get('/leads', crmController.getLeads);
-router.post('/leads', upload.single('document'), validate(leadSchema), crmController.createLead);
-router.put('/leads/:id', upload.single('document'), validate(leadSchema), crmController.updateLead);
-router.delete('/leads/:id', crmController.deleteLead);
-router.post('/leads/:id/analyze', crmController.analyzeLeadDocument);
-router.post('/leads/:id/upload', upload.single('document'), crmController.uploadLeadDocument);
-router.put('/leads/:id/proposal', (req, res) => res.status(200).json({ success: true, message: 'Proposal generated successfully' }));
+router.get('/leads', authorizePermission('Leads', 'view'), crmController.getLeads);
+router.post('/leads', authorizePermission('Leads', 'create'), upload.single('document'), validate(leadSchema), crmController.createLead);
+router.put('/leads/:id', authorizePermission('Leads', 'edit'), upload.single('document'), validate(leadSchema), crmController.updateLead);
+router.delete('/leads/:id', authorizePermission('Leads', 'delete'), crmController.deleteLead);
+router.post('/leads/:id/analyze', authorizePermission('Leads', 'view'), crmController.analyzeLeadDocument);
+router.post('/leads/:id/upload', authorizePermission('Leads', 'edit'), upload.single('document'), crmController.uploadLeadDocument);
+router.put('/leads/:id/proposal', authorizePermission('Leads', 'edit'), (req, res) => res.status(200).json({ success: true, message: 'Proposal generated successfully' }));
 
 // Companies
-router.get('/companies', crmController.getCompanies);
-router.post('/companies', validate(companySchema), crmController.createCompany);
-router.put('/companies/:id', validate(companySchema), crmController.updateCompany);
-router.delete('/companies/:id', crmController.deleteCompany);
+router.get('/companies', authorizeAnyPermission(['Client Management', 'Contacts', 'Leads'], 'view'), crmController.getCompanies);
+router.post('/companies', authorizeAnyPermission(['Client Management', 'Contacts'], 'create'), validate(companySchema), crmController.createCompany);
+router.put('/companies/:id', authorizeAnyPermission(['Client Management', 'Contacts'], 'edit'), validate(companySchema), crmController.updateCompany);
+router.delete('/companies/:id', authorizeAnyPermission(['Client Management', 'Contacts'], 'delete'), crmController.deleteCompany);
 
 // Contacts
-router.get('/contacts', crmController.getContacts);
-router.post('/contacts', validate(contactSchema), crmController.createContact);
-router.put('/contacts/:id', validate(contactSchema), crmController.updateContact);
-router.delete('/contacts/:id', crmController.deleteContact);
+router.get('/contacts', authorizePermission('Contacts', 'view'), crmController.getContacts);
+router.post('/contacts', authorizePermission('Contacts', 'create'), validate(contactSchema), crmController.createContact);
+router.put('/contacts/:id', authorizePermission('Contacts', 'edit'), validate(contactSchema), crmController.updateContact);
+router.delete('/contacts/:id', authorizePermission('Contacts', 'delete'), crmController.deleteContact);
 
 // Deals
-router.get('/deals', crmController.getDeals);
-router.post('/deals', validate(dealSchema), crmController.createDeal);
-router.put('/deals/:id', validate(dealSchema), crmController.updateDeal);
-router.delete('/deals/:id', crmController.deleteDeal);
+router.get('/deals', authorizePermission('Leads', 'view'), crmController.getDeals);
+router.post('/deals', authorizePermission('Leads', 'create'), validate(dealSchema), crmController.createDeal);
+router.put('/deals/:id', authorizePermission('Leads', 'edit'), validate(dealSchema), crmController.updateDeal);
+router.delete('/deals/:id', authorizePermission('Leads', 'delete'), crmController.deleteDeal);
 
 export default router;

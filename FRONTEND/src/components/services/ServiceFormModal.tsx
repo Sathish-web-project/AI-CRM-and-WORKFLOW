@@ -124,6 +124,7 @@ export default function ServiceFormModal({
     setPreviewMode(false);
     setErrorMsg(null);
     setPendingImg(null);
+    if (imgRef.current) imgRef.current.value = '';
 
     const fallbackCat = categories[0]?.name || 'Website Development';
 
@@ -520,15 +521,13 @@ export default function ServiceFormModal({
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Service Image</label>
-                        <button
-                          type="button"
-                          onClick={() => imgRef.current?.click()}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)] text-left truncate inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <Upload className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" />
-                          <span className="truncate">{pendingImg ? pendingImg.name : editing?.image ? 'Replace existing image...' : 'Upload cover image...'}</span>
-                        </button>
-                        <input ref={imgRef} type="file" accept="image/*" className="hidden" onChange={(e) => setPendingImg(e.target.files?.[0] || null)} />
+                        <input
+                          ref={imgRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setPendingImg(e.target.files?.[0] || null)}
+                          className="w-full min-w-0 text-xs text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-color)] rounded-xl p-1.5 cursor-pointer file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[var(--color-primary-soft)] file:text-[var(--color-primary)] hover:file:bg-[var(--color-primary)] hover:file:text-[var(--text-on-primary)] file:cursor-pointer file:transition-colors"
+                        />
                       </div>
                     </div>
 

@@ -3,6 +3,7 @@ import { enterpriseRepository } from '../repositories/enterprise.repository';
 import { workRepository } from '../repositories/work.repository';
 import { notificationRepository } from '../repositories/notification.repository';
 import { AuthRequest } from '../middleware/auth.middleware';
+import { isSuperAdminRole, normalizeRoleName, resolveRoleBundle } from '../middleware/rbac.middleware';
 
 function computeInvoiceOverdue(inv: any): boolean {
   const status = String(inv.status || 'Draft');
@@ -131,6 +132,7 @@ export class FinanceController {
         ...req.body,
         ...financials,
         expenseCode,
+        createdByUserId: req.user?.id || '',
         status: financials.paymentStatus === 'Fully Paid' && !req.body.status ? 'Paid' : (req.body.status || 'Pending'),
         reimbursementStatus: req.body.reimbursementStatus || (req.body.paymentMethod === 'Cash' || req.body.paymentMethod === 'UPI' ? 'Pending Reimbursement' : 'Not Required'),
         history,
@@ -181,6 +183,34 @@ export class FinanceController {
     try {
       const id = String(req.params.id);
       const existing = await enterpriseRepository.getById('expenses', id);
+      const bundle = await resolveRoleBundle(req.user?.role);
+      const normRole = normalizeRoleName(req.user?.role).toLowerCase();
+      if (!isSuperAdminRole(req.user?.role) && normRole !== 'admin') {
+        if (!bundle.financialPermissions.approveExpenses) {
+          return res.status(403).json({
+            success: false,
+            message: 'Financial restriction: Your role does not have Approve Expenses authority.',
+          });
+        }
+        if (existing?.createdByUserId && existing.createdByUserId === req.user?.id) {
+          await enterpriseRepository.logAccess({
+            actor: req.user?.id,
+            role: req.user?.role,
+            module: 'Expenses',
+            action: 'approve',
+            actionType: 'Access Denied',
+            target: existing?.expenseCode || id,
+            details: `Blocked self-approval attempt on expense "${existing?.title || id}" (Segregation of Duties)`,
+            ipAddress: req.ip || '',
+            status: 'Denied',
+            organizationId: req.user?.organizationId,
+          });
+          return res.status(403).json({
+            success: false,
+            message: 'Segregation of Duties: You cannot approve an expense you created.',
+          });
+        }
+      }
       const nextStatus = req.body.status || existing?.status || 'Approved';
       const financials = normalizeExpenseFinancials(
         {

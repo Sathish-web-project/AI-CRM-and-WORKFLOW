@@ -88,9 +88,24 @@ export class AuthService {
       throw new AppError('Invalid email or password', 401);
     }
 
-    if (!user.isActive) {
+    if (!user.isActive || (user as any).status === 'Inactive') {
       await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account deactivated', ipAddress, userAgent });
       throw new AppError('Your account is deactivated. Please contact an admin.', 403);
+    }
+
+    if ((user as any).status === 'Suspended') {
+      await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account suspended', ipAddress, userAgent });
+      throw new AppError('Your account is suspended. Contact your administrator.', 403);
+    }
+
+    if ((user as any).loginAccess === false) {
+      await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Login access disabled', ipAddress, userAgent });
+      throw new AppError('BMS login access is disabled for this account.', 403);
+    }
+
+    if ((user as any).accountExpiresAt && new Date((user as any).accountExpiresAt) < new Date()) {
+      await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: false, reason: 'Account expired', ipAddress, userAgent });
+      throw new AppError('Your user account has expired. Contact an administrator to renew access.', 403);
     }
 
     if (user.lockedUntil && new Date() < new Date(user.lockedUntil)) {
@@ -114,7 +129,8 @@ export class AuthService {
     }
 
     // Success login
-    await userRepository.update(user.id, { failedLoginAttempts: 0, lockedUntil: null });
+    const nowIso = new Date().toISOString();
+    await userRepository.update(user.id, { failedLoginAttempts: 0, lockedUntil: null, lastLogin: nowIso });
     await safeRecordLoginHistory({ userId: user.id, emailAttempt: normalizedEmail, success: true, ipAddress, userAgent });
 
     const accessToken = jwt.sign(
