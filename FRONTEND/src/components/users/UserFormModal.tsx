@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import PasswordInput from '../PasswordInput';
 import { X, UserCog, AlertTriangle, Shield, Mail, User, Briefcase, KeyRound } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/rbac';
 import { AccountStatus, CRMUserRecord, getUserFullName } from './userTypes';
@@ -454,8 +455,7 @@ export default function UserFormModal({
                                         <label className="block font-semibold text-[var(--text-secondary)] mb-1 flex items-center gap-1">
                                             <KeyRound className="w-3 h-3" /> Initial Password * (min 8)
                                         </label>
-                                        <input
-                                            type="password"
+                                        <PasswordInput
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="Minimum 8 characters"

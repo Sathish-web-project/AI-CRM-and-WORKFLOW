@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import api from '../../utils/api';
+import PasswordInput from '../PasswordInput';
 
 function calcStrength(pwd: string): { label: string; score: number } {
   if (!pwd) return { label: 'Enter password', score: 0 };
@@ -223,15 +224,15 @@ export default function SecuritySettingsTab() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-[var(--text-secondary)] mb-1">Current Password *</label>
-                <input required type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={inputCls} />
+                <PasswordInput required placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={inputCls} />
               </div>
               <div>
                 <label className="block text-[var(--text-secondary)] mb-1">New Password *</label>
-                <input required type="password" placeholder="Min length & complexity" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputCls} />
+                <PasswordInput required placeholder="Min length & complexity" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputCls} />
               </div>
               <div>
                 <label className="block text-[var(--text-secondary)] mb-1">Confirm New Password *</label>
-                <input required type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputCls} />
+                <PasswordInput required placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputCls} />
               </div>
             </div>
             {newPassword && (

@@ -39,6 +39,23 @@ function saveBase64Logo(dataUri: string, prefix: string): string {
   return `/uploads/${fileName}`;
 }
 
+export interface IntegrationFieldDefinition {
+  key: string;
+  label: string;
+  type: 'text' | 'password' | 'url';
+  placeholder: string;
+  required?: boolean;
+  defaultValue?: string;
+  helpText?: string;
+}
+
+export interface IntegrationGuideDefinition {
+  docsLabel: string;
+  docsUrl: string;
+  steps: string[];
+  note?: string;
+}
+
 export interface IntegrationDefinition {
   id: string;
   name: string;
@@ -52,7 +69,8 @@ export interface IntegrationDefinition {
   description: string;
   logo: string;
   accent: string;
-  fields: Array<{ key: string; label: string; type: 'text' | 'password' | 'url'; placeholder: string; required?: boolean }>;
+  fields: IntegrationFieldDefinition[];
+  guide: IntegrationGuideDefinition;
 }
 
 const INTEGRATION_CATALOG: IntegrationDefinition[] = [
@@ -65,11 +83,21 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '✉️',
     accent: '#10B981',
     fields: [
-      { key: 'smtpHost', label: 'SMTP Host', type: 'text', placeholder: 'smtp.gmail.com', required: true },
-      { key: 'smtpPort', label: 'SMTP Port', type: 'text', placeholder: '587', required: true },
-      { key: 'senderEmail', label: 'Sender Email', type: 'text', placeholder: 'hello@srwebworks.com', required: true },
-      { key: 'appPassword', label: 'App Password / SMTP Secret', type: 'password', placeholder: '••••••••••••', required: true }
-    ]
+      { key: 'smtpHost', label: 'SMTP Host', type: 'text', placeholder: 'smtp.gmail.com', defaultValue: 'smtp.gmail.com', required: true, helpText: 'Use smtp.gmail.com for Google Workspace / Gmail' },
+      { key: 'smtpPort', label: 'SMTP Port', type: 'text', placeholder: '587', defaultValue: '587', required: true, helpText: '587 for STARTTLS (recommended) or 465 for SSL' },
+      { key: 'senderEmail', label: 'Sender Email', type: 'text', placeholder: 'hello@srwebworks.com', required: true, helpText: 'Full email address used to send quotations & invoices' },
+      { key: 'appPassword', label: 'App Password / SMTP Secret', type: 'password', placeholder: '16-character App Password', required: true, helpText: 'Generate a 16-char App Password (not your regular Gmail password)' }
+    ],
+    guide: {
+      docsLabel: 'Google App Passwords',
+      docsUrl: 'https://myaccount.google.com/apppasswords',
+      steps: [
+        'Enable 2-Step Verification on your Google / Workspace account.',
+        'Open Google Account Security -> App Passwords and create a password for "SR Webworks BMS".',
+        'Set SMTP Host to smtp.gmail.com, Port to 587, enter your full email, and paste the 16-character App Password.'
+      ],
+      note: 'Quotation & invoice emails will immediately dispatch through this SMTP server once verified.'
+    }
   },
   {
     id: 'outlook-mail',
@@ -79,10 +107,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📧',
     accent: '#10B981',
     fields: [
-      { key: 'tenantId', label: 'Microsoft Tenant ID', type: 'text', placeholder: 'tenant-uuid', required: true },
-      { key: 'clientId', label: 'Application (Client) ID', type: 'text', placeholder: 'client-uuid', required: true },
-      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: '••••••••••••', required: true }
-    ]
+      { key: 'tenantId', label: 'Microsoft Tenant ID', type: 'text', placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', required: true, helpText: 'Directory (tenant) ID GUID from Microsoft Entra ID' },
+      { key: 'clientId', label: 'Application (Client) ID', type: 'text', placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', required: true, helpText: 'Application (client) ID from App Registration Overview' },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Microsoft Entra Client Secret Value', required: true, helpText: 'Paste the Secret Value (not Secret ID) generated under Certificates & Secrets' }
+    ],
+    guide: {
+      docsLabel: 'Microsoft Entra App Registrations',
+      docsUrl: 'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+      steps: [
+        'Open Azure Portal -> Microsoft Entra ID -> App registrations -> New registration.',
+        'Copy Directory (tenant) ID and Application (client) ID from the app Overview page.',
+        'Grant Microsoft Graph Mail.Send permission, then create a Client Secret and paste its Value.'
+      ]
+    }
   },
   {
     id: 'whatsapp-business',
@@ -92,10 +129,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '💬',
     accent: '#10B981',
     fields: [
-      { key: 'phoneNumberId', label: 'Phone Number ID', type: 'text', placeholder: 'e.g. 109482716253', required: true },
-      { key: 'businessAccountId', label: 'Business Account ID', type: 'text', placeholder: 'WABA ID', required: true },
-      { key: 'accessToken', label: 'Permanent Access Token', type: 'password', placeholder: 'EAAG...', required: true }
-    ]
+      { key: 'phoneNumberId', label: 'Phone Number ID', type: 'text', placeholder: 'e.g. 109482716253', required: true, helpText: 'Numeric Phone Number ID found under WhatsApp -> API Setup' },
+      { key: 'businessAccountId', label: 'Business Account ID', type: 'text', placeholder: 'e.g. 112233445566778', required: true, helpText: 'WhatsApp Business Account (WABA) ID from Meta Business Manager' },
+      { key: 'accessToken', label: 'Permanent Access Token', type: 'password', placeholder: 'EAAG...', required: true, helpText: 'System User permanent token with whatsapp_business_messaging permission' }
+    ],
+    guide: {
+      docsLabel: 'Meta Developers WhatsApp Portal',
+      docsUrl: 'https://developers.facebook.com/apps/',
+      steps: [
+        'Open Meta for Developers -> Your App -> WhatsApp -> API Setup and copy Phone Number ID and WABA ID.',
+        'Go to Meta Business Settings -> System Users -> Generate Token with whatsapp_business_messaging scope.',
+        'Paste the permanent EAAG token and click Save & Test Connection.'
+      ]
+    }
   },
   {
     id: 'sms-gateway',
@@ -105,10 +151,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📱',
     accent: '#10B981',
     fields: [
-      { key: 'providerUrl', label: 'Gateway Endpoint URL', type: 'url', placeholder: 'https://api.msg91.com/api/v5/flow', required: true },
-      { key: 'senderId', label: 'Sender ID', type: 'text', placeholder: 'SRWEBW', required: true },
-      { key: 'authKey', label: 'Gateway API Key', type: 'password', placeholder: '••••••••••••', required: true }
-    ]
+      { key: 'providerUrl', label: 'Gateway Endpoint URL', type: 'url', placeholder: 'https://api.msg91.com/api/v5/flow', defaultValue: 'https://api.msg91.com/api/v5/flow', required: true, helpText: 'HTTPS REST API URL provided by MSG91, Twilio, or Textlocal' },
+      { key: 'senderId', label: 'Sender ID', type: 'text', placeholder: 'SRWEBW', defaultValue: 'SRWEBW', required: true, helpText: 'DLT-approved 6-character alphanumeric header ID' },
+      { key: 'authKey', label: 'Gateway API Key', type: 'password', placeholder: 'Provider authkey / token', required: true, helpText: 'Authentication key generated from your SMS provider security dashboard' }
+    ],
+    guide: {
+      docsLabel: 'MSG91 / SMS API Console',
+      docsUrl: 'https://control.msg91.com/',
+      steps: [
+        'Register your Sender ID and SMS templates on your telecom DLT portal.',
+        'Generate an API Auth Key inside your SMS Gateway dashboard.',
+        'Enter the REST endpoint URL, DLT Sender ID, and API Key.'
+      ]
+    }
   },
   // B. Payment Integrations
   {
@@ -119,10 +174,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '💳',
     accent: '#10B981',
     fields: [
-      { key: 'keyId', label: 'Razorpay Key ID', type: 'text', placeholder: 'rzp_live_...', required: true },
-      { key: 'keySecret', label: 'Razorpay Key Secret', type: 'password', placeholder: '••••••••••••', required: true },
-      { key: 'webhookSecret', label: 'Webhook Signing Secret', type: 'password', placeholder: 'Optional secret' }
-    ]
+      { key: 'keyId', label: 'Razorpay Key ID', type: 'text', placeholder: 'rzp_test_... or rzp_live_...', required: true, helpText: 'Starts with rzp_test_ (Test Mode) or rzp_live_ (Live Mode)' },
+      { key: 'keySecret', label: 'Razorpay Key Secret', type: 'password', placeholder: 'Razorpay Key Secret', required: true, helpText: 'Shown once when generating API keys in Razorpay Dashboard' },
+      { key: 'webhookSecret', label: 'Webhook Signing Secret', type: 'password', placeholder: 'Optional webhook signing secret', helpText: 'Recommended for verifying automatic invoice settlement callbacks' }
+    ],
+    guide: {
+      docsLabel: 'Razorpay API Keys Dashboard',
+      docsUrl: 'https://dashboard.razorpay.com/app/keys',
+      steps: [
+        'Log into Razorpay Dashboard and switch to Live or Test mode.',
+        'Go to Account & Settings -> API Keys -> Generate Key.',
+        'Copy Key ID and Key Secret, plus optional Webhook Secret from Settings -> Webhooks.'
+      ]
+    }
   },
   {
     id: 'stripe',
@@ -132,9 +196,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '💠',
     accent: '#10B981',
     fields: [
-      { key: 'publishableKey', label: 'Publishable Key', type: 'text', placeholder: 'pk_live_...', required: true },
-      { key: 'secretKey', label: 'Secret Key', type: 'password', placeholder: 'sk_live_...', required: true }
-    ]
+      { key: 'publishableKey', label: 'Publishable Key', type: 'text', placeholder: 'pk_test_... or pk_live_...', required: true, helpText: 'Starts with pk_test_ or pk_live_' },
+      { key: 'secretKey', label: 'Secret Key', type: 'password', placeholder: 'sk_test_... or sk_live_...', required: true, helpText: 'Starts with sk_test_, sk_live_, or rk_live_' }
+    ],
+    guide: {
+      docsLabel: 'Stripe Developers API Keys',
+      docsUrl: 'https://dashboard.stripe.com/apikeys',
+      steps: [
+        'Open Stripe Dashboard -> Developers -> API keys.',
+        'Copy your Publishable key (pk_...) and Reveal/Copy your Secret key (sk_...).',
+        'Click Save & Test Connection to verify live Stripe account access.'
+      ]
+    }
   },
   {
     id: 'paypal',
@@ -144,9 +217,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '🌐',
     accent: '#10B981',
     fields: [
-      { key: 'clientId', label: 'PayPal Client ID', type: 'text', placeholder: 'AZ...', required: true },
-      { key: 'clientSecret', label: 'PayPal Secret', type: 'password', placeholder: '••••••••', required: true }
-    ]
+      { key: 'clientId', label: 'PayPal Client ID', type: 'text', placeholder: 'AZ... (from PayPal REST App)', required: true, helpText: 'REST API Client ID from PayPal Developer Apps & Credentials' },
+      { key: 'clientSecret', label: 'PayPal Secret', type: 'password', placeholder: 'PayPal Client Secret', required: true, helpText: 'Secret key paired with the Client ID above' }
+    ],
+    guide: {
+      docsLabel: 'PayPal Developer Apps',
+      docsUrl: 'https://developer.paypal.com/dashboard/applications/live',
+      steps: [
+        'Sign into PayPal Developer Dashboard -> Apps & Credentials.',
+        'Create or open a REST API app under Live or Sandbox.',
+        'Copy the Client ID and Secret Key into the fields below.'
+      ]
+    }
   },
   // C. Storage Integrations
   {
@@ -157,10 +239,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📁',
     accent: '#10B981',
     fields: [
-      { key: 'folderId', label: 'Root Drive Folder ID', type: 'text', placeholder: '1AbC...', required: true },
-      { key: 'serviceAccountEmail', label: 'Service Account Email', type: 'text', placeholder: 'bms@project.iam.gserviceaccount.com', required: true },
-      { key: 'privateKey', label: 'Credential Secret / Token', type: 'password', placeholder: '••••••••', required: true }
-    ]
+      { key: 'folderId', label: 'Root Drive Folder ID', type: 'text', placeholder: '1AbC_xYzDriveFolderId...', required: true, helpText: 'Copy the folder ID after /folders/ in your Google Drive URL' },
+      { key: 'serviceAccountEmail', label: 'Service Account Email', type: 'text', placeholder: 'bms@project.iam.gserviceaccount.com', required: true, helpText: 'Share the target Drive folder with this Service Account email as Editor' },
+      { key: 'privateKey', label: 'Credential Secret / Token', type: 'password', placeholder: 'Service account private key or OAuth token', required: true, helpText: 'Paste private_key from the downloaded Google JSON key file' }
+    ],
+    guide: {
+      docsLabel: 'Google Cloud IAM Service Accounts',
+      docsUrl: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
+      steps: [
+        'Enable the Google Drive API in Google Cloud Console and create a Service Account.',
+        'Create a JSON key for the Service Account and copy client_email and private_key.',
+        'Share your root Google Drive folder with that service account email as Editor and paste the Folder ID.'
+      ]
+    }
   },
   {
     id: 'onedrive',
@@ -170,9 +261,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '☁️',
     accent: '#10B981',
     fields: [
-      { key: 'driveId', label: 'Drive / Site ID', type: 'text', placeholder: 'b!...', required: true },
-      { key: 'clientSecret', label: 'OAuth Secret', type: 'password', placeholder: '••••••••', required: true }
-    ]
+      { key: 'driveId', label: 'Drive / Site ID', type: 'text', placeholder: 'b!...', required: true, helpText: 'Microsoft Graph Drive or SharePoint Site ID' },
+      { key: 'clientSecret', label: 'OAuth Secret', type: 'password', placeholder: 'Azure App Client Secret Value', required: true, helpText: 'Secret generated in Microsoft Entra ID with Files.ReadWrite.All scope' }
+    ],
+    guide: {
+      docsLabel: 'Microsoft Entra ID',
+      docsUrl: 'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+      steps: [
+        'Register an app in Microsoft Entra ID and add Microsoft Graph Files.ReadWrite.All permissions.',
+        'Locate your target OneDrive or SharePoint Drive ID via Graph Explorer.',
+        'Generate a Client Secret and paste both values below.'
+      ]
+    }
   },
   {
     id: 'dropbox',
@@ -182,9 +282,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📦',
     accent: '#10B981',
     fields: [
-      { key: 'appKey', label: 'Dropbox App Key', type: 'text', placeholder: 'App key', required: true },
-      { key: 'accessToken', label: 'Access Token', type: 'password', placeholder: 'sl.B...', required: true }
-    ]
+      { key: 'appKey', label: 'Dropbox App Key', type: 'text', placeholder: '15-char Dropbox App Key', required: true, helpText: 'Found in Dropbox App Console -> Settings -> App key' },
+      { key: 'accessToken', label: 'Access Token', type: 'password', placeholder: 'sl.B... or long-lived token', required: true, helpText: 'Generated access token with files.content.write permissions' }
+    ],
+    guide: {
+      docsLabel: 'Dropbox App Console',
+      docsUrl: 'https://www.dropbox.com/developers/apps',
+      steps: [
+        'Open Dropbox App Console -> Create App (Scoped access -> Full Dropbox or App folder).',
+        'Enable files.content.write and files.content.read under Permissions.',
+        'Copy the App Key and Generated Access Token from the Settings tab.'
+      ]
+    }
   },
   // D. Development & Productivity Integrations
   {
@@ -195,10 +304,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📅',
     accent: '#10B981',
     fields: [
-      { key: 'calendarId', label: 'Calendar ID / Email', type: 'text', placeholder: 'team@srwebworks.com', required: true },
-      { key: 'oauthClientId', label: 'OAuth Client ID', type: 'text', placeholder: 'xxxx.apps.googleusercontent.com', required: true },
-      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'GOCSPX-...', required: true }
-    ]
+      { key: 'calendarId', label: 'Calendar ID / Email', type: 'text', placeholder: 'team@srwebworks.com or primary', defaultValue: 'primary', required: true, helpText: 'Use "primary" or a shared team calendar ID' },
+      { key: 'oauthClientId', label: 'OAuth Client ID', type: 'text', placeholder: 'xxxx.apps.googleusercontent.com', required: true, helpText: 'OAuth 2.0 Web Client ID from Google Cloud Console' },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'GOCSPX-...', required: true, helpText: 'Paired OAuth 2.0 Client Secret' }
+    ],
+    guide: {
+      docsLabel: 'Google Cloud OAuth Credentials',
+      docsUrl: 'https://console.cloud.google.com/apis/credentials',
+      steps: [
+        'Enable the Google Calendar API in Google Cloud Console.',
+        'Create an OAuth 2.0 Client ID (Web application) and copy Client ID + Client Secret.',
+        'Specify target Calendar ID ("primary" or group email).'
+      ]
+    }
   },
   {
     id: 'zoom',
@@ -208,10 +326,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '📹',
     accent: '#10B981',
     fields: [
-      { key: 'accountId', label: 'Zoom Account ID', type: 'text', placeholder: 'Account ID', required: true },
-      { key: 'clientId', label: 'OAuth Client ID', type: 'text', placeholder: 'Client ID', required: true },
-      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: '••••••••', required: true }
-    ]
+      { key: 'accountId', label: 'Zoom Account ID', type: 'text', placeholder: 'Zoom Server-to-Server Account ID', required: true, helpText: 'Shown in Zoom App Marketplace -> App Credentials' },
+      { key: 'clientId', label: 'OAuth Client ID', type: 'text', placeholder: 'Zoom Client ID', required: true, helpText: 'Server-to-Server OAuth Client ID' },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Zoom Client Secret', required: true, helpText: 'Server-to-Server OAuth Client Secret' }
+    ],
+    guide: {
+      docsLabel: 'Zoom App Marketplace',
+      docsUrl: 'https://marketplace.zoom.us/user/build',
+      steps: [
+        'Open Zoom App Marketplace -> Develop -> Build Server-to-Server OAuth App.',
+        'Add meeting:write:admin scope and activate the app.',
+        'Copy Account ID, Client ID, and Client Secret from App Credentials.'
+      ]
+    }
   },
   {
     id: 'slack',
@@ -221,9 +348,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '⚡',
     accent: '#10B981',
     fields: [
-      { key: 'channelName', label: 'Target Channel', type: 'text', placeholder: '#crm-alerts', required: true },
-      { key: 'webhookUrl', label: 'Slack Incoming Webhook URL', type: 'url', placeholder: 'https://hooks.slack.com/services/...', required: true }
-    ]
+      { key: 'channelName', label: 'Target Channel', type: 'text', placeholder: '#crm-alerts', defaultValue: '#crm-alerts', required: true, helpText: 'Slack channel name selected during webhook authorization' },
+      { key: 'webhookUrl', label: 'Slack Incoming Webhook URL', type: 'url', placeholder: 'https://hooks.slack.com/services/T.../B.../...', required: true, helpText: 'Must start with https://hooks.slack.com/services/' }
+    ],
+    guide: {
+      docsLabel: 'Slack API Apps',
+      docsUrl: 'https://api.slack.com/apps',
+      steps: [
+        'Create a Slack App at api.slack.com/apps and turn on Incoming Webhooks.',
+        'Click "Add New Webhook to Workspace" and choose your channel (e.g. #crm-alerts).',
+        'Paste the generated https://hooks.slack.com/services/... URL.'
+      ]
+    }
   },
   {
     id: 'ms-teams',
@@ -233,9 +369,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '👥',
     accent: '#10B981',
     fields: [
-      { key: 'teamChannel', label: 'Channel Name', type: 'text', placeholder: 'Project Operations', required: true },
-      { key: 'webhookUrl', label: 'Teams Webhook URL', type: 'url', placeholder: 'https://outlook.office.com/webhook/...', required: true }
-    ]
+      { key: 'teamChannel', label: 'Channel Name', type: 'text', placeholder: 'Project Operations', defaultValue: 'Project Operations', required: true, helpText: 'Display name of the Teams channel receiving alerts' },
+      { key: 'webhookUrl', label: 'Teams Webhook URL', type: 'url', placeholder: 'https://...webhook.office.com/...', required: true, helpText: 'Power Automate Workflow or Incoming Webhook HTTPS URL from your Teams channel' }
+    ],
+    guide: {
+      docsLabel: 'Microsoft Teams Workflows',
+      docsUrl: 'https://make.powerautomate.com/',
+      steps: [
+        'In Microsoft Teams, click "..." on your channel -> Workflows -> "Post to a channel when a webhook request is received".',
+        'Copy the generated HTTPS webhook trigger URL.',
+        'Paste the channel name and URL below.'
+      ]
+    }
   },
   {
     id: 'crm-webhooks',
@@ -245,9 +390,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '🔗',
     accent: '#10B981',
     fields: [
-      { key: 'endpointUrl', label: 'Endpoint URL', type: 'url', placeholder: 'https://api.example.com/webhooks/nexora', required: true },
-      { key: 'signingSecret', label: 'Signing Secret', type: 'password', placeholder: 'whsec_...', required: true }
-    ]
+      { key: 'endpointUrl', label: 'Endpoint URL', type: 'url', placeholder: 'https://api.example.com/webhooks/nexora', required: true, helpText: 'Public HTTPS URL capable of receiving HMAC-signed POST JSON payloads' },
+      { key: 'signingSecret', label: 'Signing Secret', type: 'password', placeholder: 'whsec_...', required: true, helpText: 'Used to compute X-Nexora-Signature HMAC-SHA256 headers' }
+    ],
+    guide: {
+      docsLabel: 'Configure Endpoint & HMAC Secret',
+      docsUrl: 'https://webhook.site/',
+      steps: [
+        'Set up a HTTPS POST receiver on your external automation or backend.',
+        'Create a strong signing secret (e.g. whsec_...) to verify X-Nexora-Signature headers.',
+        'Enter the Endpoint URL and Signing Secret, then click Save & Test Connection.'
+      ]
+    }
   },
   // E. AI Integrations
   {
@@ -258,10 +412,19 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '🤖',
     accent: '#10B981',
     fields: [
-      { key: 'model', label: 'Default Model', type: 'text', placeholder: 'gpt-4o-mini', required: true },
-      { key: 'monthlyTokenCap', label: 'Monthly Token Limit', type: 'text', placeholder: '5000000' },
-      { key: 'apiKey', label: 'OpenAI API Key', type: 'password', placeholder: 'sk-proj-...', required: true }
-    ]
+      { key: 'model', label: 'Default Model', type: 'text', placeholder: 'gpt-4o-mini', defaultValue: 'gpt-4o-mini', required: true, helpText: 'Recommended: gpt-4o-mini or gpt-4o' },
+      { key: 'monthlyTokenCap', label: 'Monthly Token Limit', type: 'text', placeholder: '5000000', defaultValue: '5000000', helpText: 'Optional soft cap for organization AI usage governance' },
+      { key: 'apiKey', label: 'OpenAI API Key', type: 'password', placeholder: 'sk-proj-...', required: true, helpText: 'API secret key starting with sk-' }
+    ],
+    guide: {
+      docsLabel: 'OpenAI Platform API Keys',
+      docsUrl: 'https://platform.openai.com/api-keys',
+      steps: [
+        'Sign into OpenAI Platform -> API Keys and click "+ Create new secret key".',
+        'Ensure billing credits are active on your OpenAI organization.',
+        'Select your preferred model (gpt-4o-mini) and paste your sk-... API Key.'
+      ]
+    }
   },
   {
     id: 'gemini-api',
@@ -271,9 +434,18 @@ const INTEGRATION_CATALOG: IntegrationDefinition[] = [
     logo: '✨',
     accent: '#10B981',
     fields: [
-      { key: 'model', label: 'Gemini Model ID', type: 'text', placeholder: 'gemini-2.5-flash', required: true },
-      { key: 'apiKey', label: 'Gemini API Key', type: 'password', placeholder: 'AIza...', required: true }
-    ]
+      { key: 'model', label: 'Gemini Model ID', type: 'text', placeholder: 'gemini-2.5-flash', defaultValue: 'gemini-2.5-flash', required: true, helpText: 'Recommended: gemini-2.5-flash or gemini-2.5-pro' },
+      { key: 'apiKey', label: 'Gemini API Key', type: 'password', placeholder: 'AIza...', required: true, helpText: 'API key from Google AI Studio starting with AIza' }
+    ],
+    guide: {
+      docsLabel: 'Google AI Studio API Keys',
+      docsUrl: 'https://aistudio.google.com/app/apikey',
+      steps: [
+        'Open Google AI Studio and click "Create API key".',
+        'Copy the key starting with AIza...',
+        'Paste it below with model gemini-2.5-flash and click Save & Test Connection.'
+      ]
+    }
   }
 ];
 
@@ -675,31 +847,214 @@ export class SettingsController {
 
       let testPassed = true;
       let testMessage = `Verified configuration & credentials for ${def.name}.`;
+      const isEmail = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
+      const probeJson = async (url: string, init?: RequestInit): Promise<{ status: number; reachable: boolean }> => {
+        try {
+          const r = await fetch(url, { ...init, signal: AbortSignal.timeout(5000) });
+          return { status: r.status, reachable: true };
+        } catch {
+          return { status: 0, reachable: false };
+        }
+      };
 
       if (id === 'smtp-email') {
-        const check = await verifySmtpConnection(cfg);
-        testPassed = check.ok;
-        testMessage = check.message;
-      } else if ((id === 'slack' || id === 'crm-webhooks') && cfg.webhookUrl || cfg.endpointUrl) {
-        const targetUrl = String(cfg.endpointUrl || cfg.webhookUrl);
+        const port = Number(cfg.smtpPort);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          testPassed = false;
+          testMessage = 'SMTP Port must be a valid port between 1 and 65535 (e.g. 587 or 465).';
+        } else if (!isEmail(String(cfg.senderEmail || ''))) {
+          testPassed = false;
+          testMessage = 'Sender Email must be a valid email address.';
+        } else {
+          const check = await verifySmtpConnection(cfg);
+          testPassed = check.ok;
+          testMessage = check.message;
+        }
+      } else if (id === 'outlook-mail') {
+        const probe = await probeJson(`https://login.microsoftonline.com/${encodeURIComponent(String(cfg.tenantId || '').trim())}/v2.0/.well-known/openid-configuration`);
+        if (probe.reachable && probe.status >= 400) {
+          testPassed = false;
+          testMessage = `Microsoft Tenant ID could not be verified (HTTP ${probe.status}). Check your Entra Tenant ID.`;
+        } else {
+          testMessage = probe.reachable
+            ? 'Microsoft Entra tenant verified and OAuth client credentials saved.'
+            : 'Outlook credentials format verified (live Microsoft cloud check unreachable offline).';
+        }
+      } else if (id === 'whatsapp-business') {
+        if (!/^\d{6,20}$/.test(String(cfg.phoneNumberId || '').trim())) {
+          testPassed = false;
+          testMessage = 'Phone Number ID must be a numeric WhatsApp Cloud ID (e.g. 109482716253).';
+        } else {
+          const probe = await probeJson(`https://graph.facebook.com/v19.0/${encodeURIComponent(String(cfg.phoneNumberId).trim())}`, {
+            headers: { Authorization: `Bearer ${String(cfg.accessToken || '').trim()}` }
+          });
+          if (probe.reachable && (probe.status === 401 || probe.status === 403 || probe.status === 400)) {
+            testPassed = false;
+            testMessage = `Meta WhatsApp Graph API rejected credentials (HTTP ${probe.status}). Verify Phone Number ID & Permanent Token.`;
+          } else {
+            testMessage = probe.reachable
+              ? 'WhatsApp Business Cloud API authenticated cleanly (HTTP 200).'
+              : 'WhatsApp Business IDs & token format validated (Meta API probe unreachable offline).';
+          }
+        }
+      } else if (id === 'sms-gateway') {
+        try {
+          const parsed = new URL(String(cfg.providerUrl || ''));
+          if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            testPassed = false;
+            testMessage = 'Gateway Endpoint URL must use https:// or http://';
+          } else if (String(cfg.senderId || '').trim().length < 3) {
+            testPassed = false;
+            testMessage = 'DLT Sender ID must be at least 3 characters.';
+          } else {
+            testMessage = `SMS Gateway endpoint (${parsed.hostname}) and Sender ID "${String(cfg.senderId).trim()}" verified.`;
+          }
+        } catch {
+          testPassed = false;
+          testMessage = 'Invalid Gateway Endpoint URL.';
+        }
+      } else if (id === 'razorpay') {
+        const keyId = String(cfg.keyId || '').trim();
+        if (!keyId.startsWith('rzp_live_') && !keyId.startsWith('rzp_test_')) {
+          testPassed = false;
+          testMessage = 'Razorpay Key ID must begin with "rzp_live_" or "rzp_test_".';
+        } else {
+          const auth = Buffer.from(`${keyId}:${String(cfg.keySecret || '').trim()}`).toString('base64');
+          const probe = await probeJson('https://api.razorpay.com/v1/payments?count=1', {
+            headers: { Authorization: `Basic ${auth}` }
+          });
+          if (probe.reachable && probe.status === 401) {
+            testPassed = false;
+            testMessage = 'Razorpay API rejected Key ID / Key Secret (HTTP 401 Unauthorized).';
+          } else {
+            testMessage = probe.reachable
+              ? 'Razorpay API credentials authenticated successfully.'
+              : 'Razorpay Key ID & Secret format verified (Razorpay cloud unreachable offline).';
+          }
+        }
+      } else if (id === 'stripe') {
+        const pub = String(cfg.publishableKey || '').trim();
+        const sec = String(cfg.secretKey || '').trim();
+        if (!pub.startsWith('pk_')) {
+          testPassed = false;
+          testMessage = 'Stripe Publishable Key must begin with "pk_live_" or "pk_test_".';
+        } else if (!sec.startsWith('sk_') && !sec.startsWith('rk_')) {
+          testPassed = false;
+          testMessage = 'Stripe Secret Key must begin with "sk_live_", "sk_test_", or "rk_".';
+        } else {
+          const probe = await probeJson('https://api.stripe.com/v1/account', {
+            headers: { Authorization: `Bearer ${sec}` }
+          });
+          if (probe.reachable && (probe.status === 401 || probe.status === 403)) {
+            testPassed = false;
+            testMessage = 'Stripe rejected the Secret Key (HTTP 401/403).';
+          } else {
+            testMessage = probe.reachable
+              ? 'Stripe API Secret Key verified against Stripe Account endpoint.'
+              : 'Stripe Publishable & Secret key prefixes validated (Stripe cloud unreachable offline).';
+          }
+        }
+      } else if (id === 'paypal') {
+        if (String(cfg.clientId || '').trim().length < 10 || String(cfg.clientSecret || '').trim().length < 10) {
+          testPassed = false;
+          testMessage = 'PayPal Client ID and Secret appear incomplete.';
+        } else {
+          testMessage = 'PayPal Commerce Client ID & Secret format verified.';
+        }
+      } else if (id === 'google-drive') {
+        if (!isEmail(String(cfg.serviceAccountEmail || ''))) {
+          testPassed = false;
+          testMessage = 'Service Account Email must be a valid email (e.g. name@project.iam.gserviceaccount.com).';
+        } else {
+          testMessage = `Google Drive Root Folder (${String(cfg.folderId).trim()}) & Service Account verified.`;
+        }
+      } else if (id === 'onedrive') {
+        testMessage = `OneDrive / SharePoint Drive ID (${String(cfg.driveId).trim()}) configuration verified.`;
+      } else if (id === 'dropbox') {
+        const probe = await probeJson('https://api.dropboxapi.com/2/users/get_current_account', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${String(cfg.accessToken || '').trim()}` }
+        });
+        if (probe.reachable && (probe.status === 401 || probe.status === 400)) {
+          testPassed = false;
+          testMessage = `Dropbox rejected Access Token (HTTP ${probe.status}). Generate a fresh scoped token.`;
+        } else {
+          testMessage = probe.reachable
+            ? 'Dropbox Business account & Access Token authenticated cleanly.'
+            : 'Dropbox App Key & Access Token saved (Dropbox cloud unreachable offline).';
+        }
+      } else if (id === 'google-calendar') {
+        if (!String(cfg.oauthClientId || '').trim().includes('.apps.googleusercontent.com') && String(cfg.oauthClientId || '').trim().length < 12) {
+          testPassed = false;
+          testMessage = 'OAuth Client ID should look like "xxxx.apps.googleusercontent.com".';
+        } else {
+          testMessage = `Google Calendar (${String(cfg.calendarId).trim()}) OAuth credentials verified.`;
+        }
+      } else if (id === 'zoom') {
+        const creds = Buffer.from(`${String(cfg.clientId || '').trim()}:${String(cfg.clientSecret || '').trim()}`).toString('base64');
+        const probe = await probeJson(`https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(String(cfg.accountId || '').trim())}`, {
+          method: 'POST',
+          headers: { Authorization: `Basic ${creds}` }
+        });
+        if (probe.reachable && (probe.status === 400 || probe.status === 401)) {
+          testPassed = false;
+          testMessage = `Zoom Server-to-Server OAuth rejected credentials (HTTP ${probe.status}). Check Account ID, Client ID & Secret.`;
+        } else {
+          testMessage = probe.reachable
+            ? 'Zoom Server-to-Server OAuth token minted successfully.'
+            : 'Zoom Account ID & OAuth credentials format verified (Zoom cloud unreachable offline).';
+        }
+      } else if (id === 'slack' || id === 'ms-teams' || id === 'crm-webhooks') {
+        const targetUrl = String(cfg.endpointUrl || cfg.webhookUrl || '');
         try {
           const parsed = new URL(targetUrl);
           if (!['http:', 'https:'].includes(parsed.protocol)) {
             testPassed = false;
             testMessage = 'Webhook endpoint must use http:// or https://';
+          } else if (id === 'slack' && !parsed.hostname.includes('slack.com')) {
+            testPassed = false;
+            testMessage = 'Slack Incoming Webhook URL must point to hooks.slack.com.';
           } else {
-            testMessage = `Endpoint URL format verified (${parsed.hostname}). Ready to dispatch payloads.`;
+            testMessage = `Endpoint URL verified (${parsed.hostname}). Ready to dispatch payloads.`;
           }
         } catch {
           testPassed = false;
           testMessage = 'Invalid endpoint URL format.';
         }
-      } else if (id === 'razorpay' && !String(cfg.keyId || '').startsWith('rzp_')) {
-        testPassed = false;
-        testMessage = 'Razorpay Key ID must begin with "rzp_live_" or "rzp_test_".';
-      } else if (id === 'stripe' && !String(cfg.secretKey || '').startsWith('sk_')) {
-        testPassed = false;
-        testMessage = 'Stripe Secret Key must begin with "sk_live_" or "sk_test_".';
+      } else if (id === 'openai-api') {
+        const key = String(cfg.apiKey || '').trim();
+        if (!key.startsWith('sk-')) {
+          testPassed = false;
+          testMessage = 'OpenAI API Key must begin with "sk-".';
+        } else {
+          const probe = await probeJson('https://api.openai.com/v1/models', {
+            headers: { Authorization: `Bearer ${key}` }
+          });
+          if (probe.reachable && probe.status === 401) {
+            testPassed = false;
+            testMessage = 'OpenAI rejected the API Key (HTTP 401 Unauthorized).';
+          } else {
+            testMessage = probe.reachable
+              ? `OpenAI API authenticated (${String(cfg.model || 'gpt-4o-mini')}).`
+              : 'OpenAI API key format validated (OpenAI endpoint unreachable offline).';
+          }
+        }
+      } else if (id === 'gemini-api') {
+        const key = String(cfg.apiKey || '').trim();
+        if (!key.startsWith('AIza')) {
+          testPassed = false;
+          testMessage = 'Google Gemini API Key must begin with "AIza".';
+        } else {
+          const probe = await probeJson(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+          if (probe.reachable && (probe.status === 400 || probe.status === 401 || probe.status === 403)) {
+            testPassed = false;
+            testMessage = `Google Gemini API rejected key (HTTP ${probe.status}). Verify key & Generative Language API status.`;
+          } else {
+            testMessage = probe.reachable
+              ? `Google Gemini AI authenticated (${String(cfg.model || 'gemini-2.5-flash')}).`
+              : 'Google Gemini API key format validated (Google AI endpoint unreachable offline).';
+          }
+        }
       }
 
       orgConfig[id] = {

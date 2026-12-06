@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ModalPortal, { backdropCloseProps } from '../components/ModalPortal';
+import PasswordInput from '../components/PasswordInput';
 import {
     UserCog,
     Plus,
@@ -989,8 +990,7 @@ export default function UsersManagement({ rbacPermissions, userRole }: UsersMana
                             )}
                             <div>
                                 <label className="block font-semibold text-[var(--text-secondary)] mb-1">New Password (minimum 8 characters) *</label>
-                                <input
-                                    type="password"
+                                <PasswordInput
                                     placeholder="Enter strong password"
                                     value={resetNewPass}
                                     onChange={(e) => setResetNewPass(e.target.value)}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../utils/api';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import PasswordInput from '../PasswordInput';
 import { BMS_MODULE_DEFS, PermissionAction } from '../../utils/rbac';
 
 const PERM_ACTIONS: PermissionAction[] = ['view', 'create', 'edit', 'delete', 'approve', 'export'];
@@ -587,7 +588,7 @@ export default function UsersRolesSettingsTab() {
                   {!editingUser && (
                     <div>
                       <label className="block font-semibold text-[var(--text-secondary)] mb-1">Initial Password</label>
-                      <input type="password" value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="Min 8 chars (optional if invited)" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]" />
+                      <PasswordInput value={uPassword} onChange={(e) => setUPassword(e.target.value)} placeholder="Min 8 chars (optional if invited)" className="w-full px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]" />
                     </div>
                   )}
                   <div>

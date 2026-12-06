@@ -10,9 +10,15 @@ import {
   Search,
   Clock,
   ShieldCheck,
+  BookOpen,
+  ExternalLink,
+  Sparkles,
+  ChevronRight,
+  Info,
 } from 'lucide-react';
 import api from '../../utils/api';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import PasswordInput from '../PasswordInput';
 
 const CATEGORIES = [
   'All',
@@ -36,6 +42,8 @@ export default function IntegrationsSettingsTab() {
   const [configTarget, setConfigTarget] = useState<any | null>(null);
   const [configValues, setConfigValues] = useState<Record<string, string>>({});
   const [savingConfig, setSavingConfig] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [showGuideModal, setShowGuideModal] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -70,38 +78,69 @@ export default function IntegrationsSettingsTab() {
 
   const openConfigure = (item: any, connectOnSave = false) => {
     setConfigTarget({ ...item, _connectOnSave: connectOnSave });
-    const defaults: Record<string, string> =
-      item.id === 'smtp-email'
-        ? {
-            smtpHost: item.config?.smtpHost || 'smtp.gmail.com',
-            smtpPort: item.config?.smtpPort || '587',
-            ...(item.config || {}),
-          }
-        : { ...(item.config || {}) };
+    const defaults: Record<string, string> = {};
+    for (const f of item.fields || []) {
+      defaults[f.key] = item.config?.[f.key] || f.defaultValue || '';
+    }
     setConfigValues(defaults);
+    setModalError(null);
     setBanner(null);
   };
 
-  const handleSaveConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const applyRecommendedDefaults = () => {
+    if (!configTarget) return;
+    setConfigValues((prev) => {
+      const next = { ...prev };
+      for (const f of configTarget.fields || []) {
+        if (f.defaultValue && !next[f.key]) {
+          next[f.key] = f.defaultValue;
+        }
+      }
+      return next;
+    });
+  };
+
+  const saveIntegration = async (runTestAfter: boolean) => {
     if (!configTarget) return;
     setSavingConfig(true);
+    setModalError(null);
     try {
       const res = await api.put(`/settings/integrations/${configTarget.id}/connect`, {
         config: configValues,
         connect: configTarget._connectOnSave !== false,
       });
-      setItems(res.data?.data || []);
-      setBanner({
-        type: 'success',
-        text: configTarget._connectOnSave !== false ? `${configTarget.name} connected with encrypted credentials.` : `Saved settings for ${configTarget.name}.`,
-      });
-      setConfigTarget(null);
+
+      if (runTestAfter) {
+        try {
+          const testRes = await api.post(`/settings/integrations/${configTarget.id}/test`);
+          await load();
+          setBanner({
+            type: testRes.data?.success ? 'success' : 'error',
+            text: testRes.data?.message || `Tested ${configTarget.name}.`,
+          });
+          setConfigTarget(null);
+        } catch (testErr: any) {
+          await load();
+          setModalError(testErr?.response?.data?.message || `Saved credentials, but connection test failed for ${configTarget.name}.`);
+        }
+      } else {
+        setItems(res.data?.data || []);
+        setBanner({
+          type: 'success',
+          text: configTarget._connectOnSave !== false ? `${configTarget.name} connected with encrypted credentials.` : `Saved settings for ${configTarget.name}.`,
+        });
+        setConfigTarget(null);
+      }
     } catch (err: any) {
-      setBanner({ type: 'error', text: err?.response?.data?.message || `Unable to connect ${configTarget.name}.` });
+      setModalError(err?.response?.data?.message || `Unable to save ${configTarget.name}.`);
     } finally {
       setSavingConfig(false);
     }
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveIntegration(false);
   };
 
   const handleDisconnect = async (item: any) => {
@@ -157,6 +196,9 @@ export default function IntegrationsSettingsTab() {
     );
   };
 
+  const connectedCount = items.filter((i) => i.connected).length;
+  const hasDefaults = Boolean(configTarget?.fields?.some((f: any) => f.defaultValue));
+
   return (
     <div className="space-y-5 text-xs">
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 space-y-4">
@@ -167,9 +209,16 @@ export default function IntegrationsSettingsTab() {
               All API secrets remain server-side &amp; masked. Connections stay inactive until valid credentials pass verification.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/30 text-[var(--color-primary)] font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5" /> {items.filter((i) => i.connected).length} Connected
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowGuideModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--color-primary)]/40 font-semibold cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Setup Guide ({items.length} Apps)
+            </button>
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/30 text-[var(--color-primary)] font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" /> {connectedCount} / {items.length} Connected
             </span>
           </div>
         </div>
@@ -273,39 +322,218 @@ export default function IntegrationsSettingsTab() {
         </div>
       )}
 
+      {/* Configure Integration Modal */}
       {configTarget && (
         <ModalPortal>
           <div {...backdropCloseProps(() => setConfigTarget(null))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+            <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
               <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
-                <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-                  <span>{configTarget.logo}</span> Configure {configTarget.name}
-                </h2>
-                <button type="button" onClick={() => setConfigTarget(null)} className="p-1.5 rounded-lg text-[var(--text-secondary)] cursor-pointer"><X className="w-4 h-4" /></button>
+                <div>
+                  <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <span>{configTarget.logo}</span> Configure {configTarget.name}
+                  </h2>
+                  <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">{configTarget.category}</p>
+                </div>
+                <button type="button" onClick={() => setConfigTarget(null)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"><X className="w-4 h-4" /></button>
               </div>
 
               <form onSubmit={handleSaveConfig} className="p-6 space-y-4">
-                {(configTarget.fields || []).map((f: any) => (
-                  <div key={f.key}>
-                    <label className="block font-semibold text-[var(--text-secondary)] mb-1">{f.label} {f.required && '*'}</label>
-                    <input
-                      type={f.type}
-                      required={Boolean(f.required)}
-                      placeholder={f.placeholder}
-                      value={configValues[f.key] || ''}
-                      onChange={(e) => setConfigValues((p) => ({ ...p, [f.key]: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
-                    />
+                {/* Step-by-Step Guide Box */}
+                {configTarget.guide && (
+                  <div className="rounded-xl border border-[var(--color-primary)]/25 bg-[var(--color-primary-soft)]/50 p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[var(--color-primary)]" /> How to obtain credentials
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {hasDefaults && (
+                          <button
+                            type="button"
+                            onClick={applyRecommendedDefaults}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)]/40 cursor-pointer"
+                          >
+                            <Sparkles className="w-3 h-3 text-[var(--color-primary)]" /> Fill Recommended Defaults
+                          </button>
+                        )}
+                        {configTarget.guide.docsUrl && (
+                          <a
+                            href={configTarget.guide.docsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-[10px] font-semibold hover:opacity-90"
+                          >
+                            {configTarget.guide.docsLabel || 'Open Portal'} <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    <ol className="space-y-1.5 text-[11px] text-[var(--text-secondary)] list-decimal list-inside">
+                      {(configTarget.guide.steps || []).map((step: string, idx: number) => (
+                        <li key={idx} className="leading-relaxed">{step}</li>
+                      ))}
+                    </ol>
+                    {configTarget.guide.note && (
+                      <div className="flex items-start gap-1.5 text-[10px] text-[var(--text-tertiary)] pt-1">
+                        <Info className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0 mt-0.5" />
+                        <span>{configTarget.guide.note}</span>
+                      </div>
+                    )}
                   </div>
-                ))}
+                )}
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-[var(--border-color)]">
-                  <button type="button" onClick={() => setConfigTarget(null)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer">Cancel</button>
+                {modalError && (
+                  <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-medium">
+                    {modalError}
+                  </div>
+                )}
+
+                {(configTarget.fields || []).map((f: any) => {
+                  const val = configValues[f.key] || '';
+                  const isServerMasked = f.type === 'password' && val.startsWith('••••');
+
+                  return (
+                    <div key={f.key}>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-semibold text-[var(--text-secondary)]">
+                          {f.label} {f.required && '*'}
+                        </label>
+                        {isServerMasked && (
+                          <button
+                            type="button"
+                            onClick={() => setConfigValues((p) => ({ ...p, [f.key]: '' }))}
+                            className="text-[10px] font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+                          >
+                            Replace saved secret
+                          </button>
+                        )}
+                      </div>
+
+                      {f.type === 'password' ? (
+                        <PasswordInput
+                          required={Boolean(f.required)}
+                          placeholder={f.placeholder}
+                          value={val}
+                          onChange={(e) => setConfigValues((p) => ({ ...p, [f.key]: e.target.value }))}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
+                        />
+                      ) : (
+                        <input
+                          type={f.type}
+                          required={Boolean(f.required)}
+                          placeholder={f.placeholder}
+                          value={val}
+                          onChange={(e) => setConfigValues((p) => ({ ...p, [f.key]: e.target.value }))}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
+                        />
+                      )}
+
+                      {(f.helpText || isServerMasked) && (
+                        <p className="text-[10px] text-[var(--text-tertiary)] mt-1">
+                          {isServerMasked
+                            ? 'Encrypted secret saved on server (masked for security). Leave untouched to preserve, or click "Replace saved secret" to type & reveal a new value.'
+                            : f.helpText}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-[var(--border-color)]">
+                  <button type="button" onClick={() => setConfigTarget(null)} className="px-4 py-2 rounded-xl bg-[var(--bg-elevated)] text-[var(--text-secondary)] cursor-pointer">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingConfig}
+                    onClick={() => saveIntegration(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--color-primary)]/40 text-[var(--color-primary)] font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    <FlaskConical className="w-3.5 h-3.5" /> {savingConfig ? 'Verifying...' : 'Save & Test Connection'}
+                  </button>
                   <button type="submit" disabled={savingConfig} className="px-5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold cursor-pointer disabled:opacity-60">
                     {savingConfig ? 'Saving...' : configTarget._connectOnSave !== false ? 'Save & Connect' : 'Save Config'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* All Integrations Setup Checklist Modal */}
+      {showGuideModal && (
+        <ModalPortal>
+          <div {...backdropCloseProps(() => setShowGuideModal(false))} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-[var(--bg-card)]/95 backdrop-blur border-b border-[var(--border-color)]">
+                <div>
+                  <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-[var(--color-primary)]" /> All Integrations Configuration Checklist
+                  </h2>
+                  <p className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
+                    {connectedCount} of {items.length} integrations connected. Select any service below to open its credentials &amp; setup steps.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setShowGuideModal(false)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"><X className="w-4 h-4" /></button>
+              </div>
+
+              <div className="p-6 space-y-5">
+                {CATEGORIES.filter((c) => c !== 'All' && c !== 'Connected Apps').map((cat) => {
+                  const catItems = items.filter((i) => i.category === cat);
+                  if (catItems.length === 0) return null;
+                  return (
+                    <div key={cat} className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-bold text-[var(--color-primary)] uppercase tracking-wider text-[11px]">{cat}</h4>
+                        <span className="text-[10px] text-[var(--text-tertiary)]">
+                          {catItems.filter((i) => i.connected).length} / {catItems.length} connected
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2">
+                        {catItems.map((item) => (
+                          <div key={item.id} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)]/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span>{item.logo}</span>
+                                <span className="font-bold text-[var(--text-primary)]">{item.name}</span>
+                                {getBadge(item)}
+                              </div>
+                              <div className="text-[10px] text-[var(--text-tertiary)]">
+                                Required credentials:{' '}
+                                <span className="text-[var(--text-secondary)]">
+                                  {(item.fields || []).filter((f: any) => f.required).map((f: any) => f.label).join(', ')}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {item.guide?.docsUrl && (
+                                <a
+                                  href={item.guide.docsUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                >
+                                  Console <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowGuideModal(false);
+                                  openConfigure(item, true);
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold cursor-pointer"
+                              >
+                                {item.connected ? 'Update' : 'Configure'} <ChevronRight className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </ModalPortal>
