@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import api, { getStoredToken } from './utils/api';
+import api, { getStoredToken, resolveBackendAssetUrl } from './utils/api';
 
 export interface NotificationPrefsMap {
   newLead: boolean;
@@ -66,14 +66,7 @@ const DEFAULT_NEUTRAL_PROFILE: UserProfile = {
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 function resolveAvatarUrl(avatar?: string | null): string | null {
-  if (!avatar) return null;
-  if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('data:')) {
-    return avatar;
-  }
-  if (avatar.startsWith('/uploads/')) {
-    return `http://localhost:5001${avatar}`;
-  }
-  return avatar;
+  return resolveBackendAssetUrl(avatar);
 }
 
 function normalizeProfile(raw: any): UserProfile {

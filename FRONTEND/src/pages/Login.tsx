@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, Sun, Moon, ArrowRight, User, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
 import LegalDocumentModal, { LegalDocType } from '../components/LegalDocumentModal';
-import { clearAuthStorage } from '../utils/api';
+import { API_BASE_URL, clearAuthStorage, resolveBackendAssetUrl } from '../utils/api';
 
 interface LoginProps {
   onLogin: () => void;
@@ -48,10 +48,9 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
 
     setIsLoading(true);
     try {
-      const apiBase = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5001/api/v1';
       const endpoint = mode === 'register'
-        ? `${apiBase}/auth/register`
-        : `${apiBase}/auth/login`;
+        ? `${API_BASE_URL}/auth/register`
+        : `${API_BASE_URL}/auth/login`;
       const payload = mode === 'register'
         ? { name: fullName.trim(), email: trimmedEmail, password, rememberMe }
         : { email: trimmedEmail, password, rememberMe };
@@ -76,7 +75,7 @@ export default function Login({ onLogin, darkMode, onToggleDark }: LoginProps) {
         }
         if (data.data.user) {
           const rawAvatar = data.data.user.avatar || null;
-          const avatarUrl = rawAvatar && rawAvatar.startsWith('/uploads/') ? `http://localhost:5001${rawAvatar}` : rawAvatar;
+          const avatarUrl = resolveBackendAssetUrl(rawAvatar);
           storage.setItem('user', JSON.stringify(data.data.user));
           storage.setItem('nexus_user_profile', JSON.stringify({
             firstName: data.data.user.firstName || 'User',

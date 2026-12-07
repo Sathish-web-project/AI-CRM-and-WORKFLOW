@@ -92,7 +92,9 @@ export interface LeadRecord {
   aiAnalysis: any;
 }
 
-export const UPLOAD_BASE_URL = 'http://localhost:5001';
+import { SERVER_ORIGIN } from '../../utils/api';
+
+export const UPLOAD_BASE_URL = SERVER_ORIGIN;
 
 export const LEAD_PRIORITIES: LeadPriority[] = ['High', 'Medium', 'Low'];
 

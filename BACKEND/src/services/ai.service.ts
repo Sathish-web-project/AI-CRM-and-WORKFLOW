@@ -3,7 +3,17 @@ import fs from 'fs';
 import path from 'path';
 
 function getOpenAIClient(): OpenAI | null {
-  const apiKey = process.env.OPENAI_API_KEY;
+  let apiKey = process.env.OPENAI_API_KEY;
+  try {
+    const storePath = path.join(process.cwd(), '.local-db', 'integrations_settings.json');
+    if (fs.existsSync(storePath)) {
+      const store = JSON.parse(fs.readFileSync(storePath, 'utf-8'));
+      const oai = store?.default_org?.['openai-api'];
+      if (oai?.connected && oai?.config?.apiKey && oai.config.apiKey.length >= 25 && !oai.config.apiKey.includes('...')) {
+        apiKey = oai.config.apiKey;
+      }
+    }
+  } catch {}
   if (!apiKey || apiKey === 'missing-key') {
     return null;
   }

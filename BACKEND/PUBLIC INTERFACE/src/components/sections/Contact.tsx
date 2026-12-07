@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PUBLIC_API_BASE } from '../../config/api';
 import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
 
@@ -43,7 +44,7 @@ export const Contact = () => {
         data.append('document', formData.document);
       }
 
-      const response = await fetch('http://localhost:5001/api/v1/crm/public/leads', {
+      const response = await fetch(`${PUBLIC_API_BASE}/crm/public/leads`, {
         method: 'POST',
         body: data,
       });

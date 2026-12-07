@@ -1,10 +1,71 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.financeController = exports.FinanceController = void 0;
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
+const crypto_1 = __importDefault(require("crypto"));
 const enterprise_repository_1 = require("../repositories/enterprise.repository");
 const work_repository_1 = require("../repositories/work.repository");
 const notification_repository_1 = require("../repositories/notification.repository");
 const rbac_middleware_1 = require("../middleware/rbac.middleware");
+const billing_service_1 = require("../services/billing.service");
+function readIntegrationsForOrg(orgId) {
+    try {
+        const filePath = path_1.default.join(process.cwd(), '.local-db', 'integrations_settings.json');
+        if (!fs_1.default.existsSync(filePath))
+            return {};
+        const all = JSON.parse(fs_1.default.readFileSync(filePath, 'utf-8'));
+        return all[orgId] || all.default_org || {};
+    }
+    catch {
+        return {};
+    }
+}
+async function applySuccessfulPaymentToInvoice(params) {
+    if (!params.invoiceId && !params.invoiceNumber)
+        return null;
+    const invoices = await enterprise_repository_1.enterpriseRepository.list('invoices');
+    const inv = invoices.find((i) => (params.invoiceId && String(i.id) === String(params.invoiceId)) ||
+        (params.invoiceNumber && i.invoiceNumber === params.invoiceNumber));
+    if (!inv)
+        return null;
+    const prevPaid = Number(inv.paidAmount || 0);
+    const total = Number(inv.totalAmount || 0);
+    const nextPaid = prevPaid + params.amount;
+    const nextBalance = Math.max(0, total - nextPaid);
+    const nextInvoiceStatus = nextBalance <= 0 ? 'Paid' : nextPaid > 0 ? 'Partially Paid' : inv.status;
+    const prevPayHist = Array.isArray(inv.paymentHistory) ? inv.paymentHistory : [];
+    const prevHist = Array.isArray(inv.history) ? inv.history : [];
+    return enterprise_repository_1.enterpriseRepository.update('invoices', String(inv.id), {
+        paidAmount: nextPaid,
+        balanceAmount: nextBalance,
+        status: nextInvoiceStatus,
+        paymentHistory: [
+            ...prevPayHist,
+            {
+                paymentCode: params.paymentCode,
+                receiptNumber: params.receiptNumber,
+                amount: params.amount,
+                paymentMethod: params.paymentMethod || 'UPI',
+                paymentDate: params.paymentDate || params.now.slice(0, 10),
+                transactionId: params.transactionId || ''
+            }
+        ],
+        history: [
+            ...prevHist,
+            {
+                id: `hist-${Date.now()}`,
+                action: `Payment Recorded (${nextInvoiceStatus})`,
+                details: `Received ${params.amount} (${params.receiptNumber}) • Remaining balance: ${nextBalance}`,
+                actor: params.receivedBy || 'Admin',
+                timestamp: params.now
+            }
+        ]
+    });
+}
 function computeInvoiceOverdue(inv) {
     const status = String(inv.status || 'Draft');
     if (['Paid', 'Cancelled', 'Draft'].includes(status))
@@ -315,7 +376,13 @@ class FinanceController {
     // ================= INVOICES =================
     async getInvoices(req, res, next) {
         try {
-            const rows = await enterprise_repository_1.enterpriseRepository.list('invoices');
+            let rows = await enterprise_repository_1.enterpriseRepository.list('invoices');
+            if ((0, billing_service_1.isClientRole)(req.user?.role)) {
+                const email = String(req.user?.email || '').trim().toLowerCase();
+                const name = String(req.user?.name || '').trim().toLowerCase();
+                rows = rows.filter((inv) => (email && String(inv.clientEmail || '').trim().toLowerCase() === email) ||
+                    (name && String(inv.clientName || '').trim().toLowerCase() === name));
+            }
             const enriched = rows.map((inv) => ({
                 ...inv,
                 isOverdue: computeInvoiceOverdue(inv)
@@ -328,19 +395,61 @@ class FinanceController {
     }
     async createInvoice(req, res, next) {
         try {
+            const orgId = req.user?.organizationId || 'default_org';
             const now = new Date().toISOString();
-            const yr = new Date().getFullYear();
-            const invoiceNumber = req.body.invoiceNumber || `INV-${yr}-${Math.floor(1000 + Math.random() * 9000)}`;
-            const totalAmount = Number(req.body.totalAmount) || 0;
-            const paidAmount = Number(req.body.paidAmount) || 0;
-            const balanceAmount = Math.max(0, totalAmount - paidAmount);
+            const { current: billingState } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const billingInfo = billingState.billingInfo || {};
+            const allInvoices = await enterprise_repository_1.enterpriseRepository.list('invoices');
+            let invoiceNumber = String(req.body.invoiceNumber || '').trim();
+            if (invoiceNumber) {
+                const dup = allInvoices.some((i) => String(i.invoiceNumber || '').trim().toLowerCase() === invoiceNumber.toLowerCase());
+                if (dup) {
+                    return res.status(409).json({ success: false, message: `Invoice number "${invoiceNumber}" already exists.` });
+                }
+            }
+            else {
+                invoiceNumber = await (0, billing_service_1.generateUniqueInvoiceNumber)(orgId);
+            }
+            if (!String(req.body.clientName || '').trim()) {
+                return res.status(400).json({ success: false, message: 'Valid client name is required for every invoice.' });
+            }
+            const rawSubtotal = Number(req.body.subtotal ?? req.body.totalAmount ?? 0);
+            const discountAmount = Number(req.body.discountAmount ?? req.body.discount ?? 0);
+            if (!Number.isFinite(rawSubtotal) || rawSubtotal < 0 || discountAmount < 0) {
+                return res.status(400).json({ success: false, message: 'Invoice subtotal and discount cannot be negative.' });
+            }
+            const gstEnabled = req.body.gstEnabled !== undefined ? Boolean(req.body.gstEnabled) : Boolean(billingInfo.gstEnabled);
+            const rate = Number(req.body.gstRate ?? req.body.taxPercent ?? billingInfo.defaultGstPercent ?? 18);
+            const gstMode = req.body.gstMode === 'inter' ? 'inter' : req.body.gstMode === 'none' ? 'none' : 'intra';
+            const taxCalc = (0, billing_service_1.computeGstTaxBreakdown)({
+                subtotal: rawSubtotal,
+                discountAmount,
+                taxPercent: rate,
+                gstEnabled,
+                gstMode,
+                taxMode: billingInfo.taxMode === 'inclusive' ? 'inclusive' : 'exclusive'
+            });
+            const totalAmount = req.body.totalAmount !== undefined && Number(req.body.totalAmount) > 0
+                ? Number(req.body.totalAmount)
+                : taxCalc.totalAmount;
+            const paidAmount = Math.max(0, Number(req.body.paidAmount) || 0);
+            const balanceAmount = Math.max(0, Number((totalAmount - paidAmount).toFixed(2)));
+            const requestedStatus = req.body.status === 'Paid' && paidAmount < totalAmount ? 'Sent' : (req.body.status || 'Draft');
             const saved = await enterprise_repository_1.enterpriseRepository.insert('invoices', {
                 ...req.body,
                 invoiceNumber,
+                subtotal: Number(req.body.subtotal ?? taxCalc.taxableAmount),
+                discountAmount,
+                taxPercent: taxCalc.taxPercent,
+                taxAmount: Number(req.body.taxAmount ?? taxCalc.taxAmount),
+                cgstAmount: Number(req.body.cgstAmount ?? taxCalc.cgstAmount),
+                sgstAmount: Number(req.body.sgstAmount ?? taxCalc.sgstAmount),
+                igstAmount: Number(req.body.igstAmount ?? taxCalc.igstAmount),
+                gstMode,
                 totalAmount,
                 paidAmount,
                 balanceAmount,
-                status: req.body.status || 'Draft',
+                status: requestedStatus,
                 paymentHistory: req.body.paymentHistory || [],
                 history: req.body.history || [{
                         id: `hist-${Date.now()}`,
@@ -349,7 +458,14 @@ class FinanceController {
                         actor: req.body.actor || 'Admin',
                         timestamp: now
                     }],
-                organizationId: req.user?.organizationId || 'default_org'
+                organizationId: orgId
+            });
+            await (0, billing_service_1.emitBillingNotification)({
+                orgId,
+                eventKey: requestedStatus === 'Sent' ? 'invoiceSent' : 'invoiceCreated',
+                title: `Invoice ${requestedStatus}: ${invoiceNumber}`,
+                message: `${req.body.clientName} — ₹${totalAmount}`,
+                entityId: String(saved.id)
             });
             res.status(201).json({ success: true, data: { ...saved, isOverdue: computeInvoiceOverdue(saved) } });
         }
@@ -361,19 +477,80 @@ class FinanceController {
         try {
             const id = String(req.params.id);
             const existing = await enterprise_repository_1.enterpriseRepository.getById('invoices', id);
-            const total = req.body.totalAmount !== undefined ? Number(req.body.totalAmount) : Number(existing?.totalAmount || 0);
-            const paid = req.body.paidAmount !== undefined ? Number(req.body.paidAmount) : Number(existing?.paidAmount || 0);
-            const balanceAmount = Math.max(0, total - paid);
-            const prevHistory = Array.isArray(existing?.history) ? existing.history : [];
+            if (!existing)
+                return res.status(404).json({ success: false, message: 'Invoice not found' });
+            if (existing.status === 'Cancelled') {
+                return res.status(400).json({ success: false, message: 'Cancelled invoices are immutable audit records.' });
+            }
+            if (existing.status && existing.status !== 'Draft') {
+                const financialFieldsChanged = (req.body.totalAmount !== undefined && Number(req.body.totalAmount) !== Number(existing.totalAmount)) ||
+                    (req.body.subtotal !== undefined && Number(req.body.subtotal) !== Number(existing.subtotal)) ||
+                    (req.body.taxAmount !== undefined && Number(req.body.taxAmount) !== Number(existing.taxAmount)) ||
+                    (req.body.items !== undefined && JSON.stringify(req.body.items) !== JSON.stringify(existing.items));
+                if (financialFieldsChanged) {
+                    return res.status(400).json({
+                        success: false,
+                        message: 'Finalized invoices cannot have financial amounts or line items modified. Cancel with audit or issue a Credit Note.'
+                    });
+                }
+            }
+            const total = req.body.totalAmount !== undefined ? Number(req.body.totalAmount) : Number(existing.totalAmount || 0);
+            const paid = req.body.paidAmount !== undefined ? Number(req.body.paidAmount) : Number(existing.paidAmount || 0);
+            if (req.body.status === 'Paid' && paid < total) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'An invoice cannot be marked Paid until verified payments cover the full total amount.'
+                });
+            }
+            const balanceAmount = Math.max(0, Number((total - paid).toFixed(2)));
+            const prevHistory = Array.isArray(existing.history) ? existing.history : [];
             const history = Array.isArray(req.body.history)
                 ? req.body.history
-                : [...prevHistory, { id: `hist-${Date.now()}`, action: 'Invoice Updated', details: `Status: ${req.body.status || existing?.status}`, actor: req.body.actor || 'Admin', timestamp: new Date().toISOString() }];
+                : [...prevHistory, { id: `hist-${Date.now()}`, action: 'Invoice Updated', details: `Status: ${req.body.status || existing.status}`, actor: req.body.actor || 'Admin', timestamp: new Date().toISOString() }];
             const updated = await enterprise_repository_1.enterpriseRepository.update('invoices', id, {
                 ...req.body,
                 balanceAmount,
                 history
             });
             res.json({ success: true, data: { ...updated, isOverdue: computeInvoiceOverdue(updated) } });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async cancelInvoice(req, res, next) {
+        try {
+            const id = String(req.params.id);
+            const existing = await enterprise_repository_1.enterpriseRepository.getById('invoices', id);
+            if (!existing)
+                return res.status(404).json({ success: false, message: 'Invoice not found' });
+            if (existing.status === 'Cancelled') {
+                return res.status(400).json({ success: false, message: 'Invoice is already cancelled.' });
+            }
+            const reason = String(req.body?.reason || 'Cancelled by Finance Admin').trim();
+            const now = new Date().toISOString();
+            const prevHist = Array.isArray(existing.history) ? existing.history : [];
+            const updated = await enterprise_repository_1.enterpriseRepository.update('invoices', id, {
+                status: 'Cancelled',
+                cancellationReason: reason,
+                cancelledAt: now,
+                cancelledBy: req.user?.email || req.user?.role || 'Admin',
+                history: [
+                    ...prevHist,
+                    { id: `hist-${Date.now()}`, action: 'Invoice Cancelled', details: `Reason: ${reason}`, actor: req.user?.email || req.user?.role || 'Admin', timestamp: now }
+                ]
+            });
+            await enterprise_repository_1.enterpriseRepository.logAccess({
+                actor: req.user?.id,
+                role: req.user?.role,
+                module: 'Invoice',
+                action: 'edit',
+                actionType: 'Invoice Cancelled',
+                target: existing.invoiceNumber || id,
+                details: `Cancelled invoice ${existing.invoiceNumber}: ${reason}`,
+                organizationId: req.user?.organizationId || 'default_org'
+            });
+            res.json({ success: true, data: updated, message: `Invoice ${existing.invoiceNumber} cancelled and preserved for audit.` });
         }
         catch (err) {
             next(err);
@@ -526,7 +703,13 @@ class FinanceController {
     // ================= PAYMENTS =================
     async getPayments(req, res, next) {
         try {
-            const data = await enterprise_repository_1.enterpriseRepository.list('payments');
+            let data = await enterprise_repository_1.enterpriseRepository.list('payments');
+            if ((0, billing_service_1.isClientRole)(req.user?.role)) {
+                const email = String(req.user?.email || '').trim().toLowerCase();
+                const name = String(req.user?.name || '').trim().toLowerCase();
+                data = data.filter((p) => (email && String(p.clientEmail || '').trim().toLowerCase() === email) ||
+                    (name && String(p.clientName || '').trim().toLowerCase() === name));
+            }
             res.json({ success: true, data });
         }
         catch (err) {
@@ -535,52 +718,54 @@ class FinanceController {
     }
     async createPayment(req, res, next) {
         try {
+            const orgId = req.user?.organizationId || 'default_org';
             const now = new Date().toISOString();
             const paymentCode = req.body.paymentCode || `PAY-${Math.floor(10000 + Math.random() * 90000)}`;
             const receiptNumber = req.body.receiptNumber || `RCPT-${Math.floor(10000 + Math.random() * 90000)}`;
             const amount = Number(req.body.amount) || 0;
             const status = req.body.status || 'Successful';
-            let updatedInvoice = null;
+            if (!Number.isFinite(amount) || amount <= 0) {
+                return res.status(400).json({ success: false, message: 'Payment amount must be greater than 0.' });
+            }
+            const existingPayments = await enterprise_repository_1.enterpriseRepository.list('payments').catch(() => []);
+            const txId = String(req.body.transactionId || '').trim();
+            if (txId && existingPayments.some((p) => String(p.transactionId || '').trim() === txId)) {
+                return res.status(409).json({
+                    success: false,
+                    message: `Duplicate transaction reference ID "${txId}" detected. Payment not recorded twice.`
+                });
+            }
             if (req.body.invoiceId || req.body.invoiceNumber) {
-                const invoices = await enterprise_repository_1.enterpriseRepository.list('invoices');
-                const inv = invoices.find((i) => (req.body.invoiceId && String(i.id) === String(req.body.invoiceId)) ||
+                const allInv = await enterprise_repository_1.enterpriseRepository.list('invoices').catch(() => []);
+                const targetInv = allInv.find((i) => (req.body.invoiceId && String(i.id) === String(req.body.invoiceId)) ||
                     (req.body.invoiceNumber && i.invoiceNumber === req.body.invoiceNumber));
-                if (inv && status === 'Successful') {
-                    const prevPaid = Number(inv.paidAmount || 0);
-                    const total = Number(inv.totalAmount || 0);
-                    const nextPaid = prevPaid + amount;
-                    const nextBalance = Math.max(0, total - nextPaid);
-                    const nextInvoiceStatus = nextBalance <= 0 ? 'Paid' : nextPaid > 0 ? 'Partially Paid' : inv.status;
-                    const prevPayHist = Array.isArray(inv.paymentHistory) ? inv.paymentHistory : [];
-                    const prevHist = Array.isArray(inv.history) ? inv.history : [];
-                    updatedInvoice = await enterprise_repository_1.enterpriseRepository.update('invoices', String(inv.id), {
-                        paidAmount: nextPaid,
-                        balanceAmount: nextBalance,
-                        status: nextInvoiceStatus,
-                        paymentHistory: [
-                            ...prevPayHist,
-                            {
-                                paymentCode,
-                                receiptNumber,
-                                amount,
-                                paymentMethod: req.body.paymentMethod || 'UPI',
-                                paymentDate: req.body.paymentDate || now.slice(0, 10),
-                                transactionId: req.body.transactionId || ''
-                            }
-                        ],
-                        history: [
-                            ...prevHist,
-                            {
-                                id: `hist-${Date.now()}`,
-                                action: `Payment Recorded (${nextInvoiceStatus})`,
-                                details: `Received ${amount} (${receiptNumber}) • Remaining balance: ${nextBalance}`,
-                                actor: req.body.receivedBy || 'Admin',
-                                timestamp: now
-                            }
-                        ]
-                    });
+                if (targetInv) {
+                    if (targetInv.status === 'Cancelled') {
+                        return res.status(400).json({ success: false, message: 'Cannot record payment against a cancelled invoice.' });
+                    }
+                    const outstanding = Math.max(0, Number(targetInv.balanceAmount ?? Number(targetInv.totalAmount || 0) - Number(targetInv.paidAmount || 0)));
+                    if (outstanding > 0 && amount > outstanding) {
+                        return res.status(400).json({
+                            success: false,
+                            message: `Payment amount (${amount}) exceeds remaining invoice balance (${outstanding}).`
+                        });
+                    }
                 }
             }
+            const updatedInvoice = status === 'Successful'
+                ? await applySuccessfulPaymentToInvoice({
+                    invoiceId: req.body.invoiceId,
+                    invoiceNumber: req.body.invoiceNumber,
+                    amount,
+                    paymentCode,
+                    receiptNumber,
+                    paymentMethod: req.body.paymentMethod || 'UPI',
+                    paymentDate: req.body.paymentDate || now.slice(0, 10),
+                    transactionId: req.body.transactionId || '',
+                    receivedBy: req.body.receivedBy || 'Admin',
+                    now
+                })
+                : null;
             const savedPayment = await enterprise_repository_1.enterpriseRepository.insert('payments', {
                 ...req.body,
                 paymentCode,
@@ -597,17 +782,25 @@ class FinanceController {
                     }],
                 organizationId: req.user?.organizationId || 'default_org'
             });
-            if (status === 'Successful' && req.user?.organizationId) {
-                try {
-                    await notification_repository_1.notificationRepository.createNotification({
+            if (req.user?.organizationId) {
+                if (status === 'Successful') {
+                    await (0, billing_service_1.emitBillingNotification)({
+                        orgId,
+                        eventKey: 'paymentReceived',
                         title: 'Client payment received',
-                        message: `Received ${amount} from ${req.body.clientName || 'Client'} (${receiptNumber}).`,
-                        type: 'payment',
-                        read: false,
-                        organizationId: req.user.organizationId
+                        message: `Received ₹${amount} from ${req.body.clientName || 'Client'} (${receiptNumber}).`,
+                        entityId: String(savedPayment.id)
                     });
                 }
-                catch { /* optional */ }
+                else if (status === 'Failed') {
+                    await (0, billing_service_1.emitBillingNotification)({
+                        orgId,
+                        eventKey: 'paymentFailed',
+                        title: 'Payment failed',
+                        message: `Payment of ₹${amount} from ${req.body.clientName || 'Client'} marked Failed.`,
+                        entityId: String(savedPayment.id)
+                    });
+                }
             }
             res.status(201).json({ success: true, data: savedPayment, invoice: updatedInvoice });
         }
@@ -621,30 +814,45 @@ class FinanceController {
             const existing = await enterprise_repository_1.enterpriseRepository.getById('payments', id);
             if (!existing)
                 return res.status(404).json({ success: false, message: 'Payment not found' });
+            const totalPaid = Number(existing.amount || 0);
+            const prevRefunded = Number(existing.refundedAmount || 0);
+            const maxRefundable = Math.max(0, totalPaid - prevRefunded);
+            if (maxRefundable <= 0) {
+                return res.status(400).json({ success: false, message: 'This payment has already been fully refunded.' });
+            }
+            const requestedAmt = req.body.refundAmount !== undefined ? Number(req.body.refundAmount) : maxRefundable;
+            if (!Number.isFinite(requestedAmt) || requestedAmt <= 0 || requestedAmt > maxRefundable) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Refund amount must be between ₹1 and ₹${maxRefundable}.`
+                });
+            }
             const now = new Date().toISOString();
-            const refundAmount = Number(existing.amount || 0);
+            const nextRefunded = Number((prevRefunded + requestedAmt).toFixed(2));
+            const nextStatus = nextRefunded >= totalPaid ? 'Refunded' : 'Partially Refunded';
+            const refundRef = String(req.body.refundReference || `RFND-${Date.now().toString().slice(-6)}`).trim();
             let updatedInvoice = null;
-            if (existing.status === 'Successful' && (existing.invoiceId || existing.invoiceNumber)) {
+            if ((existing.status === 'Successful' || existing.status === 'Partially Refunded') && (existing.invoiceId || existing.invoiceNumber)) {
                 const invoices = await enterprise_repository_1.enterpriseRepository.list('invoices');
                 const inv = invoices.find((i) => (existing.invoiceId && String(i.id) === String(existing.invoiceId)) ||
                     (existing.invoiceNumber && i.invoiceNumber === existing.invoiceNumber));
                 if (inv) {
-                    const nextPaid = Math.max(0, Number(inv.paidAmount || 0) - refundAmount);
+                    const nextPaid = Math.max(0, Number(inv.paidAmount || 0) - requestedAmt);
                     const total = Number(inv.totalAmount || 0);
                     const nextBalance = Math.max(0, total - nextPaid);
-                    const nextStatus = nextPaid <= 0 ? 'Unpaid' : nextBalance <= 0 ? 'Paid' : 'Partially Paid';
+                    const nextInvStatus = nextPaid <= 0 ? 'Unpaid' : nextBalance <= 0 ? 'Paid' : 'Partially Paid';
                     const prevHist = Array.isArray(inv.history) ? inv.history : [];
                     updatedInvoice = await enterprise_repository_1.enterpriseRepository.update('invoices', String(inv.id), {
                         paidAmount: nextPaid,
                         balanceAmount: nextBalance,
-                        status: nextStatus,
+                        status: nextInvStatus,
                         history: [
                             ...prevHist,
                             {
                                 id: `hist-${Date.now()}`,
-                                action: 'Payment Refunded',
-                                details: `Refunded ${refundAmount} (${existing.paymentCode}) • New balance: ${nextBalance}`,
-                                actor: req.body.actor || 'Admin',
+                                action: `Payment ${nextStatus}`,
+                                details: `Refunded ${requestedAmt} (${existing.paymentCode}, Ref: ${refundRef}) • New balance: ${nextBalance}`,
+                                actor: req.body.actor || req.user?.email || 'Admin',
                                 timestamp: now
                             }
                         ]
@@ -653,9 +861,42 @@ class FinanceController {
             }
             const prevHistory = Array.isArray(existing.history) ? existing.history : [];
             const updated = await enterprise_repository_1.enterpriseRepository.update('payments', id, {
-                status: 'Refunded',
+                status: nextStatus,
+                refundedAmount: nextRefunded,
+                refundReference: refundRef,
+                refundReason: req.body.reason || req.body.remarks || existing.refundReason || 'Client refund processed',
+                refundMethod: req.body.refundMethod || existing.paymentGateway || 'Original Payment Method',
+                refundDate: now.slice(0, 10),
+                originalPaymentId: existing.id,
                 remarks: req.body.remarks || existing.remarks || 'Refund processed',
-                history: [...prevHistory, { id: `hist-${Date.now()}`, action: 'Payment Refunded', details: `Refunded ${refundAmount}`, actor: req.body.actor || 'Admin', timestamp: now }]
+                history: [
+                    ...prevHistory,
+                    {
+                        id: `hist-${Date.now()}`,
+                        action: `Payment ${nextStatus}`,
+                        details: `Refunded ₹${requestedAmt} (Total refunded: ₹${nextRefunded}, Ref: ${refundRef})`,
+                        actor: req.body.actor || req.user?.email || 'Admin',
+                        timestamp: now
+                    }
+                ]
+            });
+            const orgId = req.user?.organizationId || 'default_org';
+            await (0, billing_service_1.emitBillingNotification)({
+                orgId,
+                eventKey: 'paymentRefunded',
+                title: `Payment ${nextStatus}: ${existing.paymentCode}`,
+                message: `Refunded ₹${requestedAmt} to ${existing.clientName || 'Client'} (Ref: ${refundRef}).`,
+                entityId: id
+            });
+            await enterprise_repository_1.enterpriseRepository.logAccess({
+                actor: req.user?.id,
+                role: req.user?.role,
+                module: 'Payment',
+                action: 'approve',
+                actionType: `Payment ${nextStatus}`,
+                target: existing.paymentCode || id,
+                details: `Refunded ₹${requestedAmt} (${refundRef})`,
+                organizationId: orgId
             });
             res.json({ success: true, data: updated, invoice: updatedInvoice });
         }
@@ -728,42 +969,245 @@ class FinanceController {
             next(err);
         }
     }
-    async deletePayment(req, res, next) {
+    async getPaymentGatewayConfig(req, res, next) {
         try {
-            const id = String(req.params.id);
-            const existing = await enterprise_repository_1.enterpriseRepository.getById('payments', id);
-            if (!existing)
-                return res.status(404).json({ success: false, message: 'Payment not found' });
-            if (existing.status === 'Successful' && (existing.invoiceId || existing.invoiceNumber)) {
-                const invoices = await enterprise_repository_1.enterpriseRepository.list('invoices');
-                const inv = invoices.find((i) => (existing.invoiceId && String(i.id) === String(existing.invoiceId)) ||
-                    (existing.invoiceNumber && i.invoiceNumber === existing.invoiceNumber));
-                if (inv) {
-                    const refundAmt = Number(existing.amount || 0);
-                    const total = Number(inv.totalAmount || 0);
-                    const nextPaid = Math.max(0, Number(inv.paidAmount || 0) - refundAmt);
-                    const nextBalance = Math.max(0, total - nextPaid);
-                    const nextInvStatus = nextPaid <= 0 ? 'Unpaid' : nextBalance <= 0 ? 'Paid' : 'Partially Paid';
-                    const prevHist = Array.isArray(inv.history) ? inv.history : [];
-                    await enterprise_repository_1.enterpriseRepository.update('invoices', String(inv.id), {
-                        paidAmount: nextPaid,
-                        balanceAmount: nextBalance,
-                        status: nextInvStatus,
+            const orgId = req.user?.organizationId || 'default_org';
+            const integrations = readIntegrationsForOrg(orgId);
+            const rzp = integrations.razorpay || {};
+            const upi = integrations['upi-qr'] || {};
+            res.json({
+                success: true,
+                data: {
+                    razorpay: {
+                        connected: Boolean(rzp.connected && rzp.config?.keyId && rzp.config?.keySecret),
+                        keyId: rzp.config?.keyId || '',
+                        mode: String(rzp.config?.keyId || '').startsWith('rzp_live_') ? 'live' : 'test'
+                    },
+                    upiQr: {
+                        connected: Boolean(upi.connected !== false),
+                        upiId: upi.config?.upiId || 'sathishkumar978981@okaxis',
+                        payeeName: upi.config?.payeeName || 'Sathishkumar A',
+                        qrImageUrl: upi.config?.qrImageUrl || '/uploads/upi-qr-sathishkumar.jpg',
+                        apps: ['Gpay', 'PAYTM', 'PhonePe', 'BHIM']
+                    }
+                }
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async createRazorpayOrder(req, res, next) {
+        try {
+            const orgId = req.user?.organizationId || 'default_org';
+            const integrations = readIntegrationsForOrg(orgId);
+            const rzp = integrations.razorpay;
+            if (!rzp?.connected || !rzp?.config?.keyId || !rzp?.config?.keySecret) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Razorpay Payment Gateway is not connected. Configure Key ID and Secret in Settings -> Integrations.'
+                });
+            }
+            const amount = Number(req.body.amount || 0);
+            if (!Number.isFinite(amount) || amount <= 0) {
+                return res.status(400).json({ success: false, message: 'Payment amount must be greater than 0.' });
+            }
+            const auth = Buffer.from(`${rzp.config.keyId}:${rzp.config.keySecret}`).toString('base64');
+            const orderResp = await fetch('https://api.razorpay.com/v1/orders', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Basic ${auth}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    amount: Math.round(amount * 100),
+                    currency: 'INR',
+                    receipt: String(req.body.receipt || req.body.invoiceNumber || `INV-${Date.now()}`).slice(0, 40),
+                    notes: {
+                        invoiceId: String(req.body.invoiceId || ''),
+                        invoiceNumber: String(req.body.invoiceNumber || ''),
+                        clientName: String(req.body.clientName || ''),
+                        paymentMethod: String(req.body.paymentMethod || 'Bank Transfer')
+                    }
+                }),
+                signal: AbortSignal.timeout(8000)
+            });
+            const orderData = await orderResp.json().catch(() => ({}));
+            if (!orderResp.ok || !orderData.id) {
+                return res.status(400).json({
+                    success: false,
+                    message: orderData?.error?.description || `Razorpay order creation failed (HTTP ${orderResp.status}).`
+                });
+            }
+            res.json({
+                success: true,
+                data: {
+                    orderId: orderData.id,
+                    amount: orderData.amount,
+                    currency: orderData.currency || 'INR',
+                    keyId: rzp.config.keyId,
+                    receipt: orderData.receipt
+                }
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async verifyRazorpayPayment(req, res, next) {
+        try {
+            const orgId = req.user?.organizationId || 'default_org';
+            const integrations = readIntegrationsForOrg(orgId);
+            const rzp = integrations.razorpay;
+            if (!rzp?.connected || !rzp?.config?.keySecret) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Razorpay credentials not configured on server.'
+                });
+            }
+            const orderId = String(req.body.razorpay_order_id || '').trim();
+            const paymentId = String(req.body.razorpay_payment_id || '').trim();
+            const signature = String(req.body.razorpay_signature || '').trim();
+            if (!orderId || !paymentId || !signature) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Missing razorpay_order_id, razorpay_payment_id, or razorpay_signature.'
+                });
+            }
+            const expected = crypto_1.default
+                .createHmac('sha256', rzp.config.keySecret)
+                .update(`${orderId}|${paymentId}`)
+                .digest('hex');
+            const validSignature = expected.length === signature.length &&
+                crypto_1.default.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(signature, 'utf8'));
+            if (!validSignature) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid Razorpay payment signature. Payment rejected for security.'
+                });
+            }
+            const now = new Date().toISOString();
+            const paymentCode = req.body.paymentCode || `PAY-${Math.floor(10000 + Math.random() * 90000)}`;
+            const receiptNumber = req.body.receiptNumber || `RCPT-${Math.floor(10000 + Math.random() * 90000)}`;
+            const amount = Number(req.body.amount || 0);
+            const paymentDate = String(req.body.paymentDate || now.slice(0, 10));
+            const paymentMethod = String(req.body.paymentMethod || 'Bank Transfer');
+            const receivedBy = String(req.body.receivedBy || 'RazorPay Checkout');
+            const updatedInvoice = await applySuccessfulPaymentToInvoice({
+                invoiceId: req.body.invoiceId,
+                invoiceNumber: req.body.invoiceNumber,
+                amount,
+                paymentCode,
+                receiptNumber,
+                paymentMethod,
+                paymentDate,
+                transactionId: paymentId,
+                receivedBy,
+                now
+            });
+            const savedPayment = await enterprise_repository_1.enterpriseRepository.insert('payments', {
+                paymentCode,
+                receiptNumber,
+                clientName: req.body.clientName || updatedInvoice?.clientName || 'Client',
+                invoiceId: req.body.invoiceId || (updatedInvoice ? String(updatedInvoice.id) : undefined),
+                invoiceNumber: req.body.invoiceNumber || updatedInvoice?.invoiceNumber,
+                project: req.body.project || updatedInvoice?.projectName || '',
+                paymentDate,
+                amount,
+                paymentMethod,
+                transactionId: paymentId,
+                bankReference: orderId,
+                paymentGateway: 'RazorPay',
+                receivedBy,
+                status: 'Successful',
+                remarks: req.body.remarks || `Paid online via Razorpay (${orderId})`,
+                internalRemarks: `Verified Razorpay Signature • Payment ${paymentId}`,
+                confirmationSent: true,
+                history: [{
+                        id: `hist-${Date.now()}`,
+                        action: 'Payment Verified (RazorPay)',
+                        details: `${paymentCode} (${receiptNumber}) • ${paymentId} • Amount: ${amount}${updatedInvoice ? ` • Invoice ${updatedInvoice.invoiceNumber} now ${updatedInvoice.status}` : ''}`,
+                        actor: receivedBy,
+                        timestamp: now
+                    }],
+                organizationId: orgId
+            });
+            if (orgId) {
+                try {
+                    await notification_repository_1.notificationRepository.createNotification({
+                        title: 'Razorpay invoice payment verified',
+                        message: `Received ₹${amount} via RazorPay (${paymentId}) for ${req.body.invoiceNumber || 'Invoice'}.`,
+                        type: 'payment',
+                        read: false,
+                        organizationId: orgId
+                    });
+                }
+                catch { }
+            }
+            res.status(201).json({ success: true, data: savedPayment, invoice: updatedInvoice });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async handleRazorpayWebhook(req, res, next) {
+        try {
+            const signature = String(req.headers['x-razorpay-signature'] || '');
+            const integrations = readIntegrationsForOrg('default_org');
+            const webhookSecret = integrations?.razorpay?.config?.webhookSecret;
+            if (!webhookSecret) {
+                return res.status(400).json({ success: false, message: 'Razorpay Webhook Secret is not configured.' });
+            }
+            if (!signature) {
+                return res.status(401).json({ success: false, message: 'Missing x-razorpay-signature header.' });
+            }
+            const payloadString = JSON.stringify(req.body || {});
+            const expectedSig = crypto_1.default.createHmac('sha256', webhookSecret).update(payloadString).digest('hex');
+            const sigValid = expectedSig.length === signature.length &&
+                crypto_1.default.timingSafeEqual(Buffer.from(expectedSig, 'utf8'), Buffer.from(signature, 'utf8'));
+            if (!sigValid) {
+                return res.status(401).json({ success: false, message: 'Invalid Razorpay webhook signature.' });
+            }
+            const event = String(req.body?.event || '');
+            const paymentEntity = req.body?.payload?.payment?.entity;
+            const refundEntity = req.body?.payload?.refund?.entity;
+            const eventKey = `${event}:${paymentEntity?.id || refundEntity?.id || req.body?.created_at || ''}`;
+            const { store, current } = (0, billing_service_1.ensureOrgBillingState)('default_org');
+            const seen = Array.isArray(current.processedWebhookIds) ? current.processedWebhookIds : [];
+            if (eventKey && seen.includes(eventKey)) {
+                return res.json({ success: true, deduplicated: true });
+            }
+            if (paymentEntity?.id && (event === 'payment.captured' || event === 'payment.failed')) {
+                const payments = await enterprise_repository_1.enterpriseRepository.list('payments').catch(() => []);
+                const match = payments.find((p) => p.transactionId === paymentEntity.id || p.bankReference === paymentEntity.order_id);
+                const nextStatus = event === 'payment.captured' ? 'Successful' : 'Failed';
+                if (match) {
+                    const prevHist = Array.isArray(match.history) ? match.history : [];
+                    await enterprise_repository_1.enterpriseRepository.update('payments', String(match.id), {
+                        status: nextStatus,
+                        transactionId: paymentEntity.id,
                         history: [
                             ...prevHist,
-                            {
-                                id: `hist-${Date.now()}`,
-                                action: 'Payment Deleted',
-                                details: `Removed ${existing.paymentCode} (${refundAmt}) • New balance: ${nextBalance}`,
-                                actor: req.user?.role || 'Admin',
-                                timestamp: new Date().toISOString()
-                            }
+                            { id: `hist-${Date.now()}`, action: `Webhook: ${event}`, details: `Gateway synced status to ${nextStatus}`, actor: 'Razorpay Webhook', timestamp: new Date().toISOString() }
                         ]
                     });
                 }
             }
-            await enterprise_repository_1.enterpriseRepository.remove('payments', id);
-            res.json({ success: true, message: 'Payment deleted successfully' });
+            current.processedWebhookIds = [eventKey, ...seen].slice(0, 500);
+            store.default_org = current;
+            (0, billing_service_1.writeJsonStore)('billing_settings.json', store);
+            res.json({ success: true, received: event });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async deletePayment(req, res, next) {
+        try {
+            return res.status(400).json({
+                success: false,
+                message: 'Financial transactions are immutable audit records and cannot be deleted. Issue a Refund instead.'
+            });
         }
         catch (err) {
             next(err);

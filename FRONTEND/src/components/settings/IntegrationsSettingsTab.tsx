@@ -12,11 +12,11 @@ import {
   ShieldCheck,
   BookOpen,
   ExternalLink,
-  Sparkles,
   ChevronRight,
-  Info,
+  Upload,
 } from 'lucide-react';
 import api from '../../utils/api';
+import { resolveMediaUrl } from '../../utils/rbac';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
 import PasswordInput from '../PasswordInput';
 
@@ -76,6 +76,29 @@ export default function IntegrationsSettingsTab() {
     });
   }, [items, activeCat, statusFilter, search]);
 
+  const handleGoogleDriveJsonUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed.client_email || !parsed.private_key) {
+        setModalError('Selected JSON file is not a valid Google Service Account key (missing client_email or private_key).');
+        return;
+      }
+      setConfigValues((prev) => ({
+        ...prev,
+        serviceAccountEmail: String(parsed.client_email),
+        privateKey: String(parsed.private_key),
+      }));
+      setModalError(null);
+    } catch {
+      setModalError('Could not read Service Account JSON file. Select the .json key downloaded from Google Cloud Console.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const openConfigure = (item: any, connectOnSave = false) => {
     setConfigTarget({ ...item, _connectOnSave: connectOnSave });
     const defaults: Record<string, string> = {};
@@ -85,19 +108,6 @@ export default function IntegrationsSettingsTab() {
     setConfigValues(defaults);
     setModalError(null);
     setBanner(null);
-  };
-
-  const applyRecommendedDefaults = () => {
-    if (!configTarget) return;
-    setConfigValues((prev) => {
-      const next = { ...prev };
-      for (const f of configTarget.fields || []) {
-        if (f.defaultValue && !next[f.key]) {
-          next[f.key] = f.defaultValue;
-        }
-      }
-      return next;
-    });
   };
 
   const saveIntegration = async (runTestAfter: boolean) => {
@@ -197,7 +207,6 @@ export default function IntegrationsSettingsTab() {
   };
 
   const connectedCount = items.filter((i) => i.connected).length;
-  const hasDefaults = Boolean(configTarget?.fields?.some((f: any) => f.defaultValue));
 
   return (
     <div className="space-y-5 text-xs">
@@ -337,47 +346,61 @@ export default function IntegrationsSettingsTab() {
                 <button type="button" onClick={() => setConfigTarget(null)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"><X className="w-4 h-4" /></button>
               </div>
 
-              <form onSubmit={handleSaveConfig} className="p-6 space-y-4">
-                {/* Step-by-Step Guide Box */}
-                {configTarget.guide && (
-                  <div className="rounded-xl border border-[var(--color-primary)]/25 bg-[var(--color-primary-soft)]/50 p-4 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-[var(--color-primary)]" /> How to obtain credentials
+              <form onSubmit={handleSaveConfig} autoComplete="off" className="p-6 space-y-4">
+                {configTarget.id === 'upi-qr' && (
+                  <div className="rounded-xl border border-dashed border-[var(--color-primary)]/40 bg-[var(--bg-elevated)]/60 p-4 flex flex-col sm:flex-row items-center gap-4">
+                    <div className="w-28 h-28 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center overflow-hidden border border-[var(--border-color)]">
+                      {configValues.qrImageUrl ? (
+                        <img
+                          src={configValues.qrImageUrl.startsWith('data:') ? configValues.qrImageUrl : resolveMediaUrl(configValues.qrImageUrl)}
+                          alt="UPI QR Preview"
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-500 text-center">No QR image</span>
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-2 text-center sm:text-left">
+                      <div className="font-bold text-[var(--text-primary)]">Merchant Scan &amp; Pay QR Code</div>
+                      <div className="text-[11px] text-[var(--text-tertiary)]">
+                        Used in <strong>Payments → Pay Invoice Bill</strong> for <strong>Gpay</strong>, <strong>PAYTM</strong>, <strong>PhonePe</strong> &amp; <strong>BHIM</strong>.
                       </div>
-                      <div className="flex items-center gap-2">
-                        {hasDefaults && (
-                          <button
-                            type="button"
-                            onClick={applyRecommendedDefaults}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)]/40 cursor-pointer"
-                          >
-                            <Sparkles className="w-3 h-3 text-[var(--color-primary)]" /> Fill Recommended Defaults
-                          </button>
-                        )}
-                        {configTarget.guide.docsUrl && (
-                          <a
-                            href={configTarget.guide.docsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--color-primary)] text-[var(--text-on-primary)] text-[10px] font-semibold hover:opacity-90"
-                          >
-                            {configTarget.guide.docsLabel || 'Open Portal'} <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold cursor-pointer hover:opacity-90">
+                        <Upload className="w-3.5 h-3.5" /> Upload / Replace QR Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              if (typeof reader.result === 'string') {
+                                setConfigValues((p) => ({ ...p, qrImageUrl: reader.result as string }));
+                              }
+                            };
+                            reader.readAsDataURL(f);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {configTarget.id === 'google-drive' && (
+                  <div className="rounded-xl border border-dashed border-[var(--color-primary)]/40 bg-[var(--bg-elevated)]/60 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                      <div className="font-bold text-[var(--text-primary)]">Quick Import from Google Cloud JSON Key</div>
+                      <div className="text-[10px] text-[var(--text-tertiary)] mt-0.5">
+                        Select the <code className="text-[var(--color-primary)]">.json</code> key downloaded from Service Account → Keys to auto-fill Email &amp; Private Key cleanly.
                       </div>
                     </div>
-                    <ol className="space-y-1.5 text-[11px] text-[var(--text-secondary)] list-decimal list-inside">
-                      {(configTarget.guide.steps || []).map((step: string, idx: number) => (
-                        <li key={idx} className="leading-relaxed">{step}</li>
-                      ))}
-                    </ol>
-                    {configTarget.guide.note && (
-                      <div className="flex items-start gap-1.5 text-[10px] text-[var(--text-tertiary)] pt-1">
-                        <Info className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0 mt-0.5" />
-                        <span>{configTarget.guide.note}</span>
-                      </div>
-                    )}
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--text-on-primary)] font-semibold cursor-pointer shrink-0 hover:opacity-90">
+                      <Upload className="w-3.5 h-3.5" /> Import JSON Key
+                      <input type="file" accept=".json,application/json" onChange={handleGoogleDriveJsonUpload} className="hidden" />
+                    </label>
                   </div>
                 )}
 
@@ -410,6 +433,8 @@ export default function IntegrationsSettingsTab() {
 
                       {f.type === 'password' ? (
                         <PasswordInput
+                          name={`integration-${configTarget.id}-${f.key}`}
+                          autoComplete="new-password"
                           required={Boolean(f.required)}
                           placeholder={f.placeholder}
                           value={val}
@@ -418,11 +443,20 @@ export default function IntegrationsSettingsTab() {
                         />
                       ) : (
                         <input
+                          name={`integration-${configTarget.id}-${f.key}`}
+                          autoComplete="off"
                           type={f.type}
                           required={Boolean(f.required)}
                           placeholder={f.placeholder}
                           value={val}
-                          onChange={(e) => setConfigValues((p) => ({ ...p, [f.key]: e.target.value }))}
+                          onChange={(e) => {
+                            let nextVal = e.target.value;
+                            if (configTarget.id === 'google-drive' && f.key === 'folderId') {
+                              const m = nextVal.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+                              if (m) nextVal = m[1];
+                            }
+                            setConfigValues((p) => ({ ...p, [f.key]: nextVal }));
+                          }}
                           className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
                         />
                       )}

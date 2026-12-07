@@ -18,6 +18,7 @@ import {
   Copy,
 } from 'lucide-react';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import { PUBLIC_SITE_URL } from '../../utils/api';
 import { resolveMediaUrl } from '../../utils/rbac';
 import {
   getMissingPortfolioFields,
@@ -62,7 +63,7 @@ export default function PortfolioDetailPreviewModal({
 
   const isSavedRecord = Boolean(item.id && item.id !== 'preview');
   const missing = getMissingPortfolioFields(item);
-  const publicUrl = `http://localhost:5173/#work`;
+  const publicUrl = `${PUBLIC_SITE_URL}/#work`;
 
   const runWorkflow = async (action: string) => {
     if (!isSavedRecord) return;

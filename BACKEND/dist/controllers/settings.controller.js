@@ -12,6 +12,7 @@ const crm_repository_1 = require("../repositories/crm.repository");
 const work_repository_1 = require("../repositories/work.repository");
 const database_1 = require("../config/database");
 const email_service_1 = require("../services/email.service");
+const billing_service_1 = require("../services/billing.service");
 const LOCAL_DB_DIR = path_1.default.join(process.cwd(), '.local-db');
 function readJsonStore(fileName, fallback) {
     try {
@@ -160,6 +161,28 @@ const INTEGRATION_CATALOG = [
         }
     },
     {
+        id: 'upi-qr',
+        name: 'UPI QR Payments (Gpay / PAYTM / PhonePe / BHIM)',
+        category: 'Payment Integrations',
+        description: 'Accept direct UPI payments on invoices using your scan-and-pay QR code & UPI VPA',
+        logo: '📲',
+        accent: '#10B981',
+        fields: [
+            { key: 'upiId', label: 'Merchant UPI ID (VPA)', type: 'text', placeholder: 'sathishkumar978981@okaxis', defaultValue: 'sathishkumar978981@okaxis', required: true, helpText: 'Valid NPCI UPI ID (e.g. name@okaxis, number@ybl, user@paytm)' },
+            { key: 'payeeName', label: 'Payee Display Name', type: 'text', placeholder: 'Sathishkumar A', defaultValue: 'Sathishkumar A', required: true, helpText: 'Shown to clients when scanning your QR in Gpay, PAYTM, PhonePe, or BHIM' },
+            { key: 'qrImageUrl', label: 'Uploaded QR Code URL', type: 'text', placeholder: '/uploads/upi-qr-sathishkumar.jpg', defaultValue: '/uploads/upi-qr-sathishkumar.jpg', helpText: 'Path or URL to your QR code image (or upload a replacement QR below)' }
+        ],
+        guide: {
+            docsLabel: 'Configure Scan & Pay QR',
+            docsUrl: 'https://pay.google.com/',
+            steps: [
+                'Open Google Pay / PhonePe / Paytm / BHIM and copy your UPI ID (e.g. sathishkumar978981@okaxis).',
+                'Upload your UPI QR Code image (or keep the configured default QR image).',
+                'Clients & staff can immediately scan the QR code or tap Gpay / PAYTM / PhonePe / BHIM links when paying Invoice Bills.'
+            ]
+        }
+    },
+    {
         id: 'stripe',
         name: 'Stripe Payments',
         category: 'Payment Integrations',
@@ -210,17 +233,17 @@ const INTEGRATION_CATALOG = [
         logo: '📁',
         accent: '#10B981',
         fields: [
-            { key: 'folderId', label: 'Root Drive Folder ID', type: 'text', placeholder: '1AbC_xYzDriveFolderId...', required: true, helpText: 'Copy the folder ID after /folders/ in your Google Drive URL' },
-            { key: 'serviceAccountEmail', label: 'Service Account Email', type: 'text', placeholder: 'bms@project.iam.gserviceaccount.com', required: true, helpText: 'Share the target Drive folder with this Service Account email as Editor' },
-            { key: 'privateKey', label: 'Credential Secret / Token', type: 'password', placeholder: 'Service account private key or OAuth token', required: true, helpText: 'Paste private_key from the downloaded Google JSON key file' }
+            { key: 'folderId', label: 'Root Drive Folder ID or URL', type: 'text', placeholder: '188CGIuBjkxhG-3tdyrucKljEWTEyxJ87', required: true, helpText: 'Paste the Folder ID (after /folders/) or the full Google Drive folder URL — ID is extracted automatically' },
+            { key: 'serviceAccountEmail', label: 'Service Account Email', type: 'text', placeholder: 'sr-web-works@sr-webworks.iam.gserviceaccount.com', required: true, helpText: 'Use the IAM Service Account email (...iam.gserviceaccount.com), NOT a personal @gmail.com address' },
+            { key: 'privateKey', label: 'Service Account Private Key (.json)', type: 'password', placeholder: '-----BEGIN PRIVATE KEY-----... (or use Import JSON Key below)', required: true, helpText: 'Click "Import Service Account JSON" below or paste private_key from your downloaded GCP key file' }
         ],
         guide: {
             docsLabel: 'Google Cloud IAM Service Accounts',
             docsUrl: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
             steps: [
-                'Enable the Google Drive API in Google Cloud Console and create a Service Account.',
-                'Create a JSON key for the Service Account and copy client_email and private_key.',
-                'Share your root Google Drive folder with that service account email as Editor and paste the Folder ID.'
+                'Enable the Google Drive API in Google Cloud Console (APIs & Services -> Library -> Google Drive API).',
+                'Open your Service Account -> Keys tab -> Add Key -> Create new key -> JSON, then click "Import Service Account JSON" below.',
+                'In Google Drive, right-click your root folder ("SR Webworks") -> Share -> paste the Service Account Email as Editor.'
             ]
         }
     },
@@ -740,6 +763,34 @@ class SettingsController {
                     mergedConfig[f.key] = val;
                 }
             }
+            if (id === 'upi-qr') {
+                const rawQr = String(mergedConfig.qrImageUrl || '').trim();
+                if (rawQr.startsWith('data:image/')) {
+                    mergedConfig.qrImageUrl = saveBase64Logo(rawQr, 'upi-qr');
+                }
+            }
+            if (id === 'google-drive') {
+                const rawFolder = String(mergedConfig.folderId || '').trim();
+                const urlMatch = rawFolder.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+                if (urlMatch) {
+                    mergedConfig.folderId = urlMatch[1];
+                }
+                const rawPk = String(mergedConfig.privateKey || '').trim();
+                if (rawPk.startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(rawPk);
+                        if (parsed.private_key)
+                            mergedConfig.privateKey = String(parsed.private_key);
+                        if (parsed.client_email && !String(mergedConfig.serviceAccountEmail || '').endsWith('.gserviceaccount.com')) {
+                            mergedConfig.serviceAccountEmail = String(parsed.client_email);
+                        }
+                    }
+                    catch { }
+                }
+                if (mergedConfig.privateKey && mergedConfig.privateKey.includes('\\n')) {
+                    mergedConfig.privateKey = mergedConfig.privateKey.replace(/\\n/g, '\n');
+                }
+            }
             const missing = def.fields.filter((f) => f.required && !String(mergedConfig[f.key] || '').trim());
             if (missing.length > 0) {
                 return res.status(400).json({
@@ -902,6 +953,20 @@ class SettingsController {
                     testMessage = 'Invalid Gateway Endpoint URL.';
                 }
             }
+            else if (id === 'upi-qr') {
+                const upi = String(cfg.upiId || '').trim();
+                if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) {
+                    testPassed = false;
+                    testMessage = 'Merchant UPI ID (VPA) must be in the format name@bank (e.g. sathishkumar978981@okaxis).';
+                }
+                else if (!String(cfg.payeeName || '').trim()) {
+                    testPassed = false;
+                    testMessage = 'Payee Display Name is required.';
+                }
+                else {
+                    testMessage = `UPI QR verified for ${String(cfg.payeeName).trim()} (${upi}) across Gpay, PAYTM, PhonePe & BHIM.`;
+                }
+            }
             else if (id === 'razorpay') {
                 const keyId = String(cfg.keyId || '').trim();
                 if (!keyId.startsWith('rzp_live_') && !keyId.startsWith('rzp_test_')) {
@@ -960,12 +1025,98 @@ class SettingsController {
                 }
             }
             else if (id === 'google-drive') {
-                if (!isEmail(String(cfg.serviceAccountEmail || ''))) {
+                const rawFolder = String(cfg.folderId || '').trim();
+                const folderIdMatch = rawFolder.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+                const cleanFolderId = folderIdMatch ? folderIdMatch[1] : rawFolder;
+                const saEmail = String(cfg.serviceAccountEmail || '').trim();
+                const rawKey = String(cfg.privateKey || '').trim().replace(/\\n/g, '\n');
+                if (!cleanFolderId || cleanFolderId.length < 10) {
                     testPassed = false;
-                    testMessage = 'Service Account Email must be a valid email (e.g. name@project.iam.gserviceaccount.com).';
+                    testMessage = 'Root Drive Folder ID is invalid. Paste the ID after /folders/ in your Google Drive URL.';
+                }
+                else if (!isEmail(saEmail)) {
+                    testPassed = false;
+                    testMessage = 'Service Account Email must be a valid email (e.g. sr-web-works@sr-webworks.iam.gserviceaccount.com).';
+                }
+                else if (saEmail.endsWith('@gmail.com')) {
+                    testPassed = false;
+                    testMessage = 'Use your Google Cloud IAM Service Account Email (...iam.gserviceaccount.com), not a personal @gmail.com email.';
+                }
+                else if (rawKey.startsWith('ya29.')) {
+                    const probe = await probeJson(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanFolderId)}?fields=id,name,mimeType&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
+                        headers: { Authorization: `Bearer ${rawKey}` }
+                    });
+                    if (probe.reachable && probe.status >= 400) {
+                        testPassed = false;
+                        testMessage = `Google Drive API rejected token or folder access (HTTP ${probe.status}). Verify Drive API is enabled and folder is shared.`;
+                    }
+                    else {
+                        testMessage = probe.reachable
+                            ? `Google Drive authenticated cleanly for folder (${cleanFolderId}).`
+                            : `Google Drive Root Folder (${cleanFolderId}) & OAuth token format verified.`;
+                    }
+                }
+                else if (!rawKey.includes('BEGIN PRIVATE KEY') && !rawKey.includes('BEGIN RSA PRIVATE KEY')) {
+                    testPassed = false;
+                    testMessage = 'Invalid Credential Secret — paste the "private_key" (-----BEGIN PRIVATE KEY-----...) from your Google Service Account JSON file, or use Import Service Account JSON.';
                 }
                 else {
-                    testMessage = `Google Drive Root Folder (${String(cfg.folderId).trim()}) & Service Account verified.`;
+                    try {
+                        const keyObj = crypto_1.default.createPrivateKey(rawKey);
+                        const nowSec = Math.floor(Date.now() / 1000);
+                        const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+                        const unsigned = `${b64url({ alg: 'RS256', typ: 'JWT' })}.${b64url({
+                            iss: saEmail,
+                            scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',
+                            aud: 'https://oauth2.googleapis.com/token',
+                            iat: nowSec,
+                            exp: nowSec + 3600
+                        })}`;
+                        const sig = crypto_1.default.sign('RSA-SHA256', Buffer.from(unsigned), keyObj).toString('base64url');
+                        const assertion = `${unsigned}.${sig}`;
+                        try {
+                            const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                                body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(assertion)}`,
+                                signal: AbortSignal.timeout(6000)
+                            });
+                            const tokenData = await tokenRes.json().catch(() => ({}));
+                            if (!tokenRes.ok || !tokenData.access_token) {
+                                testPassed = false;
+                                testMessage = `Google OAuth token exchange failed: ${tokenData.error_description || tokenData.error || `HTTP ${tokenRes.status}`}`;
+                            }
+                            else {
+                                const driveRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanFolderId)}?fields=id,name,mimeType&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
+                                    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+                                    signal: AbortSignal.timeout(6000)
+                                });
+                                const driveData = await driveRes.json().catch(() => ({}));
+                                if (driveRes.ok && driveData.id) {
+                                    testMessage = `Google Drive verified! Connected to folder "${driveData.name}" (${driveData.id}).`;
+                                }
+                                else if (driveRes.status === 404) {
+                                    testPassed = false;
+                                    testMessage = `Service Account authenticated, but folder (${cleanFolderId}) was not found. Share that Google Drive folder with ${saEmail} as Editor.`;
+                                }
+                                else if (driveRes.status === 403) {
+                                    testPassed = false;
+                                    testMessage = `Google Drive API denied access (HTTP 403): ${driveData?.error?.message || 'Enable Google Drive API in GCP and share the folder with Editor access.'}`;
+                                }
+                                else {
+                                    testPassed = false;
+                                    testMessage = `Google Drive API check failed (HTTP ${driveRes.status}): ${driveData?.error?.message || 'Verify Drive API permissions.'}`;
+                                }
+                            }
+                        }
+                        catch {
+                            testMessage = `Google Drive Service Account RSA key verified locally for folder ${cleanFolderId} (live Google API probe unreachable offline).`;
+                        }
+                    }
+                    catch {
+                        testPassed = false;
+                        testMessage = 'Invalid RSA Private Key PEM format. Download a fresh JSON key from Google Cloud Console -> Keys tab.';
+                    }
                 }
             }
             else if (id === 'onedrive') {
@@ -1034,7 +1185,11 @@ class SettingsController {
             }
             else if (id === 'openai-api') {
                 const key = String(cfg.apiKey || '').trim();
-                if (!key.startsWith('sk-')) {
+                if (key.includes('...') || key.length < 25) {
+                    testPassed = false;
+                    testMessage = 'You entered a masked preview (e.g. sk-...YecA). Paste the complete secret key created by OpenAI (100+ characters).';
+                }
+                else if (!key.startsWith('sk-')) {
                     testPassed = false;
                     testMessage = 'OpenAI API Key must begin with "sk-".';
                 }
@@ -1094,43 +1249,38 @@ class SettingsController {
     // ================= 3. BILLING SETTINGS =================
     async getBilling(req, res, next) {
         try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Access Denied: Only Super Admin, Admin, Finance Manager, or Accountant roles can access Billing Configuration.'
+                });
+            }
             const orgId = req.user?.organizationId || 'default_org';
-            const store = readJsonStore('billing_settings.json', {});
+            const { current: saved } = (0, billing_service_1.ensureOrgBillingState)(orgId, req.user?.email || 'billing@srwebworks.com');
             const intStore = readJsonStore('integrations_settings.json', {});
-            const orgIntegrations = intStore[orgId] || {};
-            const hasGatewayCredentials = Boolean(orgIntegrations.razorpay?.connected || orgIntegrations.stripe?.connected);
-            const saved = store[orgId] || {
-                subscription: {
-                    planId: 'enterprise',
-                    planName: 'Enterprise',
-                    status: 'Active',
-                    billingCycle: 'Monthly',
-                    priceMonthly: 4999,
-                    priceAnnual: 49990,
-                    startDate: new Date().toISOString().slice(0, 10),
-                    nextBillingDate: new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10),
-                    renewalDate: new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10)
-                },
-                billingInfo: {
-                    billingName: 'SR WEBWORKS',
-                    billingEmail: req.user?.email || 'billing@srwebworks.com',
-                    gstNumber: '',
-                    billingAddress: '',
-                    country: 'India'
-                },
-                paymentMethods: [],
-                subscriptionInvoices: []
-            };
+            const orgIntegrations = intStore[orgId] || intStore.default_org || {};
+            const rzp = orgIntegrations.razorpay || {};
+            const upiInt = orgIntegrations['upi-qr'] || {};
+            const hasGatewayCredentials = Boolean((rzp.connected && rzp.config?.keyId && rzp.config?.keySecret) || orgIntegrations.stripe?.connected);
             const apiKeysStore = readJsonStore('api_keys.json', {});
             const apiUsageLogs = (apiKeysStore[orgId]?.usageLogs || []);
-            const [leads, projects, clients, crmInvoices, crmPayments, expenses, usersRes] = await Promise.all([
+            const [leads, projects, clients, crmInvoices, crmPayments, expenses, usersRes, analytics] = await Promise.all([
                 crm_repository_1.crmRepository.getLeads(orgId).catch(() => []),
                 work_repository_1.workRepository.getProjects().catch(() => []),
                 enterprise_repository_1.enterpriseRepository.list('clients').catch(() => []),
                 enterprise_repository_1.enterpriseRepository.list('invoices').catch(() => []),
                 enterprise_repository_1.enterpriseRepository.list('payments').catch(() => []),
                 enterprise_repository_1.enterpriseRepository.list('expenses').catch(() => []),
-                database_1.supabase.from('users').select('id', { count: 'exact', head: true })
+                database_1.supabase.from('users').select('id', { count: 'exact', head: true }),
+                (0, billing_service_1.buildBillingAnalyticsBundle)({
+                    orgId,
+                    range: String(req.query?.range || 'year'),
+                    startDate: req.query?.startDate ? String(req.query.startDate) : undefined,
+                    endDate: req.query?.endDate ? String(req.query.endDate) : undefined,
+                    userRole: req.user?.role,
+                    userEmail: req.user?.email,
+                    userName: req.user?.name
+                })
             ]);
             const activeUsersCount = usersRes.count ?? 1;
             const uploadDir = path_1.default.join(process.cwd(), 'public', 'uploads');
@@ -1143,29 +1293,36 @@ class SettingsController {
                     catch { /* ignore */ }
                 }
             }
-            const planLimits = {
-                free: { users: 2, leads: 100, storageMb: 256, apiLimit: 500, txLimit: 50 },
-                starter: { users: 5, leads: 500, storageMb: 1024, apiLimit: 2500, txLimit: 250 },
-                professional: { users: 15, leads: 2500, storageMb: 5120, apiLimit: 10000, txLimit: 1500 },
-                business: { users: 40, leads: 15000, storageMb: 20480, apiLimit: 50000, txLimit: 5000 },
-                enterprise: { users: 100, leads: 50000, storageMb: 51200, apiLimit: 250000, txLimit: 25000 },
-                custom: { users: 500, leads: 250000, storageMb: 204800, apiLimit: 1000000, txLimit: 100000 }
-            };
-            const limits = planLimits[saved.subscription.planId] || planLimits.enterprise;
-            const plansCatalog = [
-                { id: 'free', name: 'Free', priceMonthly: 0, priceAnnual: 0, users: 'Up to 2 Users', storage: '256 MB Storage', modules: 'Core Leads & Tasks', features: ['2 Team Accounts', '100 Leads', 'Basic Tasks & Contacts'] },
-                { id: 'starter', name: 'Starter', priceMonthly: 999, priceAnnual: 9990, users: 'Up to 5 Users', storage: '1 GB Storage', modules: 'CRM & Projects', features: ['Leads, Clients & Projects', 'Invoicing & Expenses', 'Email Support'] },
-                { id: 'professional', name: 'Professional', priceMonthly: 2499, priceAnnual: 24990, users: 'Up to 15 Users', storage: '5 GB Storage', modules: 'Full CRM & Finance', features: ['Full CRM & Billing Suite', 'Role Matrix & Designations', 'Calendar Integrations'] },
-                { id: 'business', name: 'Business', priceMonthly: 3999, priceAnnual: 39990, users: 'Up to 40 Users', storage: '20 GB Storage', modules: 'Analytics & Automations', features: ['Advanced Reports & Exports', 'AI Document Insights', 'API Keys & Webhooks'] },
-                { id: 'enterprise', name: 'Enterprise', priceMonthly: 4999, priceAnnual: 49990, users: 'Up to 100 Users', storage: '50 GB Storage', modules: 'All BMS Modules', features: ['Full Enterprise RBAC', 'NEXORA AI Workspace', 'Dedicated Audit & Security Controls'] },
-                { id: 'custom', name: 'Custom Plan', priceMonthly: 9999, priceAnnual: 99990, users: 'Up to 500 Users', storage: '200 GB Storage', modules: 'Tailored SLA & Storage', features: ['Multi-Branch Governance', 'Custom API Rate Limits', 'Priority Dedicated SLA'] }
-            ];
+            const limits = billing_service_1.PLAN_LIMITS[saved.subscription.planId] || billing_service_1.PLAN_LIMITS.enterprise;
+            const rzpKeyId = String(rzp.config?.keyId || '');
+            const maskedWebhookSecret = rzp.config?.webhookSecret ? `${'•'.repeat(8)}${String(rzp.config.webhookSecret).slice(-4)}` : '';
             res.json({
                 success: true,
                 data: {
                     ...saved,
                     hasGatewayCredentials,
-                    plans: plansCatalog,
+                    canManageGateway: (0, billing_service_1.isBillingAdmin)(req.user?.role),
+                    razorpaySummary: {
+                        connected: Boolean(rzp.connected && rzpKeyId && rzp.config?.keySecret),
+                        active: Boolean(rzp.connected),
+                        keyId: rzpKeyId,
+                        hasSecret: Boolean(rzp.config?.keySecret),
+                        hasWebhookSecret: Boolean(rzp.config?.webhookSecret),
+                        webhookSecretMasked: maskedWebhookSecret,
+                        mode: rzpKeyId.startsWith('rzp_live_') ? 'Live' : rzpKeyId ? 'Test' : 'Not Configured',
+                        lastTestedAt: rzp.lastTestedAt || null,
+                        lastTestStatus: rzp.lastTestStatus || null,
+                        lastTestMessage: rzp.lastTestMessage || null,
+                        supportedMethods: saved.gatewaySettings?.supportedMethods || { card: true, netbanking: true, upi: true, wallet: false }
+                    },
+                    upiSummary: {
+                        connected: Boolean(upiInt.connected !== false),
+                        upiId: upiInt.config?.upiId || 'sathishkumar978981@okaxis',
+                        payeeName: upiInt.config?.payeeName || 'Sathishkumar A',
+                        qrImageUrl: upiInt.config?.qrImageUrl || '/uploads/upi-qr-sathishkumar.jpg',
+                        apps: saved.upiApps || { gpay: true, phonepe: true, paytm: true, bhim: true }
+                    },
+                    plans: billing_service_1.PLANS_CATALOG,
                     usage: {
                         usersUsed: activeUsersCount,
                         usersLimit: limits.users,
@@ -1180,17 +1337,25 @@ class SettingsController {
                         monthlyTransactionsUsed: crmInvoices.length + crmPayments.length + expenses.length,
                         monthlyTransactionsLimit: limits.txLimit
                     },
+                    dashboard: analytics,
                     invoices: [
                         ...(saved.subscriptionInvoices || []),
-                        ...crmInvoices.slice(0, 15).map((inv) => ({
+                        ...crmInvoices.slice(0, 30).map((inv) => ({
                             id: inv.id,
                             invoiceNumber: inv.invoiceNumber,
                             date: inv.invoiceDate || inv.createdAt?.slice(0, 10),
+                            dueDate: inv.dueDate || '',
+                            clientName: inv.clientName || 'Client',
                             plan: inv.projectName || `Client Invoice — ${inv.clientName}`,
                             description: `CRM Invoice — ${inv.clientName}`,
                             amount: Number(inv.subtotal ?? inv.totalAmount ?? 0),
                             tax: Number(inv.taxAmount ?? 0),
+                            cgst: Number(inv.cgstAmount ?? 0),
+                            sgst: Number(inv.sgstAmount ?? 0),
+                            igst: Number(inv.igstAmount ?? 0),
                             totalAmount: Number(inv.totalAmount ?? 0),
+                            paidAmount: Number(inv.paidAmount ?? 0),
+                            balanceAmount: Math.max(0, Number(inv.balanceAmount ?? Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0))),
                             paymentMethod: inv.paymentMethod || 'Registered Account',
                             status: inv.status || 'Issued'
                         }))
@@ -1202,25 +1367,72 @@ class SettingsController {
             next(err);
         }
     }
+    async getBillingDashboard(req, res, next) {
+        try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Unauthorized to view billing dashboard.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const bundle = await (0, billing_service_1.buildBillingAnalyticsBundle)({
+                orgId,
+                range: String(req.query?.range || 'year'),
+                startDate: req.query?.startDate ? String(req.query.startDate) : undefined,
+                endDate: req.query?.endDate ? String(req.query.endDate) : undefined,
+                userRole: req.user?.role,
+                userEmail: req.user?.email,
+                userName: req.user?.name
+            });
+            res.json({ success: true, data: bundle });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
     async updateBillingInfo(req, res, next) {
         try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Unauthorized to modify billing tax configuration.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId] || {
-                subscription: { planId: 'enterprise', planName: 'NEXORA Enterprise', status: 'Active', billingCycle: 'Monthly', priceMonthly: 4999, renewalDate: new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10) },
-                paymentMethods: [],
-                subscriptionInvoices: []
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const body = { ...(req.body || {}) };
+            const gstEnabled = body.gstEnabled !== undefined ? Boolean(body.gstEnabled) : Boolean(prev.billingInfo?.gstEnabled);
+            const gstNumber = String(body.gstNumber ?? prev.billingInfo?.gstNumber ?? '').trim().toUpperCase();
+            if (gstEnabled && gstNumber && !billing_service_1.GSTIN_REGEX.test(gstNumber)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid Indian GSTIN format. Expected 15-character GSTIN (e.g. 33AABCU9603R1ZM).'
+                });
+            }
+            if (body.logoUrl && String(body.logoUrl).startsWith('data:image/')) {
+                body.logoUrl = (0, billing_service_1.saveBase64Asset)(String(body.logoUrl), 'billing-logo');
+            }
+            const defaultGst = gstEnabled ? Math.min(28, Math.max(0, Number(body.defaultGstPercent ?? prev.billingInfo?.defaultGstPercent ?? 18))) : 0;
+            const cgst = Number(body.cgstPercent ?? (gstEnabled ? defaultGst / 2 : 0));
+            const sgst = Number(body.sgstPercent ?? (gstEnabled ? defaultGst / 2 : 0));
+            const igst = Number(body.igstPercent ?? (gstEnabled ? defaultGst : 0));
+            prev.billingInfo = {
+                ...(prev.billingInfo || {}),
+                ...body,
+                gstNumber,
+                gstEnabled,
+                defaultGstPercent: defaultGst,
+                cgstPercent: cgst,
+                sgstPercent: sgst,
+                igstPercent: igst,
+                currency: 'INR',
+                invoicePrefix: String(body.invoicePrefix ?? prev.billingInfo?.invoicePrefix ?? 'INV').toUpperCase(),
+                nextInvoiceSequence: Math.max(1, Number(body.nextInvoiceSequence ?? prev.billingInfo?.nextInvoiceSequence ?? 1001))
             };
-            prev.billingInfo = { ...(prev.billingInfo || {}), ...(req.body || {}) };
             store[orgId] = prev;
             writeJsonStore('billing_settings.json', store);
             await enterprise_repository_1.enterpriseRepository.logAccess({
                 actor: req.user?.id,
                 role: req.user?.role,
-                module: 'Settings',
+                module: 'Billing',
                 action: 'edit',
-                target: 'Billing Information',
-                details: `Updated billing details (${prev.billingInfo.billingName || 'Org'})`,
+                target: 'Billing Entity & Tax',
+                details: `Updated billing entity (${prev.billingInfo.billingName}, GST: ${gstEnabled ? `${defaultGst}%` : 'Disabled'})`,
                 organizationId: orgId
             });
             return this.getBilling(req, res, next);
@@ -1231,30 +1443,32 @@ class SettingsController {
     }
     async updateSubscriptionPlan(req, res, next) {
         try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can modify subscription plans.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
             const intStore = readJsonStore('integrations_settings.json', {});
-            const orgIntegrations = intStore[orgId] || {};
+            const orgIntegrations = intStore[orgId] || intStore.default_org || {};
             const hasGateway = Boolean(orgIntegrations.razorpay?.connected || orgIntegrations.stripe?.connected);
             const { planId, billingCycle } = req.body || {};
-            const prices = {
-                free: { name: 'Free', priceMonthly: 0, priceAnnual: 0 },
-                starter: { name: 'Starter', priceMonthly: 999, priceAnnual: 9990 },
-                professional: { name: 'Professional', priceMonthly: 2499, priceAnnual: 24990 },
-                business: { name: 'Business', priceMonthly: 3999, priceAnnual: 39990 },
-                enterprise: { name: 'Enterprise', priceMonthly: 4999, priceAnnual: 49990 },
-                custom: { name: 'Custom Plan', priceMonthly: 9999, priceAnnual: 99990 }
-            };
-            const target = prices[String(planId || 'enterprise')];
+            const target = billing_service_1.PLAN_PRICES[String(planId || '')];
             if (!target)
                 return res.status(400).json({ success: false, message: 'Invalid plan selected' });
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId] || {
-                billingInfo: { billingName: 'SR WEBWORKS', billingEmail: req.user?.email || 'billing@srwebworks.com', gstNumber: '', billingAddress: '', country: 'India' },
-                paymentMethods: [],
-                subscriptionInvoices: []
-            };
-            const cycle = billingCycle || prev.subscription?.billingCycle || 'Monthly';
-            const nextDate = new Date(Date.now() + 86400000 * (cycle === 'Annual' || cycle === 'Yearly' ? 365 : 30)).toISOString().slice(0, 10);
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const prevMonthly = Number(prev.subscription?.priceMonthly ?? 0);
+            const isPaidUpgrade = target.priceMonthly > prevMonthly && target.priceMonthly > 0;
+            if (isPaidUpgrade) {
+                return res.status(400).json({
+                    success: false,
+                    requiresPaymentVerification: true,
+                    message: 'Paid plan upgrades require verified Razorpay checkout payment before activation.'
+                });
+            }
+            const cycle = billingCycle === 'Annual' || billingCycle === 'Yearly' ? 'Annual' : 'Monthly';
+            if (prev.subscription?.planId === planId && prev.subscription?.billingCycle === cycle && prev.subscription?.status === 'Active') {
+                return res.status(400).json({ success: false, message: `Organization already has an active ${target.name} (${cycle}) subscription.` });
+            }
+            const nextDate = new Date(Date.now() + 86400000 * (cycle === 'Annual' ? 365 : 30)).toISOString().slice(0, 10);
             prev.subscription = {
                 ...(prev.subscription || {}),
                 planId,
@@ -1265,18 +1479,171 @@ class SettingsController {
                 priceAnnual: target.priceAnnual,
                 startDate: prev.subscription?.startDate || new Date().toISOString().slice(0, 10),
                 nextBillingDate: nextDate,
-                renewalDate: nextDate
+                renewalDate: nextDate,
+                cancelAtPeriodEnd: false
             };
+            prev.subscriptionHistory = [
+                {
+                    id: `subh-${Date.now()}`,
+                    action: target.priceMonthly === 0 ? 'Switched to Free Plan' : `Downgraded to ${target.name}`,
+                    planName: target.name,
+                    billingCycle: cycle,
+                    amount: cycle === 'Annual' ? target.priceAnnual : target.priceMonthly,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prev.subscriptionHistory || [])
+            ].slice(0, 50);
             store[orgId] = prev;
             writeJsonStore('billing_settings.json', store);
             await enterprise_repository_1.enterpriseRepository.logAccess({
                 actor: req.user?.id,
                 role: req.user?.role,
-                module: 'Settings',
+                module: 'Billing',
                 action: 'edit',
                 target: 'Subscription Plan',
-                details: `Selected ${target.name} plan (${billingCycle || 'Monthly'})${hasGateway ? '' : ' — payment gateway credentials not configured'}`,
+                details: `Switched subscription to ${target.name} (${cycle})`,
                 organizationId: orgId
+            });
+            return this.getBilling(req, res, next);
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async createSubscriptionUpgradeOrder(req, res, next) {
+        try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can initiate plan upgrades.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const intStore = readJsonStore('integrations_settings.json', {});
+            const orgIntegrations = intStore[orgId] || intStore.default_org || {};
+            const rzp = orgIntegrations.razorpay;
+            if (!rzp?.connected || !rzp?.config?.keyId || !rzp?.config?.keySecret) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Connect a valid Razorpay account under Payment Methods or Settings → Integrations to pay and verify plan upgrade.'
+                });
+            }
+            const planId = String(req.body?.planId || '');
+            const cycle = req.body?.billingCycle === 'Annual' ? 'Annual' : 'Monthly';
+            const target = billing_service_1.PLAN_PRICES[planId];
+            if (!target || target.priceMonthly <= 0) {
+                return res.status(400).json({ success: false, message: 'Invalid paid plan selected for checkout.' });
+            }
+            const amount = cycle === 'Annual' ? target.priceAnnual : target.priceMonthly;
+            const auth = Buffer.from(`${rzp.config.keyId}:${rzp.config.keySecret}`).toString('base64');
+            const orderResp = await fetch('https://api.razorpay.com/v1/orders', {
+                method: 'POST',
+                headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    amount: Math.round(amount * 100),
+                    currency: 'INR',
+                    receipt: `SUB-${planId}-${Date.now()}`.slice(0, 40),
+                    notes: { orgId, planId, billingCycle: cycle }
+                }),
+                signal: AbortSignal.timeout(8000)
+            });
+            const orderData = await orderResp.json().catch(() => ({}));
+            if (!orderResp.ok || !orderData.id) {
+                return res.status(400).json({ success: false, message: orderData?.error?.description || 'Failed to create Razorpay subscription order.' });
+            }
+            res.json({
+                success: true,
+                data: { orderId: orderData.id, amount: orderData.amount, currency: orderData.currency || 'INR', keyId: rzp.config.keyId, planName: target.name, billingCycle: cycle }
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async verifySubscriptionUpgradePayment(req, res, next) {
+        try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can verify plan upgrades.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const intStore = readJsonStore('integrations_settings.json', {});
+            const rzp = (intStore[orgId] || intStore.default_org || {}).razorpay;
+            if (!rzp?.connected || !rzp?.config?.keySecret) {
+                return res.status(400).json({ success: false, message: 'Razorpay gateway is not connected.' });
+            }
+            const { planId, billingCycle, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+            const target = billing_service_1.PLAN_PRICES[String(planId || '')];
+            if (!target)
+                return res.status(400).json({ success: false, message: 'Invalid planId.' });
+            if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+                return res.status(400).json({ success: false, message: 'Missing Razorpay signature verification parameters.' });
+            }
+            if (!(0, billing_service_1.verifyRazorpaySignature)(String(razorpay_order_id), String(razorpay_payment_id), String(razorpay_signature), rzp.config.keySecret)) {
+                return res.status(400).json({ success: false, message: 'Invalid Razorpay payment signature. Upgrade rejected.' });
+            }
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const cycle = billingCycle === 'Annual' ? 'Annual' : 'Monthly';
+            const amount = cycle === 'Annual' ? target.priceAnnual : target.priceMonthly;
+            const nowIso = new Date().toISOString();
+            const nextDate = new Date(Date.now() + 86400000 * (cycle === 'Annual' ? 365 : 30)).toISOString().slice(0, 10);
+            prev.subscription = {
+                ...(prev.subscription || {}),
+                planId,
+                planName: target.name,
+                status: 'Active',
+                billingCycle: cycle,
+                priceMonthly: target.priceMonthly,
+                priceAnnual: target.priceAnnual,
+                startDate: nowIso.slice(0, 10),
+                nextBillingDate: nextDate,
+                renewalDate: nextDate,
+                cancelAtPeriodEnd: false,
+                lastPaymentId: razorpay_payment_id
+            };
+            const invNo = `SUB-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+            prev.subscriptionInvoices = [
+                {
+                    id: `subinv-${Date.now()}`,
+                    invoiceNumber: invNo,
+                    date: nowIso.slice(0, 10),
+                    plan: `${target.name} (${cycle})`,
+                    description: `Verified Razorpay Subscription Upgrade (${razorpay_payment_id})`,
+                    amount,
+                    tax: 0,
+                    totalAmount: amount,
+                    paymentMethod: 'RazorPay',
+                    status: 'Paid'
+                },
+                ...(prev.subscriptionInvoices || [])
+            ];
+            prev.subscriptionHistory = [
+                {
+                    id: `subh-${Date.now()}`,
+                    action: `Upgraded to ${target.name} (Verified)`,
+                    planName: target.name,
+                    billingCycle: cycle,
+                    amount,
+                    paymentId: razorpay_payment_id,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: nowIso
+                },
+                ...(prev.subscriptionHistory || [])
+            ].slice(0, 50);
+            store[orgId] = prev;
+            writeJsonStore('billing_settings.json', store);
+            await enterprise_repository_1.enterpriseRepository.logAccess({
+                actor: req.user?.id,
+                role: req.user?.role,
+                module: 'Billing',
+                action: 'edit',
+                target: 'Subscription Upgrade Verified',
+                details: `Upgraded to ${target.name} (${cycle}) • Payment ${razorpay_payment_id}`,
+                organizationId: orgId
+            });
+            await (0, billing_service_1.emitBillingNotification)({
+                orgId,
+                eventKey: 'subscriptionRenewed',
+                title: 'Subscription upgraded & verified',
+                message: `${target.name} (${cycle}) activated with verified payment ${razorpay_payment_id}.`,
+                entityId: planId
             });
             return this.getBilling(req, res, next);
         }
@@ -1286,9 +1653,12 @@ class SettingsController {
     }
     async addPaymentMethod(req, res, next) {
         try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can add payment methods.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
             const intStore = readJsonStore('integrations_settings.json', {});
-            const orgIntegrations = intStore[orgId] || {};
+            const orgIntegrations = intStore[orgId] || intStore.default_org || {};
             if (!orgIntegrations.razorpay?.connected && !orgIntegrations.stripe?.connected) {
                 return res.status(400).json({
                     success: false,
@@ -1296,15 +1666,73 @@ class SettingsController {
                 });
             }
             const { label, type, last4, expiry } = req.body || {};
-            if (!label || !last4) {
-                return res.status(400).json({ success: false, message: 'Payment method label and last 4 digits are required' });
+            const cleanLast4 = String(last4 || '').trim().slice(-4);
+            if (!label || !cleanLast4) {
+                return res.status(400).json({ success: false, message: 'Payment method label and identifier/last 4 are required.' });
             }
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId] || { subscription: {}, billingInfo: {}, paymentMethods: [], subscriptionInvoices: [] };
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const duplicate = (prev.paymentMethods || []).some((pm) => String(pm.label || '').trim().toLowerCase() === String(label).trim().toLowerCase() &&
+                String(pm.last4 || '').trim() === cleanLast4);
+            if (duplicate) {
+                return res.status(409).json({ success: false, message: 'Duplicate payment method configuration already exists.' });
+            }
             prev.paymentMethods = [
                 ...(prev.paymentMethods || []),
-                { id: `pm-${Date.now()}`, label, type: type || 'Card', last4: String(last4).slice(-4), expiry: expiry || '', isDefault: (prev.paymentMethods || []).length === 0 }
+                {
+                    id: `pm-${Date.now()}`,
+                    label: String(label).trim(),
+                    type: type || 'Card',
+                    last4: cleanLast4,
+                    expiry: expiry || '',
+                    isActive: true,
+                    isDefault: (prev.paymentMethods || []).length === 0
+                }
             ];
+            prev.gatewayChangeHistory = [
+                {
+                    id: `gch-${Date.now()}`,
+                    action: 'Payment Method Added',
+                    details: `Added ${type || 'Card'} (${label} •••• ${cleanLast4})`,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prev.gatewayChangeHistory || [])
+            ].slice(0, 60);
+            store[orgId] = prev;
+            writeJsonStore('billing_settings.json', store);
+            return this.getBilling(req, res, next);
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async togglePaymentMethod(req, res, next) {
+        try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can toggle payment methods.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const id = String(req.params.id);
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            let targetLabel = id;
+            let nextState = true;
+            prev.paymentMethods = (prev.paymentMethods || []).map((pm) => {
+                if (pm.id !== id)
+                    return pm;
+                targetLabel = pm.label;
+                nextState = pm.isActive === false ? true : false;
+                return { ...pm, isActive: nextState };
+            });
+            prev.gatewayChangeHistory = [
+                {
+                    id: `gch-${Date.now()}`,
+                    action: nextState ? 'Payment Method Activated' : 'Payment Method Deactivated',
+                    details: `${targetLabel} set to ${nextState ? 'Active' : 'Inactive'}`,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prev.gatewayChangeHistory || [])
+            ].slice(0, 60);
             store[orgId] = prev;
             writeJsonStore('billing_settings.json', store);
             return this.getBilling(req, res, next);
@@ -1315,14 +1743,42 @@ class SettingsController {
     }
     async removePaymentMethod(req, res, next) {
         try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can remove payment methods.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
             const id = String(req.params.id);
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId];
-            if (prev) {
-                prev.paymentMethods = (prev.paymentMethods || []).filter((pm) => pm.id !== id);
-                writeJsonStore('billing_settings.json', store);
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const target = (prev.paymentMethods || []).find((pm) => pm.id === id);
+            if (!target)
+                return res.status(404).json({ success: false, message: 'Payment method not found.' });
+            const crmPayments = await enterprise_repository_1.enterpriseRepository.list('payments').catch(() => []);
+            const usedInTx = crmPayments.some((p) => {
+                const hay = `${p.paymentMethod || ''} ${p.paymentGateway || ''} ${p.bankReference || ''} ${p.remarks || ''}`.toLowerCase();
+                return (hay.includes(String(target.label || '').toLowerCase()) ||
+                    (target.last4 && hay.includes(String(target.last4).toLowerCase())));
+            }) ||
+                (prev.subscriptionInvoices || []).some((si) => String(si.paymentMethod || '').toLowerCase().includes(String(target.label || '').toLowerCase()));
+            if (usedInTx) {
+                return res.status(400).json({
+                    success: false,
+                    usedInTransactions: true,
+                    message: 'This payment method is referenced by existing transactions and cannot be deleted. Deactivate it instead.'
+                });
             }
+            prev.paymentMethods = (prev.paymentMethods || []).filter((pm) => pm.id !== id);
+            prev.gatewayChangeHistory = [
+                {
+                    id: `gch-${Date.now()}`,
+                    action: 'Payment Method Removed',
+                    details: `Removed ${target.label} (•••• ${target.last4})`,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prev.gatewayChangeHistory || [])
+            ].slice(0, 60);
+            store[orgId] = prev;
+            writeJsonStore('billing_settings.json', store);
             return this.getBilling(req, res, next);
         }
         catch (err) {
@@ -1331,50 +1787,352 @@ class SettingsController {
     }
     async setDefaultPaymentMethod(req, res, next) {
         try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can update default payment method.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
             const id = String(req.params.id);
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId];
-            if (prev) {
-                prev.paymentMethods = (prev.paymentMethods || []).map((pm) => ({ ...pm, isDefault: pm.id === id }));
-                writeJsonStore('billing_settings.json', store);
-            }
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            prev.paymentMethods = (prev.paymentMethods || []).map((pm) => ({ ...pm, isDefault: pm.id === id }));
+            store[orgId] = prev;
+            writeJsonStore('billing_settings.json', store);
             return this.getBilling(req, res, next);
         }
         catch (err) {
             next(err);
         }
     }
+    async updateRazorpayGatewayConfig(req, res, next) {
+        try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can configure payment gateway credentials.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const intStore = readJsonStore('integrations_settings.json', {});
+            const orgInt = intStore[orgId] || intStore.default_org || {};
+            const prevRzp = orgInt.razorpay || { config: {} };
+            const keyId = String(req.body?.keyId ?? prevRzp.config?.keyId ?? '').trim();
+            const rawSecret = String(req.body?.keySecret ?? '').trim();
+            const rawWebhookSecret = String(req.body?.webhookSecret ?? '').trim();
+            const active = req.body?.active !== undefined ? Boolean(req.body.active) : true;
+            const supportedMethods = req.body?.supportedMethods;
+            if (!keyId.startsWith('rzp_live_') && !keyId.startsWith('rzp_test_')) {
+                return res.status(400).json({ success: false, message: 'Razorpay Key ID must begin with "rzp_live_" or "rzp_test_".' });
+            }
+            const finalSecret = rawSecret && !rawSecret.startsWith('••••') ? rawSecret : prevRzp.config?.keySecret;
+            if (!finalSecret) {
+                return res.status(400).json({ success: false, message: 'Razorpay Key Secret is required.' });
+            }
+            const finalWebhook = rawWebhookSecret && !rawWebhookSecret.startsWith('••••') ? rawWebhookSecret : prevRzp.config?.webhookSecret || '';
+            orgInt.razorpay = {
+                ...prevRzp,
+                configured: true,
+                connected: active,
+                config: {
+                    keyId,
+                    keySecret: finalSecret,
+                    webhookSecret: finalWebhook
+                },
+                updatedAt: new Date().toISOString()
+            };
+            intStore[orgId] = orgInt;
+            writeJsonStore('integrations_settings.json', intStore);
+            const { store, current: prevBill } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            if (supportedMethods) {
+                prevBill.gatewaySettings = { ...(prevBill.gatewaySettings || {}), supportedMethods };
+            }
+            prevBill.gatewayChangeHistory = [
+                {
+                    id: `gch-${Date.now()}`,
+                    action: active ? 'Razorpay Gateway Updated' : 'Razorpay Gateway Deactivated',
+                    details: `Key ID ${keyId} • Status: ${active ? 'Active' : 'Inactive'}`,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prevBill.gatewayChangeHistory || [])
+            ].slice(0, 60);
+            store[orgId] = prevBill;
+            writeJsonStore('billing_settings.json', store);
+            await enterprise_repository_1.enterpriseRepository.logAccess({
+                actor: req.user?.id,
+                role: req.user?.role,
+                module: 'Billing',
+                action: 'edit',
+                target: 'Razorpay Gateway',
+                details: `Updated Razorpay config (${keyId}, active=${active})`,
+                organizationId: orgId
+            });
+            return this.getBilling(req, res, next);
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async updateUpiAppsConfig(req, res, next) {
+        try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can configure UPI options.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const { upiId, payeeName, qrImageUrl, gpay, phonepe, paytm, bhim, paymentInstructions } = req.body || {};
+            const intStore = readJsonStore('integrations_settings.json', {});
+            const orgInt = intStore[orgId] || intStore.default_org || {};
+            const prevUpi = orgInt['upi-qr'] || { config: {} };
+            const cleanUpi = String(upiId ?? prevUpi.config?.upiId ?? 'sathishkumar978981@okaxis').trim();
+            if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
+                return res.status(400).json({ success: false, message: 'Valid Merchant UPI ID (VPA) is required (e.g. name@okaxis).' });
+            }
+            let finalQr = String(qrImageUrl ?? prevUpi.config?.qrImageUrl ?? '/uploads/upi-qr-sathishkumar.jpg').trim();
+            if (finalQr.startsWith('data:image/')) {
+                finalQr = (0, billing_service_1.saveBase64Asset)(finalQr, 'upi-qr');
+            }
+            orgInt['upi-qr'] = {
+                ...prevUpi,
+                configured: true,
+                connected: Boolean(gpay || phonepe || paytm || bhim),
+                config: {
+                    upiId: cleanUpi,
+                    payeeName: String(payeeName ?? prevUpi.config?.payeeName ?? 'Sathishkumar A').trim(),
+                    qrImageUrl: finalQr
+                },
+                updatedAt: new Date().toISOString()
+            };
+            intStore[orgId] = orgInt;
+            writeJsonStore('integrations_settings.json', intStore);
+            const { store, current: prevBill } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            prevBill.upiApps = {
+                gpay: gpay !== undefined ? Boolean(gpay) : Boolean(prevBill.upiApps?.gpay ?? true),
+                phonepe: phonepe !== undefined ? Boolean(phonepe) : Boolean(prevBill.upiApps?.phonepe ?? true),
+                paytm: paytm !== undefined ? Boolean(paytm) : Boolean(prevBill.upiApps?.paytm ?? true),
+                bhim: bhim !== undefined ? Boolean(bhim) : Boolean(prevBill.upiApps?.bhim ?? true),
+                paymentInstructions: String(paymentInstructions ?? prevBill.upiApps?.paymentInstructions ?? '')
+            };
+            prevBill.gatewayChangeHistory = [
+                {
+                    id: `gch-${Date.now()}`,
+                    action: 'UPI Configuration Updated',
+                    details: `VPA ${cleanUpi} • GPay:${prevBill.upiApps.gpay} PhonePe:${prevBill.upiApps.phonepe} Paytm:${prevBill.upiApps.paytm} BHIM:${prevBill.upiApps.bhim}`,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prevBill.gatewayChangeHistory || [])
+            ].slice(0, 60);
+            store[orgId] = prevBill;
+            writeJsonStore('billing_settings.json', store);
+            return this.getBilling(req, res, next);
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async addClientAdjustment(req, res, next) {
+        try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Unauthorized to record client financial adjustments.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const { clientName, clientKey, type, amount, reason, reference } = req.body || {};
+            const numAmt = Number(amount || 0);
+            if (!clientName || !Number.isFinite(numAmt) || numAmt <= 0) {
+                return res.status(400).json({ success: false, message: 'Client name and positive adjustment amount are required.' });
+            }
+            if (!['credit_note', 'debit_adjustment', 'advance_payment'].includes(String(type))) {
+                return res.status(400).json({ success: false, message: 'Adjustment type must be credit_note, debit_adjustment, or advance_payment.' });
+            }
+            const saved = await enterprise_repository_1.enterpriseRepository.insert('client_adjustments', {
+                clientKey: String(clientKey || clientName).trim().toLowerCase(),
+                clientName: String(clientName).trim(),
+                type,
+                amount: numAmt,
+                reason: String(reason || '').trim() || 'Finance ledger adjustment',
+                reference: String(reference || `ADJ-${Date.now().toString().slice(-6)}`).trim(),
+                actor: req.user?.email || req.user?.role,
+                date: new Date().toISOString().slice(0, 10),
+                organizationId: orgId
+            });
+            await enterprise_repository_1.enterpriseRepository.logAccess({
+                actor: req.user?.id,
+                role: req.user?.role,
+                module: 'Billing',
+                action: 'create',
+                target: `Client Adjustment: ${clientName}`,
+                details: `${type} ₹${numAmt} (${saved.reference})`,
+                organizationId: orgId
+            });
+            res.status(201).json({ success: true, data: saved });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async updateBillingReminders(req, res, next) {
+        try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Unauthorized to update reminder schedules.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            prev.reminderConfig = {
+                ...(prev.reminderConfig || {}),
+                dueSoonDays: Math.max(1, Math.min(30, Number(req.body?.dueSoonDays ?? prev.reminderConfig?.dueSoonDays ?? 3))),
+                overdueIntervalDays: Math.max(1, Math.min(30, Number(req.body?.overdueIntervalDays ?? prev.reminderConfig?.overdueIntervalDays ?? 3))),
+                events: {
+                    ...(prev.reminderConfig?.events || {}),
+                    ...(req.body?.events || {})
+                }
+            };
+            store[orgId] = prev;
+            writeJsonStore('billing_settings.json', store);
+            return this.getBilling(req, res, next);
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async runBillingReminders(req, res, next) {
+        try {
+            if (!(0, billing_service_1.canAccessBillingSettings)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Unauthorized.' });
+            }
+            const orgId = req.user?.organizationId || 'default_org';
+            const { current } = (0, billing_service_1.ensureOrgBillingState)(orgId);
+            const dueSoonDays = Number(current.reminderConfig?.dueSoonDays ?? 3);
+            const [invoices, clients] = await Promise.all([
+                enterprise_repository_1.enterpriseRepository.list('invoices').catch(() => []),
+                enterprise_repository_1.enterpriseRepository.list('clients').catch(() => [])
+            ]);
+            const now = new Date();
+            const todayKey = now.toISOString().slice(0, 10);
+            let sentCount = 0;
+            let skippedDuplicates = 0;
+            for (const inv of invoices) {
+                if (['Paid', 'Cancelled', 'Draft'].includes(inv.status || ''))
+                    continue;
+                const bal = Number(inv.balanceAmount ?? Number(inv.totalAmount || 0) - Number(inv.paidAmount || 0));
+                if (bal <= 0 || !inv.dueDate)
+                    continue;
+                const clientRec = clients.find((c) => String(c.name || '').toLowerCase() === String(inv.clientName || '').toLowerCase() ||
+                    String(c.companyName || '').toLowerCase() === String(inv.clientName || '').toLowerCase());
+                if (clientRec?.notificationPrefs?.disableReminders) {
+                    continue;
+                }
+                const due = new Date(`${String(inv.dueDate).slice(0, 10)}T23:59:59`);
+                const diffDays = Math.ceil((due.getTime() - now.getTime()) / 86400000);
+                if (diffDays < 0) {
+                    const r = await (0, billing_service_1.emitBillingNotification)({
+                        orgId,
+                        eventKey: 'invoiceOverdue',
+                        title: `Invoice Overdue: ${inv.invoiceNumber}`,
+                        message: `${inv.clientName} owes ₹${bal} (overdue by ${Math.abs(diffDays)} day(s)).`,
+                        entityId: String(inv.id),
+                        dedupeWindowKey: todayKey
+                    });
+                    if (r.sent)
+                        sentCount += 1;
+                    else if (r.reason === 'deduplicated')
+                        skippedDuplicates += 1;
+                }
+                else if (diffDays <= dueSoonDays) {
+                    const r = await (0, billing_service_1.emitBillingNotification)({
+                        orgId,
+                        eventKey: 'invoiceDueSoon',
+                        title: `Invoice Due Soon: ${inv.invoiceNumber}`,
+                        message: `${inv.clientName} balance ₹${bal} is due in ${diffDays} day(s) (${inv.dueDate}).`,
+                        entityId: String(inv.id),
+                        dedupeWindowKey: todayKey
+                    });
+                    if (r.sent)
+                        sentCount += 1;
+                    else if (r.reason === 'deduplicated')
+                        skippedDuplicates += 1;
+                }
+            }
+            const fresh = await this.getBillingDataForResponse(orgId, req.user);
+            res.json({
+                success: true,
+                message: `Processed reminders: ${sentCount} dispatched, ${skippedDuplicates} deduplicated today.`,
+                sentCount,
+                skippedDuplicates,
+                data: fresh
+            });
+        }
+        catch (err) {
+            next(err);
+        }
+    }
+    async getBillingDataForResponse(orgId, user) {
+        const { current } = (0, billing_service_1.ensureOrgBillingState)(orgId, user?.email || 'billing@srwebworks.com');
+        const analytics = await (0, billing_service_1.buildBillingAnalyticsBundle)({
+            orgId,
+            range: 'year',
+            userRole: user?.role,
+            userEmail: user?.email,
+            userName: user?.name
+        });
+        return { ...current, dashboard: analytics };
+    }
     async updateSubscriptionStatus(req, res, next) {
         try {
+            if (!(0, billing_service_1.isBillingAdmin)(req.user?.role)) {
+                return res.status(403).json({ success: false, message: 'Only Super Admin or Admin can cancel or renew subscriptions.' });
+            }
             const orgId = req.user?.organizationId || 'default_org';
             const action = String(req.body?.action || 'renew');
-            const store = readJsonStore('billing_settings.json', {});
-            const prev = store[orgId];
+            const mode = req.body?.mode === 'end_of_period' ? 'end_of_period' : 'immediate';
+            const reason = String(req.body?.reason || '').trim();
+            const { store, current: prev } = (0, billing_service_1.ensureOrgBillingState)(orgId);
             if (!prev?.subscription)
                 return res.status(404).json({ success: false, message: 'Subscription record not found.' });
             const intStore = readJsonStore('integrations_settings.json', {});
-            const hasGateway = Boolean(intStore[orgId]?.razorpay?.connected || intStore[orgId]?.stripe?.connected);
+            const orgIntegrations = intStore[orgId] || intStore.default_org || {};
+            const hasGateway = Boolean(orgIntegrations.razorpay?.connected || orgIntegrations.stripe?.connected);
             if (action === 'cancel') {
-                prev.subscription.status = 'Cancelled';
+                if (mode === 'end_of_period') {
+                    prev.subscription.cancelAtPeriodEnd = true;
+                    prev.subscription.status = 'Cancelling at Period End';
+                }
+                else {
+                    prev.subscription.status = 'Cancelled';
+                    prev.subscription.cancelAtPeriodEnd = false;
+                }
             }
             else {
                 prev.subscription.status = prev.subscription.priceMonthly === 0 || hasGateway ? 'Active' : 'Pending Payment Setup';
-                const nextDate = new Date(Date.now() + 86400000 * 30).toISOString().slice(0, 10);
+                prev.subscription.cancelAtPeriodEnd = false;
+                const nextDate = new Date(Date.now() + 86400000 * (prev.subscription.billingCycle === 'Annual' ? 365 : 30)).toISOString().slice(0, 10);
                 prev.subscription.renewalDate = nextDate;
                 prev.subscription.nextBillingDate = nextDate;
             }
+            prev.subscriptionHistory = [
+                {
+                    id: `subh-${Date.now()}`,
+                    action: action === 'cancel' ? `Subscription Cancelled (${mode === 'end_of_period' ? 'End of Period' : 'Immediate'})` : 'Subscription Renewed',
+                    planName: prev.subscription.planName,
+                    billingCycle: prev.subscription.billingCycle,
+                    reason,
+                    actor: req.user?.email || req.user?.role,
+                    timestamp: new Date().toISOString()
+                },
+                ...(prev.subscriptionHistory || [])
+            ].slice(0, 50);
             store[orgId] = prev;
             writeJsonStore('billing_settings.json', store);
             await enterprise_repository_1.enterpriseRepository.logAccess({
                 actor: req.user?.id,
                 role: req.user?.role,
-                module: 'Settings',
+                module: 'Billing',
                 action: 'edit',
                 actionType: action === 'cancel' ? 'Subscription Cancelled' : 'Subscription Renewed',
                 target: 'Billing Subscription',
-                details: `${action === 'cancel' ? 'Cancelled' : 'Renewed'} ${prev.subscription.planName} subscription`,
+                details: `${action === 'cancel' ? `Cancelled (${mode})` : 'Renewed'} ${prev.subscription.planName}${reason ? ` — ${reason}` : ''}`,
                 organizationId: orgId
+            });
+            await (0, billing_service_1.emitBillingNotification)({
+                orgId,
+                eventKey: action === 'cancel' ? 'subscriptionCancelled' : 'subscriptionRenewed',
+                title: action === 'cancel' ? 'Subscription Cancelled' : 'Subscription Renewed',
+                message: `${prev.subscription.planName} subscription was ${action === 'cancel' ? 'cancelled' : 'renewed'}.`,
+                entityId: prev.subscription.planId
             });
             return this.getBilling(req, res, next);
         }

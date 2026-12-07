@@ -26,13 +26,22 @@ router.post('/integrations/:id/disconnect', authorizePermission('Settings', 'edi
 router.post('/integrations/:id/test', authorizePermission('Settings', 'view'), settingsController.testIntegration.bind(settingsController));
 
 // Billing
-router.get('/billing', authorizePermission('Settings', 'view'), settingsController.getBilling.bind(settingsController));
-router.put('/billing/info', authorizePermission('Settings', 'manage'), settingsController.updateBillingInfo.bind(settingsController));
+router.get('/billing', authorizeAnyPermission(['Settings', 'Invoice', 'Payment'], 'view'), settingsController.getBilling.bind(settingsController));
+router.get('/billing/dashboard', authorizeAnyPermission(['Settings', 'Invoice', 'Payment'], 'view'), settingsController.getBillingDashboard.bind(settingsController));
+router.put('/billing/info', authorizeAnyPermission(['Settings', 'Invoice'], 'edit'), settingsController.updateBillingInfo.bind(settingsController));
 router.put('/billing/plan', authorizePermission('Settings', 'manage'), settingsController.updateSubscriptionPlan.bind(settingsController));
+router.post('/billing/plan/upgrade-order', authorizePermission('Settings', 'manage'), settingsController.createSubscriptionUpgradeOrder.bind(settingsController));
+router.post('/billing/plan/verify-upgrade', authorizePermission('Settings', 'manage'), settingsController.verifySubscriptionUpgradePayment.bind(settingsController));
 router.post('/billing/subscription-status', authorizePermission('Settings', 'manage'), settingsController.updateSubscriptionStatus.bind(settingsController));
+router.put('/billing/razorpay', authorizePermission('Settings', 'manage'), settingsController.updateRazorpayGatewayConfig.bind(settingsController));
+router.put('/billing/upi', authorizePermission('Settings', 'manage'), settingsController.updateUpiAppsConfig.bind(settingsController));
 router.post('/billing/payment-methods', authorizePermission('Settings', 'manage'), settingsController.addPaymentMethod.bind(settingsController));
+router.put('/billing/payment-methods/:id/toggle', authorizePermission('Settings', 'manage'), settingsController.togglePaymentMethod.bind(settingsController));
 router.put('/billing/payment-methods/:id/default', authorizePermission('Settings', 'manage'), settingsController.setDefaultPaymentMethod.bind(settingsController));
 router.delete('/billing/payment-methods/:id', authorizePermission('Settings', 'manage'), settingsController.removePaymentMethod.bind(settingsController));
+router.post('/billing/clients/adjustments', authorizeAnyPermission(['Settings', 'Invoice', 'Payment'], 'create'), settingsController.addClientAdjustment.bind(settingsController));
+router.put('/billing/reminders', authorizeAnyPermission(['Settings', 'Invoice'], 'edit'), settingsController.updateBillingReminders.bind(settingsController));
+router.post('/billing/reminders/run', authorizeAnyPermission(['Settings', 'Invoice', 'Payment'], 'edit'), settingsController.runBillingReminders.bind(settingsController));
 
 // Security
 router.get('/security', authorizePermission('Settings', 'view'), settingsController.getSecuritySettings.bind(settingsController));

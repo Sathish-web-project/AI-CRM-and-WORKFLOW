@@ -2,12 +2,14 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, ExternalLink, Search, X, Send, CheckCircle2, Star } from 'lucide-react';
 
-const API_BASE = 'http://localhost:5001/api/v1';
+import { PUBLIC_API_BASE, PUBLIC_SERVER_ORIGIN } from '../../config/api';
+
+const API_BASE = PUBLIC_API_BASE;
 
 const resolvePublicImage = (src?: string) => {
   if (!src) return 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop';
   if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) return src;
-  return `http://localhost:5001${src.startsWith('/') ? src : `/${src}`}`;
+  return `${PUBLIC_SERVER_ORIGIN}${src.startsWith('/') ? src : `/${src}`}`;
 };
 
 interface PublicProject {

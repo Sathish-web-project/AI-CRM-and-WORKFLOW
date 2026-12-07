@@ -24,6 +24,8 @@ const storage = multer_1.default.diskStorage({
     }
 });
 const upload = (0, multer_1.default)({ storage });
+// Public webhook route (verified via x-razorpay-signature HMAC-SHA256)
+router.post('/payments/razorpay/webhook', finance_controller_1.financeController.handleRazorpayWebhook);
 router.use(auth_middleware_1.authenticateJWT);
 // Expenses
 router.get('/expenses', (0, rbac_middleware_1.authorizePermission)('Expenses', 'view'), finance_controller_1.financeController.getExpenses);
@@ -41,8 +43,12 @@ router.put('/invoices/:id', (0, rbac_middleware_1.authorizePermission)('Invoice'
 router.post('/invoices/:id/send', (0, rbac_middleware_1.authorizePermission)('Invoice', 'edit'), finance_controller_1.financeController.sendInvoice);
 router.post('/invoices/:id/duplicate', (0, rbac_middleware_1.authorizePermission)('Invoice', 'create'), finance_controller_1.financeController.duplicateInvoice);
 router.post('/invoices/:id/remind', (0, rbac_middleware_1.authorizePermission)('Invoice', 'edit'), finance_controller_1.financeController.remindInvoice);
+router.post('/invoices/:id/cancel', (0, rbac_middleware_1.authorizePermission)('Invoice', 'edit'), finance_controller_1.financeController.cancelInvoice);
 router.delete('/invoices/:id', (0, rbac_middleware_1.authorizePermission)('Invoice', 'delete'), finance_controller_1.financeController.deleteInvoice);
 // Payments
+router.get('/payments/gateway-config', (0, rbac_middleware_1.authorizePermission)('Payment', 'view'), finance_controller_1.financeController.getPaymentGatewayConfig);
+router.post('/payments/razorpay/order', (0, rbac_middleware_1.authorizePermission)('Payment', 'create'), finance_controller_1.financeController.createRazorpayOrder);
+router.post('/payments/razorpay/verify', (0, rbac_middleware_1.authorizePermission)('Payment', 'create'), finance_controller_1.financeController.verifyRazorpayPayment);
 router.get('/payments', (0, rbac_middleware_1.authorizePermission)('Payment', 'view'), finance_controller_1.financeController.getPayments);
 router.post('/payments', (0, rbac_middleware_1.authorizePermission)('Payment', 'create'), finance_controller_1.financeController.createPayment);
 router.put('/payments/:id', (0, rbac_middleware_1.authorizePermission)('Payment', 'edit'), finance_controller_1.financeController.updatePayment);

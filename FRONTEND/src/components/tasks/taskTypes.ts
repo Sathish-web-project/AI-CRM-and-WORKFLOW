@@ -109,8 +109,10 @@ export const COLUMN_META: Record<
   },
 };
 
+import { SERVER_ORIGIN } from '../../utils/api';
+
 export const META_STORAGE_KEY = 'nexora_tasks_extended_meta';
-export const UPLOAD_BASE_URL = 'http://localhost:5001';
+export const UPLOAD_BASE_URL = SERVER_ORIGIN;
 
 export const toDateInput = (date: Date) => {
   const y = date.getFullYear();

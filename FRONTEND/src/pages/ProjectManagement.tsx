@@ -29,7 +29,7 @@ import {
     Check,
     Layers
 } from 'lucide-react';
-import api from '../utils/api';
+import api, { SERVER_ORIGIN } from '../utils/api';
 import { useUser } from '../UserContext';
 import {
     ProjectDashboardViews,
@@ -147,7 +147,7 @@ interface ProjectManagementProps {
 }
 
 const META_STORAGE_KEY = 'nexora_projects_extended_meta';
-const UPLOAD_BASE_URL = 'http://localhost:5001';
+const UPLOAD_BASE_URL = SERVER_ORIGIN;
 
 const PHASES = ['DESIGN', 'DEVELOPMENT', 'TESTING', 'DEPLOYMENT', 'MAINTENANCE'];
 const PRIORITIES: ProjectPriority[] = ['Low', 'Medium', 'High', 'Urgent'];

@@ -19,6 +19,7 @@ import {
   Paperclip,
   Plus,
   Printer,
+  QrCode,
   Receipt,
   RotateCcw,
   Search,
@@ -29,7 +30,8 @@ import {
 } from 'lucide-react';
 import api from '../utils/api';
 import { useUser } from '../UserContext';
-import { exportToExcelCSV, formatINR, printDocumentHTML } from '../utils/rbac';
+import { exportToExcelCSV, formatINR, printDocumentHTML, resolveMediaUrl } from '../utils/rbac';
+import PayInvoiceBillModal, { PaymentGatewayConfig } from '../components/payments/PayInvoiceBillModal';
 import {
   InvoiceRef,
   PaymentDeleteModal,
@@ -54,7 +56,21 @@ type PaymentTab =
   | 'history';
 
 const METHODS: PaymentMethod[] = ['UPI', 'Cash', 'Bank Transfer', 'Card'];
-const GATEWAYS: PaymentGateway[] = ['Razorpay', 'Stripe', 'Manual'];
+const GATEWAYS_BY_METHOD: Record<PaymentMethod, PaymentGateway[]> = {
+  UPI: ['Gpay', 'PAYTM', 'PhonePe', 'BHIM'],
+  'Bank Transfer': ['RazorPay'],
+  Cash: ['Manual'],
+  Card: ['RazorPay', 'Stripe', 'Manual'],
+};
+const GATEWAYS: PaymentGateway[] = [
+  'Gpay',
+  'PAYTM',
+  'PhonePe',
+  'BHIM',
+  'RazorPay',
+  'Stripe',
+  'Manual',
+];
 const FORM_STATUSES: PaymentStatus[] = ['Pending', 'Processing', 'Successful', 'Failed'];
 const ALL_STATUSES: PaymentStatus[] = [
   'Successful',
@@ -110,6 +126,17 @@ export default function Payments() {
   const [deleting, setDeleting] = useState(false);
 
   // Record / Edit Modal state
+  const [isPayBillOpen, setIsPayBillOpen] = useState(false);
+  const [gatewayConfig, setGatewayConfig] = useState<PaymentGatewayConfig>({
+    razorpay: { connected: false, keyId: '', mode: 'test' },
+    upiQr: {
+      connected: true,
+      upiId: 'sathishkumar978981@okaxis',
+      payeeName: 'Sathishkumar A',
+      qrImageUrl: '/uploads/upi-qr-sathishkumar.jpg',
+      apps: ['Gpay', 'PAYTM', 'PhonePe', 'BHIM'],
+    },
+  });
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<PaymentRecord | null>(null);
   const [formPaymentCode, setFormPaymentCode] = useState('');
@@ -139,13 +166,17 @@ export default function Payments() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [payRes, invRes, projRes, compRes, empRes] = await Promise.allSettled([
+      const [payRes, invRes, projRes, compRes, empRes, gwRes] = await Promise.allSettled([
         api.get('/finance/payments'),
         api.get('/finance/invoices'),
         api.get('/work/projects'),
         api.get('/crm/companies'),
         api.get('/admin/employees'),
+        api.get('/finance/payments/gateway-config'),
       ]);
+      if (gwRes.status === 'fulfilled' && gwRes.value.data?.success && gwRes.value.data?.data) {
+        setGatewayConfig(gwRes.value.data.data);
+      }
       if (payRes.status === 'fulfilled' && payRes.value.data?.success) {
         setPayments(payRes.value.data.data || []);
       }
@@ -277,7 +308,13 @@ export default function Payments() {
 
       if (statusFilter !== 'All' && p.status !== statusFilter) return false;
       if (methodFilter !== 'All' && p.paymentMethod !== methodFilter) return false;
-      if (gatewayFilter !== 'All' && p.paymentGateway !== gatewayFilter) return false;
+      if (
+        gatewayFilter !== 'All' &&
+        p.paymentGateway !== gatewayFilter &&
+        !(gatewayFilter === 'RazorPay' && p.paymentGateway === 'Razorpay')
+      ) {
+        return false;
+      }
       if (clientFilter !== 'All' && p.clientName !== clientFilter) return false;
       if (invoiceFilter !== 'All' && p.invoiceNumber !== invoiceFilter) return false;
       if (dateFrom && (p.paymentDate || '') < dateFrom) return false;
@@ -408,10 +445,23 @@ export default function Payments() {
     setFormProject(p.project || '');
     setFormDate((p.paymentDate || '').slice(0, 10) || toDateInput());
     setFormAmount(String(p.amount || ''));
-    setFormMethod(p.paymentMethod || 'UPI');
+    const method = (p.paymentMethod || 'UPI') as PaymentMethod;
+    setFormMethod(method);
     setFormTxId(p.transactionId || '');
     setFormBankRef(p.bankReference || '');
-    setFormGateway(p.paymentGateway || 'Razorpay');
+    const normalizedGateway = (
+      p.paymentGateway === 'Razorpay' ? 'RazorPay' : p.paymentGateway || ''
+    ) as PaymentGateway | '';
+    const allowedGateways = GATEWAYS_BY_METHOD[method] || GATEWAYS;
+    setFormGateway(
+      method === 'Cash'
+        ? 'Manual'
+        : method === 'Bank Transfer'
+        ? 'RazorPay'
+        : allowedGateways.includes(normalizedGateway as PaymentGateway)
+        ? normalizedGateway
+        : ''
+    );
     setFormReceivedBy(p.receivedBy || currentUserName);
     setFormStatus(p.status || 'Pending');
     setFormRemarks(p.remarks || '');
@@ -459,7 +509,11 @@ export default function Payments() {
 
     const effectiveMethod = (formMethod || 'UPI') as PaymentMethod;
     const effectiveGateway = (
-      effectiveMethod === 'Cash' ? 'Manual' : formGateway || 'Razorpay'
+      effectiveMethod === 'Cash'
+        ? 'Manual'
+        : effectiveMethod === 'Bank Transfer'
+        ? 'RazorPay'
+        : formGateway || GATEWAYS_BY_METHOD[effectiveMethod][0] || 'Gpay'
     ) as PaymentGateway;
     const effectiveStatus = (
       overrideStatus ||
@@ -706,6 +760,13 @@ export default function Payments() {
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--hover-bg)] cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-emerald-400" /> Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsPayBillOpen(true)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-primary)]/40 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 text-xs font-bold shadow-sm transition-colors cursor-pointer"
+          >
+            <QrCode className="w-4 h-4" /> Pay Invoice Bill
           </button>
           <button
             type="button"
@@ -1153,7 +1214,9 @@ export default function Payments() {
                     {paginatedPayments.map((p) => {
                       const isGatewayConfirmed =
                         p.status === 'Successful' &&
-                        (p.paymentGateway === 'Razorpay' || p.paymentGateway === 'Stripe');
+                        (p.paymentGateway === 'RazorPay' ||
+                          p.paymentGateway === 'Razorpay' ||
+                          p.paymentGateway === 'Stripe');
                       const canRefund =
                         (p.status === 'Successful' || p.status === 'Partially Refunded') &&
                         (Number(p.amount) || 0) - (Number(p.refundedAmount) || 0) > 0;
@@ -1568,6 +1631,13 @@ export default function Payments() {
                           setFormMethod(nextM);
                           if (nextM === 'Cash') {
                             setFormGateway('Manual');
+                          } else if (nextM === 'Bank Transfer') {
+                            setFormGateway('RazorPay');
+                          } else if (nextM) {
+                            const valid = GATEWAYS_BY_METHOD[nextM] || GATEWAYS;
+                            if (!valid.includes(formGateway as PaymentGateway)) {
+                              setFormGateway(valid.length === 1 ? valid[0] : '');
+                            }
                           }
                         }}
                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
@@ -1590,7 +1660,7 @@ export default function Payments() {
                         className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)] disabled:opacity-50"
                       >
                         <option value="">Select gateway</option>
-                        {GATEWAYS.map((g) => (
+                        {(formMethod ? GATEWAYS_BY_METHOD[formMethod] : GATEWAYS).map((g) => (
                           <option key={g} value={g}>
                             {g}
                           </option>
@@ -1652,6 +1722,37 @@ export default function Payments() {
                       ))}
                     </datalist>
                   </div>
+
+                  {formMethod === 'UPI' && (
+                    <div className="rounded-xl border border-[var(--color-primary)]/30 bg-[var(--bg-elevated)] p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                      <div className="w-24 h-24 rounded-xl bg-white p-1.5 shrink-0 flex items-center justify-center border border-[var(--border-color)] overflow-hidden">
+                        <img
+                          src={resolveMediaUrl(gatewayConfig.upiQr.qrImageUrl)}
+                          alt={`UPI QR ${gatewayConfig.upiQr.upiId}`}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 space-y-1 text-center sm:text-left">
+                        <div className="font-bold text-[var(--text-primary)] flex items-center justify-center sm:justify-start gap-1.5">
+                          <QrCode className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+                          Scan &amp; Pay via {formGateway || 'Gpay / PAYTM / PhonePe / BHIM'}
+                        </div>
+                        <div className="text-[11px] text-[var(--text-secondary)]">
+                          UPI ID: <span className="font-mono font-bold text-[var(--color-primary)]">{gatewayConfig.upiQr.upiId}</span> • {gatewayConfig.upiQr.payeeName}
+                        </div>
+                        <a
+                          href={`upi://pay?pa=${encodeURIComponent(gatewayConfig.upiQr.upiId)}&pn=${encodeURIComponent(
+                            gatewayConfig.upiQr.payeeName
+                          )}&am=${(Number(formAmount) || 0) > 0 ? Number(formAmount).toFixed(2) : ''}&cu=INR&tn=${encodeURIComponent(
+                            formInvoiceNumber ? `Invoice ${formInvoiceNumber}` : formPaymentCode
+                          )}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)] hover:underline mt-0.5"
+                        >
+                          Launch {formGateway || 'UPI'} App Link
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* SECTION C & D: ADDITIONAL DETAILS & LIVE SUMMARY */}
@@ -1798,6 +1899,21 @@ export default function Payments() {
         processing={processingRefund}
         onClose={() => setRefundTarget(null)}
         onConfirm={handleConfirmRefund}
+      />
+
+      {/* Pay Invoice Bill Modal (UPI QR + Razorpay Checkout) */}
+      <PayInvoiceBillModal
+        open={isPayBillOpen}
+        invoices={invoices}
+        gatewayConfig={gatewayConfig}
+        currentUserName={currentUserName}
+        onClose={() => setIsPayBillOpen(false)}
+        onSuccess={async (payment, msg) => {
+          setIsPayBillOpen(false);
+          await loadAll();
+          showToast(msg);
+          setReceiptModal(payment);
+        }}
       />
 
       {/* Delete Confirmation Modal */}

@@ -66,7 +66,9 @@ export interface ContactRecord {
   createdDateLabel: string;
 }
 
-export const UPLOAD_BASE_URL = 'http://localhost:5001';
+import { SERVER_ORIGIN } from '../../utils/api';
+
+export const UPLOAD_BASE_URL = SERVER_ORIGIN;
 
 export const CONTACT_STATUS_OPTIONS: ContactStatus[] = [
   'New',

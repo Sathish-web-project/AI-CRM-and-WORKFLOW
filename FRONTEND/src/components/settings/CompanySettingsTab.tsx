@@ -13,7 +13,7 @@ import {
   Trash2,
   ShieldCheck,
 } from 'lucide-react';
-import api from '../../utils/api';
+import api, { resolveBackendAssetUrl } from '../../utils/api';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
 import { exportToExcelCSV, printDocumentHTML } from '../../utils/rbac';
 
@@ -109,9 +109,7 @@ const DEFAULT_COMPANY: CompanyConfig = {
 };
 
 function resolveAssetUrl(url?: string | null): string | null {
-  if (!url) return null;
-  if (url.startsWith('/uploads/')) return `http://localhost:5001${url}`;
-  return url;
+  return resolveBackendAssetUrl(url);
 }
 
 function broadcastCompanyBranding(config: Partial<CompanyConfig>) {

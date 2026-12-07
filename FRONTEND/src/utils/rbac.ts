@@ -283,9 +283,11 @@ export const formatINR = (val: number | string | undefined) =>
         maximumFractionDigits: 2
     }).format(Number(val) || 0);
 
-export const UPLOAD_BASE_URL = 'http://localhost:5001';
+import { SERVER_ORIGIN } from './api';
+
+export const UPLOAD_BASE_URL = SERVER_ORIGIN;
 export const resolveMediaUrl = (url?: string) => {
     if (!url) return '#';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) return url;
-    return `${UPLOAD_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) return url;
+    return `${SERVER_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 };

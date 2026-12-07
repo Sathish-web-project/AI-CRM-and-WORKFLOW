@@ -22,6 +22,7 @@ export default function PasswordInput({
     <div className={`relative flex items-center ${wrapperClassName}`}>
       <input
         {...props}
+        autoComplete={props.autoComplete || 'new-password'}
         type={visible ? 'text' : 'password'}
         className={`${className} ${showLabelText ? 'pr-20' : 'pr-10'}`}
       />

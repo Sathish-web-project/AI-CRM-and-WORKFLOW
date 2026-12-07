@@ -1,8 +1,15 @@
-node_modules
-# Keep environment variables and local data out of version control
+node_modules/
+dist/
+logs/
+.DS_Store
+
+# Keep secrets & local runtime data out of git
 .env
 .env*
+!.env.example
 .local-db/
 public/uploads/
 
+# Isolate nested Public Interface app when pushing BACKEND as its own repo
+PUBLIC INTERFACE/
 /src/generated/prisma

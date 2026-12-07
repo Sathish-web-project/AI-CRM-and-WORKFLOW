@@ -31,7 +31,15 @@ export type PaymentStatus =
   | 'Reversed';
 
 export type PaymentMethod = 'UPI' | 'Cash' | 'Bank Transfer' | 'Card';
-export type PaymentGateway = 'Razorpay' | 'Stripe' | 'Manual';
+export type PaymentGateway =
+  | 'Gpay'
+  | 'PAYTM'
+  | 'PhonePe'
+  | 'BHIM'
+  | 'RazorPay'
+  | 'Razorpay'
+  | 'Stripe'
+  | 'Manual';
 
 export interface PaymentHistoryEntry {
   id?: string;
@@ -163,7 +171,9 @@ export const PaymentDetailsDrawer: React.FC<{
 
   const isGatewayConfirmed =
     payment.status === 'Successful' &&
-    (payment.paymentGateway === 'Razorpay' || payment.paymentGateway === 'Stripe');
+    (payment.paymentGateway === 'RazorPay' ||
+      payment.paymentGateway === 'Razorpay' ||
+      payment.paymentGateway === 'Stripe');
   const refundableBalance = Math.max(
     0,
     (Number(payment.amount) || 0) - (Number(payment.refundedAmount) || 0)

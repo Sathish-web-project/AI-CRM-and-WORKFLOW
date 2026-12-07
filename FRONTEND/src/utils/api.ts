@@ -1,6 +1,22 @@
 import axios from 'axios';
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5001/api/v1';
+export const API_BASE_URL = String(
+  (import.meta as any).env?.VITE_API_URL || 'http://localhost:5001/api/v1'
+).replace(/\/+$/, '');
+
+export const SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/v1$/, '');
+
+export const PUBLIC_SITE_URL = String(
+  (import.meta as any).env?.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'
+).replace(/\/+$/, '');
+
+export function resolveBackendAssetUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  return `${SERVER_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+}
 
 export function getStoredToken(key: string): string | null {
   return localStorage.getItem(key) || sessionStorage.getItem(key);

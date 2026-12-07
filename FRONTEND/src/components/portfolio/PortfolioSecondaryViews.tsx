@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
+import { PUBLIC_SITE_URL } from '../../utils/api';
 import { resolveMediaUrl } from '../../utils/rbac';
 import {
   getMissingPortfolioFields,
@@ -52,7 +53,7 @@ export function PublishedProjectsView({
           <h3 className="text-base font-bold text-[var(--text-primary)] m-0">Published Portfolio Projects ({published.length})</h3>
           <p className="text-xs text-[var(--text-secondary)] m-0">Live showcases currently syndicated to the public SR WEBWORKS company website</p>
         </div>
-        <a href="http://localhost:5173/#work" target="_blank" rel="noreferrer" className="crm-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 no-underline">
+        <a href={`${PUBLIC_SITE_URL}/#work`} target="_blank" rel="noreferrer" className="crm-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 no-underline">
           <Globe className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Open Public Showcase
         </a>
       </div>
@@ -95,7 +96,7 @@ export function PublishedProjectsView({
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard?.writeText(`http://localhost:5173/#work`);
+                    navigator.clipboard?.writeText(`${PUBLIC_SITE_URL}/#work`);
                     setCopiedId(p.id);
                     setTimeout(() => setCopiedId(null), 2000);
                   }}

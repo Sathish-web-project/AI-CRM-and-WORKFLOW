@@ -24,6 +24,9 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
+// Public webhook route (verified via x-razorpay-signature HMAC-SHA256)
+router.post('/payments/razorpay/webhook', financeController.handleRazorpayWebhook);
+
 router.use(authenticateJWT);
 
 // Expenses
@@ -43,9 +46,13 @@ router.put('/invoices/:id', authorizePermission('Invoice', 'edit'), financeContr
 router.post('/invoices/:id/send', authorizePermission('Invoice', 'edit'), financeController.sendInvoice);
 router.post('/invoices/:id/duplicate', authorizePermission('Invoice', 'create'), financeController.duplicateInvoice);
 router.post('/invoices/:id/remind', authorizePermission('Invoice', 'edit'), financeController.remindInvoice);
+router.post('/invoices/:id/cancel', authorizePermission('Invoice', 'edit'), financeController.cancelInvoice);
 router.delete('/invoices/:id', authorizePermission('Invoice', 'delete'), financeController.deleteInvoice);
 
 // Payments
+router.get('/payments/gateway-config', authorizePermission('Payment', 'view'), financeController.getPaymentGatewayConfig);
+router.post('/payments/razorpay/order', authorizePermission('Payment', 'create'), financeController.createRazorpayOrder);
+router.post('/payments/razorpay/verify', authorizePermission('Payment', 'create'), financeController.verifyRazorpayPayment);
 router.get('/payments', authorizePermission('Payment', 'view'), financeController.getPayments);
 router.post('/payments', authorizePermission('Payment', 'create'), financeController.createPayment);
 router.put('/payments/:id', authorizePermission('Payment', 'edit'), financeController.updatePayment);

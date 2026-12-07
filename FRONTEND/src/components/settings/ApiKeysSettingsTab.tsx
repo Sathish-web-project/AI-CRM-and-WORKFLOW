@@ -13,7 +13,7 @@ import {
   FlaskConical,
   Search,
 } from 'lucide-react';
-import api from '../../utils/api';
+import api, { API_BASE_URL } from '../../utils/api';
 import ModalPortal, { backdropCloseProps } from '../ModalPortal';
 import DatePickerField from '../DatePickerField';
 
@@ -415,7 +415,7 @@ export default function ApiKeysSettingsTab() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
               <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Base URL</div>
-              <code className="text-[var(--color-primary)] block mt-1">http://localhost:5001/api/v1</code>
+              <code className="text-[var(--color-primary)] block mt-1">{API_BASE_URL}</code>
             </div>
             <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
               <div className="text-[10px] uppercase text-[var(--text-tertiary)]">Authentication</div>
@@ -426,7 +426,7 @@ export default function ApiKeysSettingsTab() {
               <div className="text-[var(--text-primary)] mt-1">1,000 req / 15m • 401/403/409/429 JSON</div>
             </div>
           </div>
-          <pre className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] font-mono text-[var(--text-primary)] overflow-x-auto">{`curl -X GET "http://localhost:5001/api/v1/modules/clients" \\
+          <pre className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] font-mono text-[var(--text-primary)] overflow-x-auto">{`curl -X GET "${API_BASE_URL}/modules/clients" \\
   -H "Authorization: Bearer nx_live_xxxxxxxx" \\
   -H "Content-Type: application/json"
 
